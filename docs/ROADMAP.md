@@ -12,7 +12,8 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - 🟡 2D launcher panel UI (dark/purple-blue, version list, account card, PLAY, progress, settings)
 - 🟡 Hybrid manifest: 2D `LauncherActivity` + immersive `GameActivity` in `:game` process
 - 🟡 Developer "immersive transition test" (2D → VR → 2D)
-- ⬜ **Run on a Quest 3S**: panel sizing, version list, transition test, return to panel
+- ✅ **Ran on Quest 3S** (Horizon OS / API 34, 2026-12-06): installs, cold start 0.8 s, 2D panel sizing OK,
+  transition test enters immersive (72 Hz) and returns to the panel automatically
 
 ## Milestone 2 — Functional flatscreen launcher ✅ (on-device check pending)
 - ✅ Download engine (`core.download`): parallel, `.part` resume via HTTP Range, SHA-1 + size verify,
@@ -26,7 +27,10 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - 🟡 Diagnostics screen: launcher + game logs and crash reports; view (tail 256 KB), copy, share via FileProvider
 - 🟡 Offline banner (ConnectivityManager callback); error dialogs with Retry / View log
 - 🟡 Focus/hover states and ≥44dp targets for controller pointer
-- ⬜ Verify on Quest 3S: pointer hover, system keyboard in dialogs, share sheet availability
+- ✅ Verified on Quest 3S: launcher + selection highlight, PLAY prepare (version JSON download + verify,
+  status → "Metadata ready"), settings, logs viewer
+- ⬜ Still to verify on device: New-instance dialog + system keyboard, ⋯ menu actions, offline banner,
+  Share/Copy targets
 - ⬜ Instrumented UI test (needs emulator image or device; emulator install requires approval)
 - ⬜ Move downloads into a `dataSync` foreground service before M3's large asset download
 

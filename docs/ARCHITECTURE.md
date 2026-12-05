@@ -29,9 +29,12 @@ Verified from Meta docs (create-app, mobile-native-manifest, panel sizing):
 `com.oculus.intent.category.VR`, `singleTask`, `resizeableActivity=false`, landscape, black theme;
 `uses-feature android.hardware.vr.headtracking required=true`; `com.oculus.supportedDevices`
 accepts `quest3|quest3s`.
-**Not yet verified:** Meta's hybrid-app page (URL returned 404) — exact return-to-panel behavior,
-and whether the immersive activity needs its own taskAffinity. M1 ships an on-device test switch
-(Settings → Developer → Immersive transition test) to confirm on a Quest 3S.
+**Verified on a Quest 3S (2026-12-06):** starting `GameActivity` from the panel switches Horizon OS to
+immersive; when it finishes (and its process exits) the launcher panel comes back on its own.
+Note: on Quest 3S, `hasSystemFeature("android.hardware.vr.headtracking")` returns **false**, so device
+detection uses the manufacturer and Oculus/Meta-prefixed system features (`XrDevice`).
+Mojang moved to year-based release numbers (latest release seen on device: `26.3`); `Version` parses
+them, but Java requirements must come from each version JSON's `javaVersion` (M3), not the fallback table.
 
 ## 2. Components
 

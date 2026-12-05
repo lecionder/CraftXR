@@ -118,8 +118,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     app.saveConfig();
                     refreshInstances();
                 }));
-        findViewById(R.id.signInButton).setOnClickListener(v ->
-                Snackbar.make(v, R.string.sign_in_pending, Snackbar.LENGTH_LONG).show());
+        findViewById(R.id.signInButton).setOnClickListener(v -> snack(R.string.sign_in_pending));
         findViewById(R.id.downloadDetails).setOnClickListener(v -> startActivity(new Intent(this, DownloadsActivity.class)));
         downloadCancel.setOnClickListener(v -> {
             if (app.downloads().isBusy()) app.downloads().cancel();
@@ -173,6 +172,13 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onDestroy() {
         io.shutdownNow();
         super.onDestroy();
+    }
+
+    /** Snackbars anchored above the footer: at the panel's rounded bottom edge they were clipped on Quest. */
+    private void snack(int textRes) {
+        Snackbar.make(findViewById(R.id.root), textRes, Snackbar.LENGTH_LONG)
+                .setAnchorView(R.id.footer)
+                .show();
     }
 
     // ---- Instances ----------------------------------------------------------------------
@@ -279,7 +285,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         Instance inst = selectedInstance();
         if (inst == null) return;
         if (app.downloads().isBusy()) {
-            Snackbar.make(playButton, R.string.busy_downloading, Snackbar.LENGTH_SHORT).show();
+            snack(R.string.busy_downloading);
             return;
         }
         if (app.config().devImmersiveTest) {
