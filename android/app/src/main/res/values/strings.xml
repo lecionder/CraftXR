@@ -59,8 +59,9 @@
     <string name="copied">Copied to clipboard</string>
     <string name="nothing_to_share">Nothing to share yet</string>
     <string name="open_diagnostics">Logs &amp; crash reports</string>
-    <string name="prepare_done_title">Version files verified</string>
-    <string name="prepare_done_body">Minecraft %1$s metadata was downloaded and its checksum verified.\n\nStill to come before you can play:\n• Microsoft sign-in and ownership check (M3)\n• Game, library and asset download (M3)\n• Java %2$d runtime for ARM64 (M4)\n• Fabric + Vivecraft OpenXR (M5)\n\nTip: Settings → Developer → \"Immersive transition test\" tries the 2D → VR handoff.</string>
+    <string name="sign_in_to_install_title">Sign in to install</string>
+    <string name="sign_in_to_install_body">Minecraft %1$s is available and its version file is verified.\n\nSign in with the Microsoft account that owns Minecraft: Java Edition to download the game, Fabric and Vivecraft. Game files come straight from Mojang and are never shared.</string>
+    <string name="not_now">Not now</string>
     <string name="busy_downloading">A download is already running.</string>
     <string name="account_required">Microsoft account required to play</string>
     <string name="account_owned">Minecraft: Java Edition · owned</string>

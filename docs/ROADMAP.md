@@ -45,6 +45,10 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ Live API check (opt-in): all 4 supported versions resolve; Vivecraft 1.3.15 Fabric exists for each
 - 🟡 Sign-in dialog (code, link, QR, open Quest browser), install confirmation with size, dataSync
   foreground service with progress notification
+- ✅ On Quest 3S (2026-12-06, driven over ADB): account card renders; "Sign-in not configured" without an
+  ID; with a placeholder ID the real Microsoft device-code request is rejected and shown as
+  "Sign-in app misconfigured"; PLAY while signed out verifies metadata and offers "Sign in to install"
+- ⬜ Not yet seen on device: sign-in dialog with code/QR, install confirmation, download notification
 - ⬜ End-to-end on Quest: sign-in, full install (~650–850 MB per version), resume after reboot
 
 ## Milestone 4 — Java runtime

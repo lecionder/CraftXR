@@ -363,8 +363,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     /**
-     * Step 1 of PLAY: make sure version metadata is present and verified. M3 extends this batch
-     * with libraries, assets, client jar, Fabric and Vivecraft after sign-in.
+     * PLAY: signed in → plan and install every game file. Signed out → fetch only the version
+     * metadata (no account needed) and ask the player to sign in to continue.
      */
     private void prepare(Instance inst) {
         if (manifest == null) {
@@ -400,7 +400,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         try {
             app.downloads().start("Preparing Minecraft " + inst.minecraftVersion,
                     Collections.singletonList(VersionMetadata.task(app.paths(), entry)),
-                    () -> onPrepared(inst));
+                    () -> onPrepared(inst, entry));
             updateSelection();
         } catch (DownloadException e) {
             ErrorDialogs.show(this, e, () -> prepare(inst));
@@ -486,15 +486,18 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 .show();
     }
 
-    private void onPrepared(Instance inst) {
+    private void onPrepared(Instance inst, VersionManifest.Entry entry) {
         refreshInstances();
         app.downloads().dismiss();
         if (isFinishing()) return;
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.prepare_done_title)
-                .setMessage(getString(R.string.prepare_done_body, inst.minecraftVersion,
-                        SupportedVersions.requiredJava(inst.minecraftVersion)))
-                .setPositiveButton(R.string.ok, null)
+                .setTitle(R.string.sign_in_to_install_title)
+                .setMessage(getString(R.string.sign_in_to_install_body, inst.minecraftVersion))
+                .setPositiveButton(R.string.sign_in, (d, w) -> SignInDialog.show(this, app.accounts(), acc -> {
+                    snack(getString(R.string.signed_in_as, acc.name));
+                    install(inst, entry);
+                }))
+                .setNegativeButton(R.string.not_now, null)
                 .show();
     }
 
