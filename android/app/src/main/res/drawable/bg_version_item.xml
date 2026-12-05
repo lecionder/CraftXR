@@ -8,6 +8,13 @@
             <corners android:radius="@dimen/cx_radius_sm" />
         </shape>
     </item>
+    <item android:state_focused="true">
+        <shape>
+            <solid android:color="@color/cx_surface_hi" />
+            <stroke android:width="2dp" android:color="@color/cx_blue" />
+            <corners android:radius="@dimen/cx_radius_sm" />
+        </shape>
+    </item>
     <item android:state_pressed="true">
         <shape>
             <solid android:color="@color/cx_surface_hi" />

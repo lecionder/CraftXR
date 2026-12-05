@@ -30,9 +30,10 @@ docs/ROADMAP.md           milestones and status
 docs/THIRD_PARTY.md       upstream licenses & attribution obligations
 tools/gradle.ps1          build entry point (uses Unity's bundled JDK/SDK/Gradle)
 android/                  Gradle root (AGP 7.4.2, Gradle 7.5.1, JDK 11)
-  app/                    dev.craftxr.launcher — 2D launcher UI, settings, GameActivity
-  core/                   dev.craftxr.core — config, logging, crash reports, paths, launch contract
-  minecraft/              dev.craftxr.minecraft — version manifest, supported versions, install state
+  app/                    dev.craftxr.launcher — launcher, settings, downloads, diagnostics, GameActivity
+  core/                   dev.craftxr.core — config, logging, crash reports, paths, launch contract,
+                          download/ (engine), error/ (UserError mapping)
+  minecraft/              dev.craftxr.minecraft — version manifest, supported versions, instances, install state
   vr/                     dev.craftxr.vr — device detection, VrRuntime contract (OpenXR prep in M5)
 unity/                    reserved; optional VR loading environment (not in the runtime path)
 upstream/                 git-ignored read-only clones of Pojlib / QCXR-XR-Wrapper for reference
@@ -63,6 +64,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
 - Log through `dev.craftxr.core.Log` (sinks: logcat `CraftXR/<tag>`, `logs/latest.log`, `logs/game/latest.log`).
 - Persist settings only via `ConfigStore`/`LauncherConfig`; add fields with defaults, clamp in `sanitize()`.
 - Background work: launcher uses a single-thread executor + main `Handler`; no network on the UI thread.
+- All file downloads go through `DownloadManager` via the app's `Downloads` coordinator (one batch at a time).
+  Always pass a SHA-1 when the source publishes one.
+- Show failures with `ErrorDialogs.show(activity, throwable, retry)` — never raw exception text alone.
+- Instances: mutate only through `InstanceStore`; it guards deletes to `instances/`.
+- Unit tests needing HTTP use `TinyHttpServer` (core tests); `com.sun.net.httpserver` is not on
+  Android's unit-test classpath.
+- Lint: `tools/gradle.ps1 lintDebug` must report 0 errors (i18n warnings are tolerated for now).
 - UI: colors/dimens/styles in `res/values` (`cx_*` tokens, `CX.*` styles). Dark, purple→blue accents,
   rounded 20dp cards. Panel default size 1024×640dp. Keep it original — do not copy QuestCraft's UI.
 - Commit per logical step; message ends with the Co-Authored-By line the session provides.

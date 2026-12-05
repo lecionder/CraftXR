@@ -125,6 +125,14 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/diagnosticsButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/open_diagnostics" />
+
                 <TextView
                     android:id="@+id/aboutText"
                     style="@style/CX.Body"

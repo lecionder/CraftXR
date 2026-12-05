@@ -13,6 +13,7 @@ public final class LaunchContract {
 
     public static final class Request {
         public String minecraftVersion;
+        public String instanceId;
         public String instanceName;
         public int memoryMb;
         public float renderScale;

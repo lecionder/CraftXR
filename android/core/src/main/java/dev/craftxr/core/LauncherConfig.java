@@ -5,11 +5,15 @@ package dev.craftxr.core;
  * Field names are the on-disk schema: rename only with a migration in ConfigStore.
  */
 public final class LauncherConfig {
-    public static final int SCHEMA = 1;
+    public static final int SCHEMA = 2;
 
     public int schema = SCHEMA;
 
-    /** Minecraft version the PLAY button launches, e.g. "1.21.1". */
+    /** Instance the PLAY button launches (see InstanceStore). */
+    public String selectedInstanceId;
+
+    /** Schema 1 field; only read to migrate into a first instance. */
+    @Deprecated
     public String selectedVersion = "1.21.1";
 
     /** Java heap for the game in MB. Quest 3S has 8 GB RAM; ~2 GB is a safe default. */

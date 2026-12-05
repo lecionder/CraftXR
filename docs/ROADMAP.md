@@ -14,12 +14,21 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - 🟡 Developer "immersive transition test" (2D → VR → 2D)
 - ⬜ **Run on a Quest 3S**: panel sizing, version list, transition test, return to panel
 
-## Milestone 2 — Functional flatscreen launcher
-- ⬜ Instance management (create/rename/delete, per-instance memory override)
-- ⬜ Download manager UI (queue, per-file + overall progress, cancel, retry, resume)
-- ⬜ Error surfaces (network, storage full, crash report viewer, log share)
-- ⬜ Controller/hand pointer ergonomics on the panel (focus states, 48dp targets) — verify on device
-- ⬜ Instrumented UI smoke test (Espresso) once an emulator or device is available
+## Milestone 2 — Functional flatscreen launcher ✅ (on-device check pending)
+- ✅ Download engine (`core.download`): parallel, `.part` resume via HTTP Range, SHA-1 + size verify,
+  skip-if-valid, transient retry with backoff, prompt cancel, free-space pre-check (9 tests against a local server)
+- ✅ User-facing error mapping (`core.error.UserError`): network / server / storage / corrupt / internal, retryable flag
+- ✅ Instances (`minecraft.InstanceStore`): create / rename / per-instance memory / delete (with path guard),
+  validation, corrupt-index recovery, schema-1 config migration
+- ✅ PLAY "prepare" step downloads and verifies the per-version JSON from Mojang (metadata only, no account needed)
+- 🟡 Launcher: instance list with ⋯ menu, create/rename/memory/delete dialogs, inline progress with Cancel/Retry/Details
+- 🟡 Downloads screen (per-file state, bytes, attempts, errors; retry failed / cancel)
+- 🟡 Diagnostics screen: launcher + game logs and crash reports; view (tail 256 KB), copy, share via FileProvider
+- 🟡 Offline banner (ConnectivityManager callback); error dialogs with Retry / View log
+- 🟡 Focus/hover states and ≥44dp targets for controller pointer
+- ⬜ Verify on Quest 3S: pointer hover, system keyboard in dialogs, share sheet availability
+- ⬜ Instrumented UI test (needs emulator image or device; emulator install requires approval)
+- ⬜ Move downloads into a `dataSync` foreground service before M3's large asset download
 
 ## Milestone 3 — Microsoft auth & installation
 - ⬜ Azure app registration for CraftXR (user action) + Mojang approval

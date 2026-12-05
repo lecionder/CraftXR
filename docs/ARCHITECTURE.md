@@ -37,11 +37,17 @@ and whether the immersive activity needs its own taskAffinity. M1 ships an on-de
 
 | Component | Module | Responsibility | Status |
 |---|---|---|---|
-| A. Launcher | `app` | 2D UI, settings, account UI, download progress, PLAY, error dialogs | M1 shell done |
-| B. Minecraft runtime | `minecraft` (+ native in M4) | Mojang manifest, version JSON, libraries/assets download, Fabric meta, Vivecraft mod install, JVM args | manifest + install state |
+| A. Launcher | `app` | 2D UI, instances, settings, account UI, downloads screen, diagnostics, PLAY, error dialogs | M2 done (device check pending) |
+| B. Minecraft runtime | `minecraft` (+ native in M4) | Mojang manifest, version JSON, instances, libraries/assets download, Fabric meta, Vivecraft mod install, JVM args | manifest, instances, version JSON |
 | C. VR runtime | `vr` (+ native in M5) | device detection, OpenXR loader, refresh rate / CPU-GPU levels, controller profile config passed to Vivecraft | contract only |
-| D. Shared core | `core` | config, logging, crash reports, paths, launch contract, version comparisons | done |
+| D. Shared core | `core` | config, logging, crash reports, paths, launch contract, versions, download engine, error mapping | done |
 | Auth | `minecraft/auth` (M3) | Microsoft OAuth device-code → Xbox Live → XSTS → Minecraft services token, entitlement check, encrypted token store | planned |
+
+### Download pipeline
+`DownloadManager` (pure Java, 4 workers) → `DownloadBatch` snapshots every 200 ms → app `Downloads`
+coordinator (one active batch, main-thread observers) → launcher progress row / `DownloadsActivity`.
+Files land as `name.part`, are verified (size, SHA-1), then renamed. Cancel keeps `.part` for resume.
+Errors are mapped once by `UserError.from()` and shown through `ErrorDialogs`.
 
 ### Shared core details
 - `ConfigStore` — atomic JSON write (`config/launcher.json`), clamps via `LauncherConfig.sanitize()`.
@@ -55,7 +61,7 @@ and whether the immersive activity needs its own taskAffinity. M1 ships an on-de
 
 See `CraftXRPaths`:
 - `filesDir/runtimes/jre-21`, `jre-17` — ARM64 JREs (exec-capable internal storage).
-- `externalFilesDir/` — `config/`, `logs/`, `crashes/`, `cache/`, `minecraft/` (shared libraries,
+- `externalFilesDir/` — `config/` (`launcher.json`, `instances.json`), `logs/`, `crashes/`, `cache/`, `minecraft/` (shared libraries,
   assets, versions), `instances/<name>/` (mods, saves, options).
 
 ## 4. Version matrix (chosen)

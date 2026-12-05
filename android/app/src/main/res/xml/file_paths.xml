@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only logs and crash reports are shareable; game data never leaves the app via FileProvider. -->
+<paths>
+    <external-files-path name="logs" path="logs/" />
+    <external-files-path name="crashes" path="crashes/" />
+</paths>

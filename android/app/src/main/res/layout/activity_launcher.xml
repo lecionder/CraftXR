@@ -63,10 +63,26 @@
             android:id="@+id/settingsButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_version_item"
+            android:background="@drawable/bg_icon_button"
             android:contentDescription="@string/settings"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/offlineBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_banner_warn"
+        android:drawablePadding="10dp"
+        android:paddingStart="16dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="10dp"
+        android:text="@string/offline_banner"
+        android:textColor="@color/cx_warn"
+        android:textSize="13sp"
+        android:visibility="gone" />
 
     <!-- Body -->
     <LinearLayout
@@ -97,13 +113,24 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/versions" />
+                    android:text="@string/instances" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/newInstanceButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/new_instance" />
 
                 <ImageButton
                     android:id="@+id/refreshButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_icon_button"
                     android:contentDescription="@string/refresh"
                     android:src="@drawable/ic_refresh" />
             </LinearLayout>
@@ -117,7 +144,7 @@
                 android:textSize="12sp" />
 
             <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/versionList"
+                android:id="@+id/instanceList"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginTop="12dp"
@@ -212,13 +239,23 @@
                     style="@style/CX.Label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Selected" />
+                    android:text="@string/selected" />
+
+                <TextView
+                    android:id="@+id/selectedName"
+                    style="@style/CX.Body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/selectedVersion"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
                     android:fontFamily="sans-serif-medium"
                     android:textColor="@color/cx_text"
                     android:textSize="30sp" />
@@ -254,6 +291,37 @@
                     android:max="1000"
                     android:progressDrawable="@drawable/progress_track"
                     android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/downloadControls"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="end"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/downloadDetails"
+                        style="@style/CX.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="@string/details" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/downloadRetry"
+                        style="@style/CX.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="@string/retry" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/downloadCancel"
+                        style="@style/CX.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="@string/cancel" />
+                </LinearLayout>
 
                 <FrameLayout
                     android:layout_width="match_parent"

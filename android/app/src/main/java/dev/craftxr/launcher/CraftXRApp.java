@@ -10,6 +10,9 @@ import dev.craftxr.core.CrashReporter;
 import dev.craftxr.core.FileLogSink;
 import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.Log;
+import dev.craftxr.minecraft.Instance;
+import dev.craftxr.minecraft.InstanceStore;
+import dev.craftxr.minecraft.SupportedVersions;
 
 /**
  * Process-wide bootstrap. Runs in both the launcher process and the ":game" process,
@@ -23,6 +26,8 @@ public final class CraftXRApp extends Application {
     private ConfigStore configStore;
     private LauncherConfig config;
     private FileLogSink fileLog;
+    private InstanceStore instances;
+    private Downloads downloads;
     private final long startedAt = System.currentTimeMillis();
 
     public static CraftXRApp get() { return instance; }
@@ -49,9 +54,33 @@ public final class CraftXRApp extends Application {
         config = configStore.load();
         Log.setMinLevel(config.verboseLogging ? Log.Level.VERBOSE : Log.Level.DEBUG);
         Log.i(TAG, "CraftXR " + BuildConfig.VERSION_NAME + " started in process " + proc);
+        if (!isGame) initLauncherState();
+    }
+
+    /** Launcher process only: instances (with schema-1 migration) and the download coordinator. */
+    @SuppressWarnings("deprecation")
+    private void initLauncherState() {
+        instances = new InstanceStore(paths.instancesIndex(), paths.instancesDir());
+        downloads = new Downloads();
+        try {
+            if (instances.list().isEmpty()) {
+                String v = SupportedVersions.find(config.selectedVersion) != null
+                        ? config.selectedVersion : SupportedVersions.recommended().id;
+                Instance first = instances.create("Main", v, null);
+                config.selectedInstanceId = first.id;
+                saveConfig();
+            } else if (config.selectedInstanceId == null || instances.get(config.selectedInstanceId) == null) {
+                config.selectedInstanceId = instances.list().get(0).id;
+                saveConfig();
+            }
+        } catch (IOException e) {
+            Log.e(TAG, "Could not create the default instance", e);
+        }
     }
 
     public CraftXRPaths paths() { return paths; }
+    public InstanceStore instances() { return instances; }
+    public Downloads downloads() { return downloads; }
     public LauncherConfig config() { return config; }
     public long startedAt() { return startedAt; }
     public java.io.File logFile() { return fileLog == null ? null : fileLog.file(); }

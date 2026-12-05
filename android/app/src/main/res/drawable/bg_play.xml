@@ -7,6 +7,19 @@
             <corners android:radius="@dimen/cx_radius" />
         </shape>
     </item>
+    <item android:state_focused="true">
+        <shape>
+            <gradient android:angle="0" android:startColor="@color/cx_purple" android:endColor="@color/cx_blue" />
+            <stroke android:width="2dp" android:color="@color/cx_text" />
+            <corners android:radius="@dimen/cx_radius" />
+        </shape>
+    </item>
+    <item android:state_hovered="true">
+        <shape>
+            <gradient android:angle="0" android:startColor="#9D74F8" android:endColor="#5593F7" />
+            <corners android:radius="@dimen/cx_radius" />
+        </shape>
+    </item>
     <item android:state_pressed="true">
         <shape>
             <gradient android:angle="0" android:startColor="@color/cx_purple_deep" android:endColor="#2563EB" />

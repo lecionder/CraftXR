@@ -3,26 +3,32 @@ package dev.craftxr.launcher;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
-import android.widget.ImageButton;
+import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -30,16 +36,22 @@ import dev.craftxr.core.CrashReporter;
 import dev.craftxr.core.LaunchContract;
 import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.Log;
+import dev.craftxr.core.download.DownloadBatch;
+import dev.craftxr.core.download.DownloadException;
+import dev.craftxr.core.error.UserError;
+import dev.craftxr.minecraft.Instance;
 import dev.craftxr.minecraft.InstallState;
+import dev.craftxr.minecraft.InstanceStore;
 import dev.craftxr.minecraft.ManifestRepository;
 import dev.craftxr.minecraft.SupportedVersions;
 import dev.craftxr.minecraft.VersionManifest;
+import dev.craftxr.minecraft.VersionMetadata;
 import dev.craftxr.vr.XrDevice;
 
 /**
  * The genuine 2D flatscreen launcher (a Horizon OS panel). Entry point of the app.
  */
-public final class LauncherActivity extends AppCompatActivity {
+public final class LauncherActivity extends AppCompatActivity implements Downloads.Observer {
     private static final String TAG = "Launcher";
     private static final String PREF_LAST_CRASH_SEEN = "lastCrashSeen";
 
@@ -47,25 +59,35 @@ public final class LauncherActivity extends AppCompatActivity {
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private CraftXRApp app;
-    private VersionAdapter adapter;
-    private TextView manifestStatus, selectedVersion, installInfo, progressLabel;
+    private InstanceStore store;
+    private InstanceAdapter adapter;
+    private TextView manifestStatus, selectedName, selectedVersion, installInfo, progressLabel, offlineBanner;
     private ProgressBar progress;
+    private View downloadControls, downloadRetry, downloadCancel;
     private Button playButton;
     private View playGlow;
     private ValueAnimator glowPulse;
     private VersionManifest manifest;
+    private ConnectivityManager connectivity;
+    private ConnectivityManager.NetworkCallback netCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_launcher);
         app = CraftXRApp.get();
+        store = app.instances();
 
         manifestStatus = findViewById(R.id.manifestStatus);
+        selectedName = findViewById(R.id.selectedName);
         selectedVersion = findViewById(R.id.selectedVersion);
         installInfo = findViewById(R.id.installInfo);
         progressLabel = findViewById(R.id.progressLabel);
         progress = findViewById(R.id.progress);
+        offlineBanner = findViewById(R.id.offlineBanner);
+        downloadControls = findViewById(R.id.downloadControls);
+        downloadRetry = findViewById(R.id.downloadRetry);
+        downloadCancel = findViewById(R.id.downloadCancel);
         playButton = findViewById(R.id.playButton);
         playGlow = findViewById(R.id.playGlow);
 
@@ -75,31 +97,69 @@ public final class LauncherActivity extends AppCompatActivity {
                         + (XrDevice.immersiveSupported(this) ? "  ·  Immersive ready" : "  ·  Immersive unavailable on this device")
                         + "  ·  Not affiliated with Mojang or Microsoft");
 
-        RecyclerView list = findViewById(R.id.versionList);
+        RecyclerView list = findViewById(R.id.instanceList);
         list.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new VersionAdapter(v -> {
-            app.config().selectedVersion = v.id;
-            app.saveConfig();
-            updateSelection();
+        adapter = new InstanceAdapter(new InstanceAdapter.Callbacks() {
+            @Override public void onSelect(Instance i) {
+                app.config().selectedInstanceId = i.id;
+                app.saveConfig();
+                updateSelection();
+            }
+
+            @Override public void onMenu(Instance i, View anchor) { showInstanceMenu(i, anchor); }
         });
         list.setAdapter(adapter);
 
-        ImageButton settings = findViewById(R.id.settingsButton);
-        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.refreshButton).setOnClickListener(v -> loadVersions(true));
+        findViewById(R.id.settingsButton).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.refreshButton).setOnClickListener(v -> loadManifest(true));
+        findViewById(R.id.newInstanceButton).setOnClickListener(v ->
+                InstanceDialogs.create(this, store, app.config().memoryMb, i -> {
+                    app.config().selectedInstanceId = i.id;
+                    app.saveConfig();
+                    refreshInstances();
+                }));
         findViewById(R.id.signInButton).setOnClickListener(v ->
                 Snackbar.make(v, R.string.sign_in_pending, Snackbar.LENGTH_LONG).show());
+        findViewById(R.id.downloadDetails).setOnClickListener(v -> startActivity(new Intent(this, DownloadsActivity.class)));
+        downloadCancel.setOnClickListener(v -> {
+            if (app.downloads().isBusy()) app.downloads().cancel();
+            else app.downloads().dismiss();
+        });
+        downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> onPlay());
 
+        connectivity = getSystemService(ConnectivityManager.class);
         animateIn();
-        loadVersions(false);
+        refreshInstances();
+        loadManifest(false);
         showPendingCrashReport();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        app.downloads().addObserver(this);
+        registerNetworkCallback();
+    }
+
+    @Override
+    protected void onStop() {
+        app.downloads().removeObserver(this);
+        if (netCallback != null) {
+            try {
+                connectivity.unregisterNetworkCallback(netCallback);
+            } catch (IllegalArgumentException ignored) {
+                // already unregistered
+            }
+            netCallback = null;
+        }
+        super.onStop();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        updateSelection();
+        refreshInstances(); // settings (default memory) may have changed
         startGlow();
     }
 
@@ -115,11 +175,88 @@ public final class LauncherActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // ---- Versions ---------------------------------------------------------------------
+    // ---- Instances ----------------------------------------------------------------------
 
-    private void loadVersions(boolean force) {
-        manifestStatus.setText("Loading version list…");
-        submitRows(); // show curated list immediately, enrich when the manifest arrives
+    private Instance selectedInstance() {
+        Instance i = store.get(String.valueOf(app.config().selectedInstanceId));
+        if (i == null && !store.list().isEmpty()) {
+            i = store.list().get(0);
+            app.config().selectedInstanceId = i.id;
+            app.saveConfig();
+        }
+        return i;
+    }
+
+    private void refreshInstances() {
+        List<InstanceAdapter.Row> rows = new ArrayList<>();
+        List<Instance> all = new ArrayList<>(store.list());
+        // Most recently played first, then newest.
+        Collections.sort(all, (a, b) -> Long.compare(Math.max(b.lastPlayedAt, b.createdAt), Math.max(a.lastPlayedAt, a.createdAt)));
+        for (Instance i : all) rows.add(new InstanceAdapter.Row(i, InstallState.inspect(app.paths(), i.minecraftVersion)));
+        Instance sel = selectedInstance();
+        adapter.submit(rows, sel == null ? null : sel.id, app.config().memoryMb);
+        updateSelection();
+    }
+
+    private void showInstanceMenu(Instance i, View anchor) {
+        PopupMenu m = new PopupMenu(this, anchor);
+        m.getMenu().add(0, 1, 0, R.string.rename);
+        m.getMenu().add(0, 2, 1, R.string.change_memory);
+        m.getMenu().add(0, 3, 2, R.string.delete);
+        m.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1: InstanceDialogs.rename(this, store, i, x -> refreshInstances()); return true;
+                case 2: InstanceDialogs.memory(this, store, i, app.config().memoryMb, x -> refreshInstances()); return true;
+                case 3: InstanceDialogs.delete(this, store, i, x -> {
+                    if (store.list().isEmpty()) {
+                        try {
+                            store.ensureDefault();
+                        } catch (IOException e) {
+                            ErrorDialogs.show(this, e, null);
+                        }
+                    }
+                    refreshInstances();
+                }); return true;
+                default: return false;
+            }
+        });
+        m.show();
+    }
+
+    private void updateSelection() {
+        LauncherConfig c = app.config();
+        Instance i = selectedInstance();
+        if (i == null) {
+            selectedName.setText("");
+            selectedVersion.setText("—");
+            installInfo.setText("Create an instance to play.");
+            playButton.setEnabled(false);
+            return;
+        }
+        SupportedVersions.Supported s = SupportedVersions.find(i.minecraftVersion);
+        int java = s != null ? s.requiredJava() : SupportedVersions.requiredJava(i.minecraftVersion);
+        InstallState st = InstallState.inspect(app.paths(), i.minecraftVersion);
+        selectedName.setText(i.name);
+        selectedVersion.setText(i.minecraftVersion);
+        String installText;
+        switch (st.status) {
+            case INSTALLED: installText = "Game files installed"; break;
+            case METADATA: installText = "Version metadata verified · game files pending sign-in"; break;
+            case PARTIAL: installText = "Installation incomplete"; break;
+            default: installText = "Not installed - files download on PLAY"; break;
+        }
+        installInfo.setText("Fabric + Vivecraft (OpenXR)\n" + installText
+                + "\nJava " + java + " runtime: " + (st.javaRuntimePresent ? "installed" : "not installed")
+                + "\nMemory " + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz + " Hz · render ×"
+                + String.format(Locale.US, "%.2f", c.renderScale));
+        playButton.setEnabled(!app.downloads().isBusy());
+        playButton.setText(c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+    }
+
+    // ---- Version manifest -----------------------------------------------------------------
+
+    private void loadManifest(boolean force) {
+        manifestStatus.setText("Checking Mojang version list…");
         ManifestRepository repo = new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json"));
         io.execute(() -> {
             try {
@@ -127,94 +264,210 @@ public final class LauncherActivity extends AppCompatActivity {
                 main.post(() -> {
                     manifest = r.manifest;
                     manifestStatus.setText(r.warning != null ? r.warning
-                            : "Latest release: " + r.manifest.latest.release + (r.fromCache ? " (cached)" : ""));
-                    submitRows();
+                            : "Mojang latest release: " + r.manifest.latest.release + (r.fromCache ? " (cached)" : ""));
                 });
             } catch (Exception e) {
                 Log.w(TAG, "Version list unavailable", e);
-                main.post(() -> manifestStatus.setText("Offline - version details unavailable"));
+                main.post(() -> manifestStatus.setText("Version list unavailable: " + UserError.from(e).title));
             }
         });
-    }
-
-    private void submitRows() {
-        List<VersionAdapter.Row> rows = new ArrayList<>();
-        for (SupportedVersions.Supported s : SupportedVersions.all()) {
-            if (manifest != null && manifest.find(s.id) == null) continue;
-            VersionManifest.Entry e = manifest == null ? null : manifest.find(s.id);
-            rows.add(new VersionAdapter.Row(s, InstallState.inspect(app.paths(), s.id), e == null ? null : e.releaseTime));
-        }
-        LauncherConfig c = app.config();
-        if (SupportedVersions.find(c.selectedVersion) == null) {
-            c.selectedVersion = SupportedVersions.recommended().id;
-            app.saveConfig();
-        }
-        adapter.submit(rows, c.selectedVersion);
-        updateSelection();
-    }
-
-    private void updateSelection() {
-        LauncherConfig c = app.config();
-        SupportedVersions.Supported s = SupportedVersions.find(c.selectedVersion);
-        if (s == null) return;
-        InstallState st = InstallState.inspect(app.paths(), s.id);
-        selectedVersion.setText(s.id);
-        String installText;
-        switch (st.status) {
-            case INSTALLED: installText = "Game files installed"; break;
-            case PARTIAL: installText = "Installation incomplete"; break;
-            default: installText = "Not installed - downloads on first PLAY"; break;
-        }
-        installInfo.setText("Fabric + Vivecraft (OpenXR)\n" + installText
-                + "\nJava " + s.requiredJava() + " runtime: " + (st.javaRuntimePresent ? "installed" : "not installed")
-                + "\nMemory " + c.memoryMb + " MB · " + c.refreshRateHz + " Hz · render ×" + String.format(java.util.Locale.US, "%.2f", c.renderScale));
-        playButton.setText(c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
     }
 
     // ---- Play -------------------------------------------------------------------------
 
     private void onPlay() {
-        LauncherConfig c = app.config();
-        if (!c.devImmersiveTest) {
-            SupportedVersions.Supported s = SupportedVersions.find(c.selectedVersion);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.play_unavailable_title)
-                    .setMessage(getString(R.string.play_unavailable_body, BuildConfig.VERSION_NAME,
-                            BuildConfig.MILESTONE, c.selectedVersion, s == null ? 21 : s.requiredJava()))
-                    .setPositiveButton(R.string.ok, null)
-                    .show();
+        Instance inst = selectedInstance();
+        if (inst == null) return;
+        if (app.downloads().isBusy()) {
+            Snackbar.make(playButton, R.string.busy_downloading, Snackbar.LENGTH_SHORT).show();
             return;
         }
+        if (app.config().devImmersiveTest) {
+            launchTransitionTest(inst);
+            return;
+        }
+        prepare(inst);
+    }
+
+    /**
+     * Step 1 of PLAY: make sure version metadata is present and verified. M3 extends this batch
+     * with libraries, assets, client jar, Fabric and Vivecraft after sign-in.
+     */
+    private void prepare(Instance inst) {
+        if (manifest == null) {
+            setProgress("Loading version list…", -1);
+            ManifestRepository repo = new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json"));
+            io.execute(() -> {
+                try {
+                    ManifestRepository.Result r = repo.load(false);
+                    main.post(() -> {
+                        manifest = r.manifest;
+                        hideIdleProgress();
+                        prepare(inst);
+                    });
+                } catch (Exception e) {
+                    main.post(() -> {
+                        hideIdleProgress();
+                        ErrorDialogs.show(this, e, () -> prepare(inst));
+                    });
+                }
+            });
+            return;
+        }
+        VersionManifest.Entry entry = manifest.find(inst.minecraftVersion);
+        if (entry == null) {
+            ErrorDialogs.show(this, new DownloadException(DownloadException.Kind.HTTP,
+                    "Mojang does not list " + inst.minecraftVersion, 404, null), null);
+            return;
+        }
+        try {
+            app.downloads().start("Preparing Minecraft " + inst.minecraftVersion,
+                    Collections.singletonList(VersionMetadata.task(app.paths(), entry)),
+                    () -> onPrepared(inst));
+            updateSelection();
+        } catch (DownloadException e) {
+            ErrorDialogs.show(this, e, () -> prepare(inst));
+        }
+    }
+
+    private void onPrepared(Instance inst) {
+        refreshInstances();
+        app.downloads().dismiss();
+        if (isFinishing()) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.prepare_done_title)
+                .setMessage(getString(R.string.prepare_done_body, inst.minecraftVersion,
+                        SupportedVersions.requiredJava(inst.minecraftVersion)))
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    private void retryDownloads() {
+        try {
+            app.downloads().retry();
+        } catch (DownloadException e) {
+            ErrorDialogs.show(this, e, this::retryDownloads);
+        }
+    }
+
+    private void launchTransitionTest(Instance inst) {
+        LauncherConfig c = app.config();
         LaunchContract.Request req = new LaunchContract.Request();
-        req.minecraftVersion = c.selectedVersion;
-        req.instanceName = "default-" + c.selectedVersion;
-        req.memoryMb = c.memoryMb;
+        req.minecraftVersion = inst.minecraftVersion;
+        req.instanceId = inst.id;
+        req.instanceName = inst.name;
+        req.memoryMb = inst.effectiveMemoryMb(c.memoryMb);
         req.renderScale = c.renderScale;
         req.refreshRateHz = c.refreshRateHz;
         req.transitionTestOnly = true;
-
-        showProgress("Preparing immersive session…", 1000);
-        Log.i(TAG, "Starting immersive transition test for " + req.minecraftVersion);
+        try {
+            store.markPlayed(inst.id);
+        } catch (IOException e) {
+            Log.w(TAG, "markPlayed failed", e);
+        }
+        setProgress("Preparing immersive session…", 1000);
+        Log.i(TAG, "Starting immersive transition test for " + inst.id + " (" + req.minecraftVersion + ")");
         Intent i = new Intent(this, GameActivity.class)
                 .setAction(GameActivity.ACTION_PLAY)
                 .putExtra(LaunchContract.EXTRA_REQUEST, LaunchContract.encode(req))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         main.postDelayed(() -> {
-            hideProgress();
+            hideIdleProgress();
             startActivity(i);
         }, 350);
     }
 
-    private void showProgress(String label, int value) {
+    // ---- Download progress ----------------------------------------------------------------
+
+    @Override
+    public void onDownloadUpdate(DownloadBatch batch, DownloadBatch.Snapshot s, boolean finished) {
+        if (batch == null || s == null) {
+            hideIdleProgress();
+            updateSelection();
+            return;
+        }
+        progressLabel.setVisibility(View.VISIBLE);
+        progress.setVisibility(View.VISIBLE);
+        downloadControls.setVisibility(View.VISIBLE);
+        progress.setProgress((int) (s.fraction() * 1000));
+        String bytes = s.totalBytes > 0 ? " · " + Format.bytes(s.doneBytes) + " / " + Format.bytes(s.totalBytes)
+                : s.doneBytes > 0 ? " · " + Format.bytes(s.doneBytes) : "";
+        switch (s.state) {
+            case RUNNING:
+                progressLabel.setText(batch.name + " · " + s.filesDone + "/" + s.filesTotal + " files" + bytes);
+                downloadRetry.setVisibility(View.GONE);
+                ((Button) downloadCancel).setText(R.string.cancel);
+                break;
+            case FAILED:
+                progressLabel.setText(batch.name + " · " + s.filesFailed + " failed");
+                downloadRetry.setVisibility(View.VISIBLE);
+                ((Button) downloadCancel).setText(R.string.dismiss);
+                if (finished) ErrorDialogs.show(this, s.firstError, this::retryDownloads);
+                break;
+            case CANCELLED:
+                progressLabel.setText(batch.name + " · cancelled (resumes on retry)");
+                downloadRetry.setVisibility(View.VISIBLE);
+                ((Button) downloadCancel).setText(R.string.dismiss);
+                break;
+            case DONE:
+                progressLabel.setText(batch.name + " · done" + bytes);
+                downloadRetry.setVisibility(View.GONE);
+                ((Button) downloadCancel).setText(R.string.dismiss);
+                break;
+        }
+        if (finished) refreshInstances();
+        playButton.setEnabled(!app.downloads().isBusy());
+    }
+
+    private void setProgress(String label, int value) {
         progressLabel.setText(label);
         progressLabel.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
-        ObjectAnimator.ofInt(progress, "progress", 0, value).setDuration(300).start();
+        progress.setIndeterminate(value < 0);
+        if (value >= 0) ObjectAnimator.ofInt(progress, "progress", 0, value).setDuration(300).start();
     }
 
-    private void hideProgress() {
+    private void hideIdleProgress() {
+        if (app.downloads().current() != null) return;
+        progress.setIndeterminate(false);
         progressLabel.setVisibility(View.GONE);
         progress.setVisibility(View.GONE);
+        downloadControls.setVisibility(View.GONE);
+    }
+
+    // ---- Connectivity ---------------------------------------------------------------------
+
+    private void registerNetworkCallback() {
+        if (connectivity == null || netCallback != null) return;
+        offlineBanner.setVisibility(isOnline() ? View.GONE : View.VISIBLE);
+        netCallback = new ConnectivityManager.NetworkCallback() {
+            @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) { postBanner(); }
+            @Override public void onLost(Network n) { postBanner(); }
+            @Override public void onAvailable(Network n) { postBanner(); }
+        };
+        try {
+            connectivity.registerDefaultNetworkCallback(netCallback);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Network callback unavailable", e);
+            netCallback = null;
+        }
+    }
+
+    private void postBanner() {
+        main.post(() -> {
+            boolean online = isOnline();
+            boolean shown = offlineBanner.getVisibility() == View.VISIBLE;
+            if (online == !shown) return;
+            offlineBanner.setVisibility(online ? View.GONE : View.VISIBLE);
+            if (online && manifest == null) loadManifest(false);
+        });
+    }
+
+    private boolean isOnline() {
+        if (connectivity == null) return true;
+        Network n = connectivity.getActiveNetwork();
+        NetworkCapabilities caps = n == null ? null : connectivity.getNetworkCapabilities(n);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     // ---- Crash reports ------------------------------------------------------------------
@@ -224,10 +477,12 @@ public final class LauncherActivity extends AppCompatActivity {
         File crash = CrashReporter.latestSince(app.paths().crashDir(), seen);
         if (crash == null) return;
         getPreferences(MODE_PRIVATE).edit().putLong(PREF_LAST_CRASH_SEEN, crash.lastModified()).apply();
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.crash_title)
-                .setMessage(getString(R.string.crash_body, crash.getAbsolutePath()))
-                .setPositiveButton(R.string.ok, null)
+                .setMessage(getString(R.string.crash_body, crash.getName()))
+                .setPositiveButton(R.string.view_log, (d, w) -> startActivity(
+                        new Intent(this, DiagnosticsActivity.class).putExtra(DiagnosticsActivity.EXTRA_FILE, crash.getAbsolutePath())))
+                .setNegativeButton(R.string.close, null)
                 .show();
     }
 
@@ -250,7 +505,7 @@ public final class LauncherActivity extends AppCompatActivity {
         glowPulse.setDuration(1600);
         glowPulse.setRepeatMode(ValueAnimator.REVERSE);
         glowPulse.setRepeatCount(ValueAnimator.INFINITE);
-        glowPulse.addUpdateListener(a -> playGlow.setAlpha((float) a.getAnimatedValue()));
+        glowPulse.addUpdateListener(a -> playGlow.setAlpha(playButton.isEnabled() ? (float) a.getAnimatedValue() : 0f));
         glowPulse.start();
     }
 }

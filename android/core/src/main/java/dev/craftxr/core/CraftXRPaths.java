@@ -35,4 +35,5 @@ public final class CraftXRPaths {
     public File instanceDir(String name) { return new File(instancesDir(), name); }
     public File runtimesDir() { return new File(internal, "runtimes"); }
     public File cacheFile(String name) { return new File(external, "cache/" + name); }
+    public File instancesIndex() { return new File(external, "config/instances.json"); }
 }

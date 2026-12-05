@@ -26,6 +26,8 @@ public final class SettingsActivity extends AppCompatActivity {
         LauncherConfig c = app.config();
 
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
+        findViewById(R.id.diagnosticsButton).setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
 
         TextView memLabel = findViewById(R.id.memoryLabel);
         Slider mem = findViewById(R.id.memorySlider);
