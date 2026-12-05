@@ -9,7 +9,6 @@
     <string name="account">Account</string>
     <string name="versions">Minecraft version</string>
     <string name="refresh">Refresh</string>
-    <string name="sign_in_pending">Microsoft sign-in is implemented in Milestone 3.</string>
     <string name="ok">OK</string>
     <string name="crash_title">CraftXR closed unexpectedly</string>
     <string name="crash_body">A crash report was saved:\n%1$s</string>
@@ -63,4 +62,24 @@
     <string name="prepare_done_title">Version files verified</string>
     <string name="prepare_done_body">Minecraft %1$s metadata was downloaded and its checksum verified.\n\nStill to come before you can play:\n• Microsoft sign-in and ownership check (M3)\n• Game, library and asset download (M3)\n• Java %2$d runtime for ARM64 (M4)\n• Fabric + Vivecraft OpenXR (M5)\n\nTip: Settings → Developer → \"Immersive transition test\" tries the 2D → VR handoff.</string>
     <string name="busy_downloading">A download is already running.</string>
+    <string name="account_required">Microsoft account required to play</string>
+    <string name="account_owned">Minecraft: Java Edition · owned</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_confirm">Sign out of %1$s? Installed game files stay on the headset.</string>
+    <string name="sign_in_step1">1. On your phone or PC, open</string>
+    <string name="sign_in_step2">2. Enter this code and sign in with the Microsoft account that owns Minecraft: Java Edition</string>
+    <string name="sign_in_scan">Or scan with your phone</string>
+    <string name="sign_in_requesting">Requesting a code from Microsoft…</string>
+    <string name="sign_in_waiting">Waiting for you to approve the sign-in…</string>
+    <string name="open_browser">Open in Quest browser</string>
+    <string name="copy_code">Copy code</string>
+    <string name="code_copied">Code copied. Waiting for approval…</string>
+    <string name="no_browser">No browser available - use your phone or PC.</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="resolving_files">Resolving game files…</string>
+    <string name="install_title">Install Minecraft %1$s?</string>
+    <string name="install_body">%1$s\n\nAbout %2$s to download (%3$d files). Downloads continue in the background if you close this panel.</string>
+    <string name="install">Install</string>
+    <string name="installed_title">Minecraft %1$s is installed</string>
+    <string name="installed_body">Game files, Fabric %2$s and %3$d mods (Vivecraft included) are installed and verified.\n\nStill to come before you can play in VR:\n• Java %1$d runtime for ARM64 (M4)\n• Vivecraft OpenXR startup (M5)</string>
 </resources>

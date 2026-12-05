@@ -26,7 +26,8 @@ public final class InstallState {
         File json = new File(versionDir, version + ".json");
         File jar = new File(versionDir, version + ".jar");
         Status s;
-        if (json.isFile() && jar.isFile()) s = Status.INSTALLED;
+        if (json.isFile() && jar.isFile() && new File(versionDir, ".craftxr-complete").isFile()) s = Status.INSTALLED;
+        else if (json.isFile() && jar.isFile()) s = Status.PARTIAL;
         else if (json.isFile()) s = Status.METADATA;
         else if (versionDir.isDirectory()) s = Status.PARTIAL;
         else s = Status.NOT_INSTALLED;

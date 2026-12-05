@@ -32,13 +32,20 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ⬜ Still to verify on device: New-instance dialog + system keyboard, ⋯ menu actions, offline banner,
   Share/Copy targets
 - ⬜ Instrumented UI test (needs emulator image or device; emulator install requires approval)
-- ⬜ Move downloads into a `dataSync` foreground service before M3's large asset download
+- ✅ Downloads run in a `dataSync` foreground service (M3)
 
-## Milestone 3 — Microsoft auth & installation
-- ⬜ Azure app registration for CraftXR (user action) + Mojang approval
-- ⬜ Device-code OAuth → XBL → XSTS → Minecraft token; entitlement + profile; encrypted token store (Android Keystore)
-- ⬜ Version JSON resolution, library/asset download with SHA-1 verification, natives rules for Android
-- ⬜ Fabric loader install via meta.fabricmc.net; Vivecraft + performance mods via Modrinth API
+## Milestone 3 — Microsoft auth & installation ✅ code complete (sign-in needs an approved client ID)
+- ⬜ **User action:** Azure app registration + Mojang approval → `android/secrets.properties` (docs/MICROSOFT_AUTH.md)
+- ✅ Device-code OAuth → Xbox Live → XSTS (XErr mapping) → Minecraft token → profile ownership check;
+  silent refresh; 10 tests with a scripted transport
+- ✅ Account stored encrypted (Android Keystore AES-256-GCM), sign-out, skin-face avatar
+- ✅ Install planner: version JSON + asset index (SHA-1 verified), client jar, rule-filtered libraries
+  (desktop natives excluded), log config, deduplicated assets, Fabric loader (newest stable) + libraries,
+  Vivecraft + required deps + optional Sodium from Modrinth; markers; stale managed-mod cleanup; 7 tests
+- ✅ Live API check (opt-in): all 4 supported versions resolve; Vivecraft 1.3.15 Fabric exists for each
+- 🟡 Sign-in dialog (code, link, QR, open Quest browser), install confirmation with size, dataSync
+  foreground service with progress notification
+- ⬜ End-to-end on Quest: sign-in, full install (~650–850 MB per version), resume after reboot
 
 ## Milestone 4 — Java runtime
 - ⬜ ARM64 JRE 17/21 download & extraction into `filesDir/runtimes`

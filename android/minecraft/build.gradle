@@ -20,3 +20,9 @@ dependencies {
     implementation 'androidx.annotation:annotation:1.7.1'
     testImplementation 'junit:junit:4.13.2'
 }
+
+// Opt-in live API check (see LiveApiCheck): -Pcraftxr.live=true
+tasks.withType(Test).configureEach {
+    systemProperty 'craftxr.live', project.findProperty('craftxr.live') ?: 'false'
+    testLogging { showStandardStreams = project.hasProperty('craftxr.live') }
+}

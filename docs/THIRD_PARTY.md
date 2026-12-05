@@ -12,7 +12,9 @@ cloned read-only into `upstream/` (git-ignored) for architectural reference.
 | OpenJDK ARM64 builds | GPL-2.0 + Classpath Exception | Downloaded at runtime (M4) | Source offer/link in About |
 | LWJGL 3 | BSD-3-Clause | M4 | Include notice |
 | Mesa / gl4es (candidate) | MIT | M4 | Include notice |
-| Vivecraft | (verify in M5) | Downloaded at runtime from Modrinth | Per its license |
+| Vivecraft | (verify in M5) | Downloaded at runtime from Modrinth's CDN into the instance | Per its license |
+| Sodium (optional) | Polyform Shield / per release (verify) | Downloaded at runtime from Modrinth if "Performance mods" is on | Not redistributed by CraftXR |
+| ZXing core | Apache-2.0 | Build dependency (sign-in QR code) | Notice in About |
 | Fabric loader | Apache-2.0 | Downloaded at runtime | Notice |
 | AndroidX / Material Components / Gson | Apache-2.0 | Build dependencies | Notice in About (M2) |
 

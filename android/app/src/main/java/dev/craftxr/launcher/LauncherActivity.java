@@ -2,7 +2,10 @@ package dev.craftxr.launcher;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -12,6 +15,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -46,12 +50,17 @@ import dev.craftxr.minecraft.ManifestRepository;
 import dev.craftxr.minecraft.SupportedVersions;
 import dev.craftxr.minecraft.VersionManifest;
 import dev.craftxr.minecraft.VersionMetadata;
+import dev.craftxr.minecraft.auth.Account;
+import dev.craftxr.minecraft.auth.AuthException;
+import dev.craftxr.minecraft.install.FabricMeta;
+import dev.craftxr.minecraft.install.InstallPlanner;
+import dev.craftxr.minecraft.install.Modrinth;
 import dev.craftxr.vr.XrDevice;
 
 /**
  * The genuine 2D flatscreen launcher (a Horizon OS panel). Entry point of the app.
  */
-public final class LauncherActivity extends AppCompatActivity implements Downloads.Observer {
+public final class LauncherActivity extends AppCompatActivity implements Downloads.Observer, Accounts.Observer {
     private static final String TAG = "Launcher";
     private static final String PREF_LAST_CRASH_SEEN = "lastCrashSeen";
 
@@ -118,7 +127,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     app.saveConfig();
                     refreshInstances();
                 }));
-        findViewById(R.id.signInButton).setOnClickListener(v -> snack(R.string.sign_in_pending));
+        findViewById(R.id.signInButton).setOnClickListener(v -> onAccountButton());
         findViewById(R.id.downloadDetails).setOnClickListener(v -> startActivity(new Intent(this, DownloadsActivity.class)));
         downloadCancel.setOnClickListener(v -> {
             if (app.downloads().isBusy()) app.downloads().cancel();
@@ -138,12 +147,15 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onStart() {
         super.onStart();
         app.downloads().addObserver(this);
+        app.accounts().addObserver(this);
+        onAccountChanged(app.accounts().current());
         registerNetworkCallback();
     }
 
     @Override
     protected void onStop() {
         app.downloads().removeObserver(this);
+        app.accounts().removeObserver(this);
         if (netCallback != null) {
             try {
                 connectivity.unregisterNetworkCallback(netCallback);
@@ -176,9 +188,63 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     /** Snackbars anchored above the footer: at the panel's rounded bottom edge they were clipped on Quest. */
     private void snack(int textRes) {
-        Snackbar.make(findViewById(R.id.root), textRes, Snackbar.LENGTH_LONG)
-                .setAnchorView(R.id.footer)
+        snack(getString(textRes));
+    }
+
+    // ---- Account ------------------------------------------------------------------------
+
+    private void onAccountButton() {
+        Account a = app.accounts().current();
+        if (a == null) {
+            SignInDialog.show(this, app.accounts(), acc -> snack(getString(R.string.signed_in_as, acc.name)));
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.sign_out)
+                .setMessage(getString(R.string.sign_out_confirm, a.name))
+                .setPositiveButton(R.string.sign_out, (d, w) -> app.accounts().signOut())
+                .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    @Override
+    public void onAccountChanged(Account a) {
+        TextView name = findViewById(R.id.accountName);
+        TextView detail = findViewById(R.id.accountDetail);
+        TextView avatar = findViewById(R.id.avatar);
+        ImageView avatarImage = findViewById(R.id.avatarImage);
+        Button btn = findViewById(R.id.signInButton);
+        if (a == null) {
+            name.setText(R.string.not_signed_in);
+            detail.setText(R.string.account_required);
+            btn.setText(R.string.sign_in);
+            avatar.setText("?");
+            avatar.setVisibility(View.VISIBLE);
+            avatarImage.setVisibility(View.GONE);
+            return;
+        }
+        name.setText(a.name);
+        detail.setText(R.string.account_owned);
+        btn.setText(R.string.sign_out);
+        avatar.setText(a.name.substring(0, 1).toUpperCase(Locale.ROOT));
+        String skin = a.skinUrl;
+        int px = Math.round(32 * getResources().getDisplayMetrics().density);
+        io.execute(() -> {
+            try {
+                Bitmap face = SkinFace.load(skin, app.paths().cacheFile("skins"), px);
+                if (face != null) main.post(() -> {
+                    avatarImage.setImageBitmap(face);
+                    avatarImage.setVisibility(View.VISIBLE);
+                    avatar.setVisibility(View.GONE);
+                });
+            } catch (IOException e) {
+                Log.w(TAG, "Skin unavailable", e);
+            }
+        });
+    }
+
+    private void snack(String text) {
+        Snackbar.make(findViewById(R.id.root), text, Snackbar.LENGTH_LONG).setAnchorView(R.id.footer).show();
     }
 
     // ---- Instances ----------------------------------------------------------------------
@@ -246,10 +312,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         selectedVersion.setText(i.minecraftVersion);
         String installText;
         switch (st.status) {
-            case INSTALLED: installText = "Game files installed"; break;
+            case INSTALLED: installText = "Game files installed and verified"; break;
             case METADATA: installText = "Version metadata verified · game files pending sign-in"; break;
             case PARTIAL: installText = "Installation incomplete"; break;
-            default: installText = "Not installed - files download on PLAY"; break;
+            default: installText = app.accounts().current() == null ? "Not installed - sign in, then press PLAY"
+                    : "Not installed - press PLAY to install"; break;
         }
         installInfo.setText("Fabric + Vivecraft (OpenXR)\n" + installText
                 + "\nJava " + java + " runtime: " + (st.javaRuntimePresent ? "installed" : "not installed")
@@ -326,6 +393,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     "Mojang does not list " + inst.minecraftVersion, 404, null), null);
             return;
         }
+        if (app.accounts().current() != null) {
+            install(inst, entry);
+            return;
+        }
         try {
             app.downloads().start("Preparing Minecraft " + inst.minecraftVersion,
                     Collections.singletonList(VersionMetadata.task(app.paths(), entry)),
@@ -334,6 +405,85 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         } catch (DownloadException e) {
             ErrorDialogs.show(this, e, () -> prepare(inst));
         }
+    }
+
+    /** Signed in: refresh the session, plan every file, confirm the size, then download. */
+    private void install(Instance inst, VersionManifest.Entry entry) {
+        setProgress(getString(R.string.resolving_files), -1);
+        playButton.setEnabled(false);
+        app.accounts().ensureFresh(new Accounts.Result<Account>() {
+            @Override
+            public void ok(Account account) {
+                boolean perf = app.config().performanceMods;
+                InstallPlanner planner = new InstallPlanner(app.paths(), app.http(),
+                        new FabricMeta(app.http()), new Modrinth(app.http()));
+                io.execute(() -> {
+                    try {
+                        InstallPlanner.Plan plan = planner.plan(account, inst, entry, perf);
+                        main.post(() -> confirmInstall(inst, planner, plan));
+                    } catch (Exception e) {
+                        main.post(() -> {
+                            hideIdleProgress();
+                            updateSelection();
+                            ErrorDialogs.show(LauncherActivity.this, e, () -> install(inst, entry));
+                        });
+                    }
+                });
+            }
+
+            @Override
+            public void error(Throwable t) {
+                hideIdleProgress();
+                updateSelection();
+                if (t instanceof AuthException && ((AuthException) t).kind == AuthException.Kind.SESSION_EXPIRED) {
+                    SignInDialog.show(LauncherActivity.this, app.accounts(), a -> install(inst, entry));
+                } else {
+                    ErrorDialogs.show(LauncherActivity.this, t, () -> install(inst, entry));
+                }
+            }
+        });
+    }
+
+    private void confirmInstall(Instance inst, InstallPlanner planner, InstallPlanner.Plan plan) {
+        hideIdleProgress();
+        updateSelection();
+        if (isFinishing()) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.install_title, inst.minecraftVersion))
+                .setMessage(getString(R.string.install_body, plan.summary(), Format.bytes(plan.knownBytes), plan.tasks.size()))
+                .setPositiveButton(R.string.install, (d, w) -> startInstall(inst, planner, plan))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void startInstall(Instance inst, InstallPlanner planner, InstallPlanner.Plan plan) {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1); // optional: progress notification
+        }
+        try {
+            app.downloads().start("Installing Minecraft " + inst.minecraftVersion, plan.tasks, () -> io.execute(() -> {
+                try {
+                    planner.finish(inst, plan);
+                    main.post(() -> onInstalled(inst, plan));
+                } catch (IOException e) {
+                    main.post(() -> ErrorDialogs.show(this, e, null));
+                }
+            }));
+            updateSelection();
+        } catch (DownloadException e) {
+            ErrorDialogs.show(this, e, () -> startInstall(inst, planner, plan));
+        }
+    }
+
+    private void onInstalled(Instance inst, InstallPlanner.Plan plan) {
+        refreshInstances();
+        app.downloads().dismiss();
+        if (isFinishing()) return;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.installed_title, inst.minecraftVersion))
+                .setMessage(getString(R.string.installed_body, plan.javaMajor, plan.loaderVersion, plan.mods.size()))
+                .setPositiveButton(R.string.ok, null)
+                .show();
     }
 
     private void onPrepared(Instance inst) {

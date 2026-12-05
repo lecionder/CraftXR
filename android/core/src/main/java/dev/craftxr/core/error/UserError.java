@@ -31,6 +31,12 @@ public final class UserError {
     }
 
     public static UserError from(Throwable t) {
+        for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) {
+            if (c instanceof UserFacing) {
+                UserFacing u = (UserFacing) c;
+                return new UserError(Kind.SERVER, u.userTitle(), u.userMessage(), u.userRetryable(), t);
+            }
+        }
         Throwable root = t;
         // Unwrap RuntimeException/ExecutionException wrappers around the IO cause.
         while (root != null && !(root instanceof IOException) && root.getCause() != null && root.getCause() != root) {

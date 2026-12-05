@@ -44,7 +44,14 @@ them, but Java requirements must come from each version JSON's `javaVersion` (M3
 | B. Minecraft runtime | `minecraft` (+ native in M4) | Mojang manifest, version JSON, instances, libraries/assets download, Fabric meta, Vivecraft mod install, JVM args | manifest, instances, version JSON |
 | C. VR runtime | `vr` (+ native in M5) | device detection, OpenXR loader, refresh rate / CPU-GPU levels, controller profile config passed to Vivecraft | contract only |
 | D. Shared core | `core` | config, logging, crash reports, paths, launch contract, versions, download engine, error mapping | done |
-| Auth | `minecraft/auth` (M3) | Microsoft OAuth device-code → Xbox Live → XSTS → Minecraft services token, entitlement check, encrypted token store | planned |
+| Auth | `minecraft.auth` + app `Accounts` | Microsoft OAuth device-code → Xbox Live → XSTS → Minecraft services token, profile ownership check, Keystore-encrypted store | M3 done; needs approved client ID |
+
+### Install pipeline (M3)
+PLAY → `Accounts.ensureFresh` (silent refresh) → `InstallPlanner.plan` (metadata only: version JSON,
+asset index, Fabric profile, Modrinth listings) → confirm size → one `Downloads` batch (client, libraries,
+assets, Fabric libs, mods; all hashed) → `InstallPlanner.finish` (markers, stale managed mods removed).
+Game files are planned only for an account whose Minecraft profile exists. Shared files live in
+`minecraft/`; mods per instance in `instances/<id>/mods/`.
 
 ### Download pipeline
 `DownloadManager` (pure Java, 4 workers) → `DownloadBatch` snapshots every 200 ms → app `Downloads`

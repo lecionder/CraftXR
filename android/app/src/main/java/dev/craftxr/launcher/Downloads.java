@@ -14,7 +14,7 @@ import dev.craftxr.core.download.DownloadTask;
 /**
  * App-wide download state: one active batch at a time, observed by the launcher and the
  * downloads screen. Lives in the launcher process; survives activity recreation.
- * TODO(M3): move into a dataSync foreground service for the multi-hundred-MB asset download.
+ * While a batch runs, {@link DownloadService} keeps the process in the foreground.
  */
 public final class Downloads {
     public interface Observer {
@@ -22,7 +22,7 @@ public final class Downloads {
         void onDownloadUpdate(DownloadBatch batch, DownloadBatch.Snapshot snapshot, boolean finished);
     }
 
-    private final DownloadManager manager = new DownloadManager(4, "CraftXR-Launcher/" + BuildConfig.VERSION_NAME);
+    private final DownloadManager manager = new DownloadManager(8, "CraftXR-Launcher/" + BuildConfig.VERSION_NAME);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Observer> observers = new CopyOnWriteArrayList<>();
     private DownloadBatch current;
@@ -62,6 +62,7 @@ public final class Downloads {
         current = null;
         last = null;
         current = manager.start(name, tasks, listener);
+        DownloadService.start(CraftXRApp.get());
     }
 
     public void cancel() {
@@ -72,6 +73,7 @@ public final class Downloads {
         if (current == null || isBusy()) return;
         last = null;
         manager.retry(current, listener);
+        DownloadService.start(CraftXRApp.get());
     }
 
     /** Hides a finished batch from the UI. */

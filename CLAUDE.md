@@ -59,6 +59,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
   and redirect output to a file; PowerShell's native-stderr wrapping hides Gradle errors otherwise.
 - Upgrading AGP to 8.x requires JDK 17 → needs a standalone JDK install (ask the user first).
 
+## Secrets
+
+- Microsoft client ID: `android/secrets.properties` → `BuildConfig.MSA_CLIENT_ID` (see docs/MICROSOFT_AUTH.md).
+  Never commit it, never hardcode another launcher's ID, never log tokens.
+- Account data: `filesDir/auth/account.bin`, encrypted via `KeystoreCipher`.
+
 ## Conventions
 
 - Log through `dev.craftxr.core.Log` (sinks: logcat `CraftXR/<tag>`, `logs/latest.log`, `logs/game/latest.log`).
@@ -70,6 +76,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
 - Instances: mutate only through `InstanceStore`; it guards deletes to `instances/`.
 - Unit tests needing HTTP use `TinyHttpServer` (core tests); `com.sun.net.httpserver` is not on
   Android's unit-test classpath.
+- HTTP APIs go through `core.net.Transport` (fake it in tests with minecraft's `FakeTransport`).
+- Game files only via `InstallPlanner` for a signed-in owner; metadata may be fetched anonymously.
+- Live API check (metadata only): `tools/gradle.ps1 :minecraft:testDebugUnitTest -Pcraftxr.live=true --tests '*LiveApiCheck*'`
 - Lint: `tools/gradle.ps1 lintDebug` must report 0 errors (i18n warnings are tolerated for now).
 - UI: colors/dimens/styles in `res/values` (`cx_*` tokens, `CX.*` styles). Dark, purple→blue accents,
   rounded 20dp cards. Panel default size 1024×640dp. Keep it original — do not copy QuestCraft's UI.

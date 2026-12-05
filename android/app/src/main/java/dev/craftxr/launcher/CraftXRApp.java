@@ -28,6 +28,8 @@ public final class CraftXRApp extends Application {
     private FileLogSink fileLog;
     private InstanceStore instances;
     private Downloads downloads;
+    private Accounts accounts;
+    private dev.craftxr.core.net.Transport http;
     private final long startedAt = System.currentTimeMillis();
 
     public static CraftXRApp get() { return instance; }
@@ -62,6 +64,8 @@ public final class CraftXRApp extends Application {
     private void initLauncherState() {
         instances = new InstanceStore(paths.instancesIndex(), paths.instancesDir());
         downloads = new Downloads();
+        http = new dev.craftxr.core.net.UrlTransport("CraftXR/" + BuildConfig.VERSION_NAME + " (Minecraft VR launcher for Meta Quest)");
+        accounts = new Accounts(http, new java.io.File(getFilesDir(), "auth/account.bin"));
         try {
             if (instances.list().isEmpty()) {
                 String v = SupportedVersions.find(config.selectedVersion) != null
@@ -81,6 +85,8 @@ public final class CraftXRApp extends Application {
     public CraftXRPaths paths() { return paths; }
     public InstanceStore instances() { return instances; }
     public Downloads downloads() { return downloads; }
+    public Accounts accounts() { return accounts; }
+    public dev.craftxr.core.net.Transport http() { return http; }
     public LauncherConfig config() { return config; }
     public long startedAt() { return startedAt; }
     public java.io.File logFile() { return fileLog == null ? null : fileLog.file(); }

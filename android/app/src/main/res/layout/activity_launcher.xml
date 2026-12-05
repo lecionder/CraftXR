@@ -182,15 +182,28 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/avatar"
+                    <FrameLayout
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_avatar"
-                        android:gravity="center"
-                        android:text="\?"
-                        android:textColor="@color/cx_text_dim"
-                        android:textSize="18sp" />
+                        android:background="@drawable/bg_avatar">
+
+                        <TextView
+                            android:id="@+id/avatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:text="\?"
+                            android:textColor="@color/cx_text_dim"
+                            android:textSize="18sp" />
+
+                        <ImageView
+                            android:id="@+id/avatarImage"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/account"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -212,7 +225,7 @@
                             style="@style/CX.Body"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Microsoft account required to play"
+                            android:text="@string/account_required"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
