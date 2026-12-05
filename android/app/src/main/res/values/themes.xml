@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CraftXR" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/cx_purple</item>
+        <item name="colorOnPrimary">@color/cx_text</item>
+        <item name="colorSecondary">@color/cx_blue</item>
+        <item name="colorSurface">@color/cx_surface</item>
+        <item name="colorOnSurface">@color/cx_text</item>
+        <item name="android:colorBackground">@color/cx_bg</item>
+        <item name="android:windowBackground">@drawable/bg_window</item>
+        <item name="android:statusBarColor">@color/cx_bg</item>
+        <item name="android:navigationBarColor">@color/cx_bg</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="materialSwitchStyle">@style/Widget.CraftXR.Switch</item>
+    </style>
+
+    <style name="Widget.CraftXR.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
+
+    <!-- Root of the CraftXR text/card style family (implicit parent of CX.*). -->
+    <style name="CX" />
+
+    <style name="CX.Card">
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:padding">@dimen/cx_pad</item>
+    </style>
+
+    <style name="CX.Label">
+        <item name="android:textColor">@color/cx_text_dim</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="CX.Title">
+        <item name="android:textColor">@color/cx_text</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="CX.Body">
+        <item name="android:textColor">@color/cx_text_dim</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="CX.GhostButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/cx_text</item>
+        <item name="strokeColor">@color/cx_stroke</item>
+        <item name="cornerRadius">@dimen/cx_radius_sm</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>

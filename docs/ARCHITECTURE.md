@@ -1,0 +1,96 @@
+# CraftXR architecture
+
+## 1. Process & lifecycle model (Meta Horizon OS hybrid app)
+
+```
+┌───────────────────────── process: dev.craftxr ─────────────────────────┐
+│ LauncherActivity  (2D panel: MAIN+LAUNCHER, <layout 1024x640dp>)       │
+│   sign-in · version select · install/download · settings · PLAY        │
+└──────────────┬──────────────────────────────────────────────▲─────────┘
+               │ startActivity(ACTION_PLAY, LaunchContract JSON) │ process ends →
+               ▼                                               │ panel is shown again
+┌───────────────────────── process: dev.craftxr:game ──────────┴────────┐
+│ GameActivity  (VR category, singleTask, focusaware, landscape)          │
+│   M4: dlopen JRE → JNI_CreateJavaVM → Fabric Knot → Minecraft           │
+│   M5: Vivecraft OpenXR backend creates XrInstance/XrSession using       │
+│       XR_KHR_android_create_instance (activity + JavaVM from this proc) │
+│   On JVM exit: finish() + killProcess → Horizon OS returns to the panel │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+Why two processes:
+- Minecraft ends with `System.exit`, which would kill the launcher in a shared process
+  (Pojlib works around this with bhook exit trapping; a separate process makes that unnecessary).
+- A crashed/OOM'd JVM, GL driver state and native heap are discarded completely.
+- The 2D panel and immersive activity have different window/compositor requirements.
+
+Verified from Meta docs (create-app, mobile-native-manifest, panel sizing):
+2D panel = MAIN+LAUNCHER without the VR category, sized with `<layout>`; immersive =
+`com.oculus.intent.category.VR`, `singleTask`, `resizeableActivity=false`, landscape, black theme;
+`uses-feature android.hardware.vr.headtracking required=true`; `com.oculus.supportedDevices`
+accepts `quest3|quest3s`.
+**Not yet verified:** Meta's hybrid-app page (URL returned 404) — exact return-to-panel behavior,
+and whether the immersive activity needs its own taskAffinity. M1 ships an on-device test switch
+(Settings → Developer → Immersive transition test) to confirm on a Quest 3S.
+
+## 2. Components
+
+| Component | Module | Responsibility | Status |
+|---|---|---|---|
+| A. Launcher | `app` | 2D UI, settings, account UI, download progress, PLAY, error dialogs | M1 shell done |
+| B. Minecraft runtime | `minecraft` (+ native in M4) | Mojang manifest, version JSON, libraries/assets download, Fabric meta, Vivecraft mod install, JVM args | manifest + install state |
+| C. VR runtime | `vr` (+ native in M5) | device detection, OpenXR loader, refresh rate / CPU-GPU levels, controller profile config passed to Vivecraft | contract only |
+| D. Shared core | `core` | config, logging, crash reports, paths, launch contract, version comparisons | done |
+| Auth | `minecraft/auth` (M3) | Microsoft OAuth device-code → Xbox Live → XSTS → Minecraft services token, entitlement check, encrypted token store | planned |
+
+### Shared core details
+- `ConfigStore` — atomic JSON write (`config/launcher.json`), clamps via `LauncherConfig.sanitize()`.
+- `Log` — sink-based facade; `FileLogSink` rotates `latest.log` → `previous.log`.
+- `CrashReporter` — per-process uncaught-exception reports in `crashes/`, newest shown on next start.
+- `LaunchContract` — launcher→game handoff as a JSON intent extra.
+- JNI: M4 adds `libcraftxr.so` (NDK r23b, c++_shared) for JVM bootstrap & env setup; Java↔native
+  boundary will be kept in one class per module (`NativeBridge`).
+
+## 3. On-device data layout
+
+See `CraftXRPaths`:
+- `filesDir/runtimes/jre-21`, `jre-17` — ARM64 JREs (exec-capable internal storage).
+- `externalFilesDir/` — `config/`, `logs/`, `crashes/`, `cache/`, `minecraft/` (shared libraries,
+  assets, versions), `instances/<name>/` (mods, saves, options).
+
+## 4. Version matrix (chosen)
+
+| Item | Version | Why |
+|---|---|---|
+| Unity | 2022.3.62f3 (installed) | Same LTS as QCXR wrapper; used only as toolchain source today |
+| JDK (build) | 11.0.14 (Unity bundle) | No system JDK; AGP 7.4.x supports JDK 11 |
+| Gradle / AGP | 7.5.1 / 7.4.2 | Matches Unity bundle and Pojlib; offline-capable |
+| compileSdk / targetSdk / minSdk | 34 / 34 / 32 | Meta store requires target 34; Quest 3/3S run Android 12L+ |
+| NDK | r23b (23.1.7779620) | Bundled; Pojlib uses r26 — upgrade with standalone SDK if needed |
+| ABI | arm64-v8a | Quest 3S (Snapdragon XR2 Gen 2) |
+| Minecraft | 1.21.1 recommended; 1.21.4, 1.20.4, 1.20.1 | Fabric + Vivecraft availability (re-verify in M5) |
+| Game JRE | Java 21 (MC ≥ 1.20.5), Java 17 (1.18–1.20.4) | Mojang `javaVersion` requirement; ARM64 Android JRE builds (PojavLauncher/QuestCraft lineage, GPL-2.0+CE) |
+| LWJGL | 3.3.x Android-patched build (M4) | Must match what the target MC version expects |
+| OpenXR | Khronos `openxr_loader` 1.0.x for Android (Meta's runtime) | Vivecraft's OpenXR backend via LWJGL `org.lwjgl.openxr` |
+| Rendering | GLES 3.2 via a GL→GLES translation layer (M4 decision) | Minecraft needs desktop GL; candidates: gl4es (MIT), Mesa Zink/virgl (MIT). **Not** LightThinWrapper. |
+
+## 5. Unity's role (decision)
+
+The brief lists Unity + OpenXR. QuestCraft uses Unity because its launcher UI is in VR. CraftXR's
+launcher is a 2D panel, and Vivecraft owns the only OpenXR session in `:game`, so Unity would either
+duplicate the XR session (not allowed) or sit idle while adding ~40 MB and a Unity license dependency.
+**Decision:** Unity is not in the runtime path. `unity/` is reserved for an optional immersive
+loading environment, which could only be shown *before* the JVM takes the XR session.
+Revisit if Vivecraft's OpenXR backend turns out to need an externally created session.
+
+## 6. Risks / open questions
+
+1. **Microsoft sign-in client ID.** Calling `api.minecraftservices.com` requires an Azure app that
+   Mojang has approved for Minecraft login. CraftXR needs its own registration — reusing QuestCraft's
+   client ID is not acceptable. User action required before M3 can be completed end-to-end.
+2. **GL translation layer.** Most performant option on Quest (LightThinWrapper) is PolyForm Shield and
+   excluded; gl4es / Mesa need evaluation for MC 1.21 shaders (M4 spike).
+3. **Vivecraft OpenXR on Android.** Needs an Android-aware OpenXR instance creation path; QuestCraft
+   maintains a fork. License and upstream status to be checked in M5.
+4. **JRE distribution.** ARM64 Android JRE zips must be downloaded at first run (GPL-2.0+CE: provide
+   source offer / link).

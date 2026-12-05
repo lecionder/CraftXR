@@ -1,0 +1,15 @@
+// CraftXR root build.
+// Toolchain pinned for the JDK 11 / Gradle 7.5.1 shipped with Unity 2022.3.62f3.
+// See docs/ARCHITECTURE.md -> "Toolchain" before changing versions.
+plugins {
+    id 'com.android.application' version '7.4.2' apply false
+    id 'com.android.library' version '7.4.2' apply false
+}
+
+ext {
+    compileSdk = 34
+    targetSdk = 34      // Meta Horizon Store requires targetSdk 34 for immersive apps
+    minSdk = 32         // Quest 3 / 3S ship Android 12L+ (API 32)
+    buildTools = "34.0.0"
+    ndkVersion = "23.1.7779620" // bundled with Unity 2022.3; used from Milestone 4/5
+}

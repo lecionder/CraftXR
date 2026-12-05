@@ -1,0 +1,29 @@
+# Upstream reference clones (read-only, not part of CraftXR)
+/upstream/
+
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+.cxx/
+.externalNativeBuild/
+captures/
+*.keystore
+*.jks
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Unity (when unity/ project is created)
+/unity/**/Library/
+/unity/**/Temp/
+/unity/**/Logs/
+/unity/**/obj/
+/unity/**/UserSettings/
+
+# Secrets
+secrets.properties

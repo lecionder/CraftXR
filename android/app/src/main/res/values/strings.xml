@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CraftXR</string>
+    <string name="tagline">Minecraft Java Edition in VR</string>
+    <string name="play">PLAY</string>
+    <string name="settings">Settings</string>
+    <string name="sign_in">Sign in with Microsoft</string>
+    <string name="not_signed_in">Not signed in</string>
+    <string name="account">Account</string>
+    <string name="versions">Minecraft version</string>
+    <string name="device">Device</string>
+    <string name="refresh">Refresh</string>
+    <string name="status_ready_test">Ready - immersive transition test</string>
+    <string name="sign_in_pending">Microsoft sign-in is implemented in Milestone 3.</string>
+    <string name="play_unavailable_title">Game runtime not integrated yet</string>
+    <string name="play_unavailable_body">CraftXR %1$s (milestone %2$s) contains the launcher shell only.\n\nMinecraft %3$s needs:\n• Microsoft sign-in and ownership check (M3)\n• Game, library and asset download (M3)\n• Java %4$d runtime for ARM64 (M4)\n• Fabric + Vivecraft OpenXR (M5)\n\nTip: enable \"Immersive transition test\" in Settings → Developer to try the 2D → VR handoff.</string>
+    <string name="ok">OK</string>
+    <string name="crash_title">CraftXR closed unexpectedly</string>
+    <string name="crash_body">A crash report was saved:\n%1$s</string>
+    <string name="memory">Java memory</string>
+    <string name="render_scale">Render scale</string>
+    <string name="refresh_rate">Refresh rate</string>
+    <string name="perf_mods">Performance mods (Sodium)</string>
+    <string name="perf_mods_desc">Installs performance mods alongside Fabric + Vivecraft.</string>
+    <string name="developer">Developer</string>
+    <string name="dev_immersive">Immersive transition test</string>
+    <string name="dev_immersive_desc">PLAY opens the immersive activity without starting Minecraft, then returns to this panel.</string>
+    <string name="verbose_logging">Verbose logging</string>
+    <string name="open_logs">Log file: %1$s</string>
+    <string name="back">Back</string>
+    <string name="general">Game</string>
+    <string name="vr">VR</string>
+</resources>

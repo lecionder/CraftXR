@@ -1,0 +1,73 @@
+# CraftXR — guide for Claude Code
+
+CraftXR is a standalone Meta Quest 3S app that launches **Minecraft: Java Edition in VR**.
+It opens as a genuine **2D Horizon OS panel** (the launcher), and PLAY hands off to a separate
+**immersive activity** where Minecraft + Fabric + Vivecraft (OpenXR) run. No PC is involved at runtime.
+
+Read `docs/ARCHITECTURE.md` before changing module boundaries, and `docs/ROADMAP.md` for what is done.
+
+## Non-negotiables
+
+- **Flatscreen first.** `LauncherActivity` is a normal 2D activity (MAIN + LAUNCHER, *no*
+  `com.oculus.intent.category.VR`). Never fake the launcher as a canvas inside an immersive scene.
+- **Immersive work lives in `GameActivity`** (`:game` process, VR category). Exiting Minecraft ends that
+  process; the launcher panel survives because it is in a different process.
+- **One OpenXR session per process.** Vivecraft (inside the JVM) owns it. Nothing else in `:game`
+  may create an XR session (this is why Unity is not in the runtime path — see ARCHITECTURE).
+- **No Mojang files in the repo or APK.** Game jars/assets/libraries are downloaded at runtime from
+  Mojang's servers, only after Microsoft sign-in confirms ownership.
+- **Licenses.** Pojlib and QCXR-XR-Wrapper are LGPL-3.0. Any code copied/adapted from them keeps its
+  header and goes in a module that is distributed under LGPL-3.0 terms; record it in
+  `docs/THIRD_PARTY.md`. Do **not** ship LightThinWrapper (`libltw.so`, PolyForm Shield) — see THIRD_PARTY.
+- Never claim something works on a headset unless it was run on one. Say "builds + unit-tested" otherwise.
+
+## Repository layout
+
+```
+CLAUDE.md                 this file
+docs/ARCHITECTURE.md      components, process model, data layout, version matrix
+docs/ROADMAP.md           milestones and status
+docs/THIRD_PARTY.md       upstream licenses & attribution obligations
+tools/gradle.ps1          build entry point (uses Unity's bundled JDK/SDK/Gradle)
+android/                  Gradle root (AGP 7.4.2, Gradle 7.5.1, JDK 11)
+  app/                    dev.craftxr.launcher — 2D launcher UI, settings, GameActivity
+  core/                   dev.craftxr.core — config, logging, crash reports, paths, launch contract
+  minecraft/              dev.craftxr.minecraft — version manifest, supported versions, install state
+  vr/                     dev.craftxr.vr — device detection, VrRuntime contract (OpenXR prep in M5)
+unity/                    reserved; optional VR loading environment (not in the runtime path)
+upstream/                 git-ignored read-only clones of Pojlib / QCXR-XR-Wrapper for reference
+```
+
+Package/application id: `dev.craftxr`. Java 11 source level. ABI: `arm64-v8a` only.
+
+## Build & test
+
+The machine has **no standalone JDK or Android SDK**. Builds use the toolchain bundled with
+Unity 2022.3.62f3 (OpenJDK 11.0.14, SDK platforms 34–36, build-tools 34.0.0, NDK r23b, Gradle 7.5.1).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assembleDebug
+```
+
+- APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+- Unit tests: `core` and `minecraft` (pure-Java classes; keep Android APIs out of tested code).
+- Install on headset: `adb install -r <apk>` with the `adb.exe` in Unity's `SDK/platform-tools`.
+- "Exception while marshalling … package.xml. Probably the SDK is read-only" warnings are harmless
+  (the SDK lives under Program Files).
+- From the Bash tool, run the script through `powershell -NoProfile -ExecutionPolicy Bypass -File`
+  and redirect output to a file; PowerShell's native-stderr wrapping hides Gradle errors otherwise.
+- Upgrading AGP to 8.x requires JDK 17 → needs a standalone JDK install (ask the user first).
+
+## Conventions
+
+- Log through `dev.craftxr.core.Log` (sinks: logcat `CraftXR/<tag>`, `logs/latest.log`, `logs/game/latest.log`).
+- Persist settings only via `ConfigStore`/`LauncherConfig`; add fields with defaults, clamp in `sanitize()`.
+- Background work: launcher uses a single-thread executor + main `Handler`; no network on the UI thread.
+- UI: colors/dimens/styles in `res/values` (`cx_*` tokens, `CX.*` styles). Dark, purple→blue accents,
+  rounded 20dp cards. Panel default size 1024×640dp. Keep it original — do not copy QuestCraft's UI.
+- Commit per logical step; message ends with the Co-Authored-By line the session provides.
+
+## Ask the user before
+
+Installing system-wide software (JDK 17, Android Studio, emulator images), deleting user data,
+publishing the repo, changing global settings, or registering/using any Microsoft Azure client ID.

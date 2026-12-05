@@ -1,0 +1,26 @@
+# Third-party code, references & license obligations
+
+CraftXR currently contains **no code copied from upstream projects**. Upstream repositories are
+cloned read-only into `upstream/` (git-ignored) for architectural reference.
+
+| Project | License | Used how | Obligations if code is reused |
+|---|---|---|---|
+| [Pojlib](https://github.com/QuestCraftPlusPlus/Pojlib) | LGPL-3.0 | Reference: MS auth chain, installer, JRE launch, GLFW bridge | Keep headers; distribute the derived library under LGPL-3.0 with source; allow relinking; credit Pojlib & PojavLauncher |
+| [QCXR-XR-Wrapper](https://github.com/QuestCraftPlusPlus/QCXR-XR-Wrapper) | LGPL-3.0 (LICENSE file; README badge says GPL-3.0 — treat as the stricter until clarified) | Reference only (Unity VR launcher UI) | Same as above; do not copy UI/branding |
+| PojavLauncher (via Pojlib) | LGPL-3.0 | Not used yet | As above |
+| LightThinWrapper (`libltw.so` in Pojlib) | PolyForm Shield 1.0 | **Excluded** — forbids use in competing products | Do not ship |
+| OpenJDK ARM64 builds | GPL-2.0 + Classpath Exception | Downloaded at runtime (M4) | Source offer/link in About |
+| LWJGL 3 | BSD-3-Clause | M4 | Include notice |
+| Mesa / gl4es (candidate) | MIT | M4 | Include notice |
+| Vivecraft | (verify in M5) | Downloaded at runtime from Modrinth | Per its license |
+| Fabric loader | Apache-2.0 | Downloaded at runtime | Notice |
+| AndroidX / Material Components / Gson | Apache-2.0 | Build dependencies | Notice in About (M2) |
+
+## Minecraft
+CraftXR never redistributes Minecraft. Game files are downloaded from Mojang's servers only for a
+signed-in account that owns Minecraft: Java Edition. "Minecraft" is a trademark of Mojang Studios;
+CraftXR is not affiliated with Mojang or Microsoft.
+
+## CraftXR's own license
+**Undecided (owner's choice).** If code from Pojlib is adapted (likely for M3/M4), the modules
+containing it must be LGPL-3.0; choosing LGPL-3.0 or GPL-3.0 for the whole project keeps that simple.

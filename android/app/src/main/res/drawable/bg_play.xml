@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:enterFadeDuration="120" android:exitFadeDuration="120">
+    <item android:state_enabled="false">
+        <shape>
+            <solid android:color="@color/cx_surface_hi" />
+            <corners android:radius="@dimen/cx_radius" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape>
+            <gradient android:angle="0" android:startColor="@color/cx_purple_deep" android:endColor="#2563EB" />
+            <corners android:radius="@dimen/cx_radius" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:angle="0" android:startColor="@color/cx_purple" android:endColor="@color/cx_blue" />
+            <corners android:radius="@dimen/cx_radius" />
+        </shape>
+    </item>
+</selector>

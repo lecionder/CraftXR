@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="cx_radius">20dp</dimen>
+    <dimen name="cx_radius_sm">14dp</dimen>
+    <dimen name="cx_gap">16dp</dimen>
+    <dimen name="cx_pad">20dp</dimen>
+</resources>
