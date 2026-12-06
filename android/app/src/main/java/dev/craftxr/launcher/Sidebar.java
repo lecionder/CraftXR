@@ -3,6 +3,7 @@ package dev.craftxr.launcher;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -13,11 +14,12 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.view.OneShotPreDrawListener;
 
 /**
  * The sidebar every launcher screen shares (layout/view_sidebar.xml). Home, Account, Versions and My Worlds are
  * panes of {@link LauncherActivity}; Mods and Settings are their own screens with the same sidebar, so moving
- * between them looks like switching panes in one window (no transition animation).
+ * between them looks like switching panes in one window (the page slides, the window does not).
  */
 final class Sidebar {
     static final String EXTRA_PANE = "dev.craftxr.extra.PANE";
@@ -30,8 +32,6 @@ final class Sidebar {
 
     private static final long OUT_MS = 110;
     private static final long IN_MS = 300;
-    /** True between a page sliding out and the next one sliding in: ignores double taps. */
-    private static boolean leaving;
 
     static final int[] ITEMS = {R.id.navHome, R.id.navMods, R.id.navAccount, R.id.navVersions, R.id.navWorlds, R.id.navSettings};
 
@@ -66,7 +66,12 @@ final class Sidebar {
         markSelected(a, toNav);
         whenLaidOut(a.findViewById(toNav), () -> {
             moveIndicator(a, fromNav, false);
-            moveIndicator(a, toNav, true);
+            View indicator = a.findViewById(R.id.navIndicator);
+            Object token = new Object();
+            indicator.setTag(R.id.cx_anim_token, token);
+            afterFirstFrame(indicator, () -> {
+                if (indicator.getTag(R.id.cx_anim_token) == token) moveIndicator(a, toNav, true);
+            });
         });
     }
 
@@ -78,6 +83,7 @@ final class Sidebar {
             return;
         }
         float y = item.getTop();
+        indicator.setTag(R.id.cx_anim_token, null); // cancels a pending slideIndicator start
         indicator.animate().cancel();
         if (!animate || indicator.getAlpha() == 0f) {
             indicator.setTranslationY(y);
@@ -123,29 +129,60 @@ final class Sidebar {
 
     /** Slides and fades a page in. {@code dir} 1: from below, -1: from above, 0: fade only. */
     static void enter(View page, int dir) {
-        leaving = false;
         float d = page.getResources().getDisplayMetrics().density;
+        Object token = new Object();
+        page.setTag(R.id.cx_anim_token, token);
+        page.setTag(R.id.cx_leaving_since, null);
         page.animate().cancel();
         page.setAlpha(0f);
         page.setTranslationY(dir * 32 * d);
         page.setScaleX(0.985f);
         page.setScaleY(0.985f);
-        page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(IN_MS)
-                .setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        // Start once the page has been drawn: the first frame after a pane swap or a new screen does the layout
+        // (and in onCreate the inflation), which used to eat most of the animation or delay it.
+        afterFirstFrame(page, () -> {
+            if (page.getTag(R.id.cx_anim_token) != token) return; // a newer transition took over
+            page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(IN_MS)
+                    .setInterpolator(new DecelerateInterpolator(2.2f)).withLayer().start();
+        });
     }
 
-    /** Slides and fades a page out, then runs {@code then}. Returns false if a transition is already running. */
+    /**
+     * Slides and fades a page out, then runs {@code then}. Returns false (and does nothing) for a second tap while
+     * this page is already leaving; the guard expires on its own, so a lost end action can never block navigation.
+     */
     static boolean exit(View page, int dir, Runnable then) {
-        if (leaving) return false;
-        leaving = true;
+        long now = SystemClock.uptimeMillis();
+        Object since = page.getTag(R.id.cx_leaving_since);
+        if (since instanceof Long && now - (Long) since < OUT_MS + 400) return false;
+        page.setTag(R.id.cx_leaving_since, now);
+        Object token = new Object();
+        page.setTag(R.id.cx_anim_token, token);
         float d = page.getResources().getDisplayMetrics().density;
         page.animate().cancel();
         page.animate().alpha(0f).translationY(-dir * 16 * d).setDuration(OUT_MS)
-                .setInterpolator(new AccelerateInterpolator(1.5f)).withEndAction(() -> {
-                    leaving = false;
+                .setInterpolator(new AccelerateInterpolator(1.5f)).withLayer().withEndAction(() -> {
+                    if (page.getTag(R.id.cx_anim_token) != token) return;
+                    page.setTag(R.id.cx_leaving_since, null);
                     then.run();
                 }).start();
         return true;
+    }
+
+    /**
+     * Runs {@code r} on the frame after {@code v}'s next draw, so an animation starts on a cheap frame instead of the
+     * one doing layout. A fallback timer covers a view that is never drawn.
+     */
+    static void afterFirstFrame(View v, Runnable r) {
+        boolean[] done = {false};
+        Runnable once = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            r.run();
+        };
+        OneShotPreDrawListener.add(v, () -> v.postOnAnimation(once));
+        v.invalidate();
+        v.postDelayed(once, 120);
     }
 
     /** Mods/Settings: animate this screen's page in, from the direction of the item the user came from. */

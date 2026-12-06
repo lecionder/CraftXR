@@ -81,6 +81,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private static final String PREF_LAST_CRASH_SEEN = "lastCrashSeen";
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** File checks, world icons and the game-process query: never on the UI thread, never behind a download. */
+    private final ExecutorService disk = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private CraftXRApp app;
@@ -218,6 +220,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     @Override
     protected void onDestroy() {
         io.shutdownNow();
+        disk.shutdownNow();
         super.onDestroy();
     }
 
@@ -295,17 +298,25 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         return i;
     }
 
+    private int rowsGen;
+
     private void refreshInstances() {
-        List<InstanceAdapter.Row> rows = new ArrayList<>();
         List<Instance> all = new ArrayList<>(store.list());
         // Most recently played first, then newest.
         Collections.sort(all, (a, b) -> Long.compare(Math.max(b.lastPlayedAt, b.createdAt), Math.max(a.lastPlayedAt, a.createdAt)));
-        for (Instance i : all) {
-            rows.add(new InstanceAdapter.Row(i, InstallState.inspect(app.paths(), i.minecraftVersion),
-                    InstalledContent.read(store.dirOf(i)).summary()));
-        }
         Instance sel = selectedInstance();
-        adapter.submit(rows, sel == null ? null : sel.id, app.config().memoryMb);
+        int gen = ++rowsGen;
+        disk.execute(() -> {
+            List<InstanceAdapter.Row> rows = new ArrayList<>();
+            for (Instance i : all) {
+                rows.add(new InstanceAdapter.Row(i, InstallState.inspect(app.paths(), i.minecraftVersion),
+                        InstalledContent.read(store.dirOf(i)).summary()));
+            }
+            main.post(() -> {
+                if (gen != rowsGen || isDestroyed()) return;
+                adapter.submit(rows, sel == null ? null : sel.id, app.config().memoryMb);
+            });
+        });
         updateSelection();
     }
 
@@ -334,10 +345,53 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         m.show();
     }
 
+    /** What the home card shows that needs disk or binder calls; gathered on {@link #disk}. */
+    private static final class Snapshot {
+        InstallState st;
+        boolean running;
+        boolean devImport;
+        List<Worlds.World> worlds = Collections.emptyList();
+        Bitmap[] icons = new Bitmap[0];
+    }
+
+    private int selectionGen;
+
+    /** Refreshes the home card and the worlds pane: reads in the background, newest request wins. */
     private void updateSelection() {
-        LauncherConfig c = app.config();
         Instance i = selectedInstance();
-        showWorlds(i);
+        int gen = ++selectionGen;
+        if (i != null) {
+            selectedName.setText(i.name);
+            selectedVersion.setText(i.minecraftVersion);
+        }
+        disk.execute(() -> {
+            Snapshot snap = snapshot(i);
+            main.post(() -> {
+                if (gen == selectionGen && !isDestroyed()) applySelection(i, snap);
+            });
+        });
+    }
+
+    private Snapshot snapshot(Instance i) {
+        Snapshot snap = new Snapshot();
+        snap.running = GameProcess.isRunning(this);
+        if (i == null) return snap;
+        snap.st = InstallState.inspect(app.paths(), i.minecraftVersion);
+        snap.devImport = BuildConfig.DEBUG && hasDevImport(i);
+        snap.worlds = Worlds.list(store.dirOf(i));
+        int n = Math.min(MAX_WORLDS, snap.worlds.size());
+        snap.icons = new Bitmap[n];
+        for (int k = 0; k < n; k++) {
+            File icon = snap.worlds.get(k).icon;
+            if (icon != null && icon.length() < 256 * 1024) snap.icons[k] = android.graphics.BitmapFactory.decodeFile(icon.getPath());
+        }
+        return snap;
+    }
+
+    private void applySelection(Instance i, Snapshot snap) {
+        LauncherConfig c = app.config();
+        showWorlds(i, snap);
+        gameRunning = snap.running;
         if (i == null) {
             selectedName.setText("");
             selectedVersion.setText("—");
@@ -349,7 +403,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         }
         SupportedVersions.Supported s = SupportedVersions.find(i.minecraftVersion);
         int java = s != null ? s.requiredJava() : SupportedVersions.requiredJava(i.minecraftVersion);
-        InstallState st = InstallState.inspect(app.paths(), i.minecraftVersion);
+        InstallState st = snap.st;
         selectedName.setText(i.name);
         selectedVersion.setText(i.minecraftVersion);
         String installText;
@@ -360,8 +414,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             default: installText = app.accounts().current() == null ? "Not installed - sign in, then press PLAY"
                     : "Not installed - press PLAY to install"; break;
         }
-        boolean running = GameProcess.isRunning(this);
-        gameRunning = running;
+        boolean running = snap.running;
         // Three short lines: the PLAY button must stay fully visible in the 1024x640 panel.
         installInfo.setText(installText
                 + "\nFabric + Vivecraft · Java " + java + (st.javaRuntimePresent ? " ready" : " not installed")
@@ -369,7 +422,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 + " Hz · " + c.renderDistance + " chunks");
         installInfo.setVisibility(running ? View.GONE : View.VISIBLE);
         findViewById(R.id.runningChip).setVisibility(running ? View.VISIBLE : View.GONE);
-        boolean devReady = BuildConfig.DEBUG && app.accounts().current() == null && hasDevImport(i);
+        boolean devReady = BuildConfig.DEBUG && app.accounts().current() == null && snap.devImport;
         if (running) setStatus(getString(R.string.status_running), R.color.cx_ok);
         else if (st.status == InstallState.Status.INSTALLED) setStatus(getString(R.string.status_ready), R.color.cx_purple);
         else if (devReady) setStatus(getString(R.string.status_offline_test), R.color.cx_purple);
@@ -435,6 +488,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             default: target = 0; break;
         }
         subscreenOpen = false;
+        paneTarget = -1;
         int from = intent.getIntExtra(Sidebar.EXTRA_FROM, R.id.navHome);
         swapPane(target, Sidebar.direction(from, NAV[target]), false);
         Sidebar.slideIndicator(this, from, NAV[target]);
@@ -458,19 +512,29 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
     }
 
+    /** Pane the running transition will show (-1: none); a tap while a pane slides out retargets it. */
+    private int paneTarget = -1;
+    private long paneTargetSince;
+
     private void showPane(int pane) {
-        int cur = visiblePaneIndex();
-        View current = findViewById(PANES[cur]);
         int target = 0;
         for (int k = 0; k < PANES.length; k++) if (PANES[k] == pane) target = k;
-        if (target == cur && current.getVisibility() == View.VISIBLE) {
-            Sidebar.highlight(this, NAV[cur]);
+        Sidebar.highlight(this, NAV[target]);
+        if (paneTarget >= 0 && android.os.SystemClock.uptimeMillis() - paneTargetSince < 600) {
+            paneTarget = target; // the pane already sliding out lands on the newest choice
             return;
         }
-        int dir = Sidebar.direction(NAV[cur], NAV[target]);
-        int t = target;
-        Sidebar.highlight(this, NAV[t]);
-        if (!Sidebar.exit(current, dir, () -> swapPane(t, dir, false))) Sidebar.highlight(this, NAV[cur]);
+        int cur = visiblePaneIndex();
+        if (target == cur) return;
+        View current = findViewById(PANES[cur]);
+        paneTarget = target;
+        paneTargetSince = android.os.SystemClock.uptimeMillis();
+        Sidebar.exit(current, Sidebar.direction(NAV[cur], NAV[target]), () -> {
+            int t = paneTarget;
+            paneTarget = -1;
+            if (t < 0) t = cur;
+            swapPane(t, t == cur ? 0 : Sidebar.direction(NAV[cur], NAV[t]), false);
+        });
     }
 
     /** Without animation: the first pane at startup, or a pane chosen from another screen. */
@@ -550,10 +614,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     /** The selected instance's singleplayer worlds, most recently played first. */
-    private void showWorlds(Instance i) {
+    private void showWorlds(Instance i, Snapshot snap) {
         android.widget.LinearLayout list = findViewById(R.id.worldsList);
         list.removeAllViews();
-        List<Worlds.World> worlds = i == null ? Collections.<Worlds.World>emptyList() : Worlds.list(store.dirOf(i));
+        List<Worlds.World> worlds = snap.worlds;
         long now = System.currentTimeMillis();
         android.view.LayoutInflater inflater = getLayoutInflater();
         for (int n = 0; n < Math.min(MAX_WORLDS, worlds.size()); n++) {
@@ -562,8 +626,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             ((TextView) row.findViewById(R.id.worldName)).setText(w.folder);
             ((TextView) row.findViewById(R.id.worldWhen)).setText(Worlds.ago(w.lastPlayed, now));
             ImageView icon = row.findViewById(R.id.worldIcon);
-            Bitmap b = w.icon != null && w.icon.length() < 256 * 1024
-                    ? android.graphics.BitmapFactory.decodeFile(w.icon.getPath()) : null;
+            Bitmap b = n < snap.icons.length ? snap.icons[n] : null;
             if (b != null) icon.setImageBitmap(b);
             else icon.setImageResource(R.drawable.ic_world);
             list.addView(row);
@@ -580,12 +643,15 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
         @Override
         public void run() {
-            boolean running = GameProcess.isRunning(LauncherActivity.this);
-            if (running != wasRunning) {
-                wasRunning = running;
-                updateSelection();
-                if (!running) showGameResultIfAny();
-            }
+            disk.execute(() -> {
+                boolean running = GameProcess.isRunning(LauncherActivity.this);
+                main.post(() -> {
+                    if (running == wasRunning || isDestroyed()) return;
+                    wasRunning = running;
+                    updateSelection();
+                    if (!running) showGameResultIfAny();
+                });
+            });
             main.postDelayed(this, 2000);
         }
     };
@@ -1294,13 +1360,19 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     private void animateIn() {
         int[] ids = {R.id.playCard, R.id.statusCard, R.id.newsCard};
+        View[] cards = new View[ids.length];
         for (int k = 0; k < ids.length; k++) {
-            View v = findViewById(ids[k]);
-            v.setAlpha(0f);
-            v.setTranslationY(24f * getResources().getDisplayMetrics().density);
-            v.animate().alpha(1f).translationY(0f).setStartDelay(80L * k).setDuration(420)
-                    .setInterpolator(new DecelerateInterpolator(2f)).start();
+            cards[k] = findViewById(ids[k]);
+            cards[k].setAlpha(0f);
+            cards[k].setTranslationY(24f * getResources().getDisplayMetrics().density);
         }
+        // The panel's first frame inflates and lays out everything; start on the next one so no part is skipped.
+        Sidebar.afterFirstFrame(cards[0], () -> {
+            for (int k = 0; k < cards.length; k++) {
+                cards[k].animate().alpha(1f).translationY(0f).setStartDelay(80L * k).setDuration(420)
+                        .setInterpolator(new DecelerateInterpolator(2f)).withLayer().start();
+            }
+        });
     }
 
     private void startGlow() {
