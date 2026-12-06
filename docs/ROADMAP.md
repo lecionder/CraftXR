@@ -150,7 +150,7 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ Content browser ("Mods & packs"): Modrinth (and CurseForge with an API key) search for Fabric mods, modpacks
   and resource packs of the selected instance; required dependencies; SHA-1-verified downloads; Installed tab with
   remove; modpacks (.mrpack, CurseForge zip) become a new instance (Fabric + supported versions only). CraftXR's own
-  Vivecraft/Sodium are skipped when the pack brings them. Builds + unit-tested; headset test pending
+  Vivecraft/Sodium are skipped when the pack brings them. Search + install confirmed in the headset (owner, 2026-12-06)
 - ⬜ Content browser: updates for installed content, pack's own Fabric loader version, shader packs (Iris on GLES?)
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
