@@ -532,9 +532,12 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             }
             Instance i = selectedInstance();
             if (i != null) mods.open(i);
-        } else if (target == SETTINGS && settings == null) {
-            android.view.ViewGroup box = findViewById(R.id.paneSettings);
-            settings = new SettingsScreen(this, getLayoutInflater().inflate(R.layout.screen_settings, box, true));
+        } else if (target == SETTINGS) {
+            if (settings == null) {
+                android.view.ViewGroup box = findViewById(R.id.paneSettings);
+                settings = new SettingsScreen(this, getLayoutInflater().inflate(R.layout.screen_settings, box, true), disk);
+            }
+            settings.onShow();
         }
         if (previous == SETTINGS && target != SETTINGS) refreshInstances(); // memory / performance shown on Home
     }

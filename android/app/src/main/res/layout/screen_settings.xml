@@ -269,6 +269,32 @@
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Storage -->
+        <LinearLayout
+            style="@style/CX.Glass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cx_gap"
+            android:orientation="vertical">
+
+            <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/storage" />
+            <TextView android:id="@+id/storageSummary" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/storage_scanning" android:textSize="15sp" />
+            <LinearLayout
+                android:id="@+id/storageRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="vertical" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/clearCacheButton"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/clear_cache" />
+        </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

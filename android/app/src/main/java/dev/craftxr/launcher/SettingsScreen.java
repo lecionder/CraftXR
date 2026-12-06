@@ -20,10 +20,14 @@ import dev.craftxr.vr.XrDevice;
 final class SettingsScreen {
     private final Activity a;
     private final View root;
+    private final java.util.concurrent.Executor disk;
+    private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int scanGen;
 
-    SettingsScreen(Activity a, View root) {
+    SettingsScreen(Activity a, View root, java.util.concurrent.Executor disk) {
         this.a = a;
         this.root = root;
+        this.disk = disk;
         CraftXRApp app = CraftXRApp.get();
         LauncherConfig c = app.config();
 
@@ -40,6 +44,7 @@ final class SettingsScreen {
             app.saveConfig();
         });
 
+        findViewById(R.id.clearCacheButton).setOnClickListener(v -> confirmClearCache(app));
         bindPerformance(app, c);
         bindComfort(app, c);
 
@@ -56,6 +61,86 @@ final class SettingsScreen {
                         + "Data: " + app.paths().external.getAbsolutePath() + "\n\n"
                         + "CraftXR is not affiliated with Mojang Studios or Microsoft. "
                         + "Minecraft game files are downloaded from Mojang only for accounts that own the game.");
+    }
+
+    /** Called each time the pane is shown: measures storage in the background. */
+    void onShow() {
+        CraftXRApp app = CraftXRApp.get();
+        int gen = ++scanGen;
+        java.util.List<dev.craftxr.minecraft.Instance> instances = new java.util.ArrayList<>(app.instances().list());
+        disk.execute(() -> {
+            java.util.List<String[]> rows = new java.util.ArrayList<>();
+            long total = 0;
+            for (dev.craftxr.minecraft.Instance i : instances) {
+                long b = dev.craftxr.core.StorageUsage.sizeOf(app.instances().dirOf(i));
+                total += b;
+                rows.add(new String[]{getString(R.string.storage_instance, i.name), Format.bytes(b)});
+            }
+            long[] parts = {
+                    dev.craftxr.core.StorageUsage.sizeOf(app.paths().minecraftHome()),
+                    dev.craftxr.core.StorageUsage.sizeOf(app.paths().runtimesDir()),
+                    dev.craftxr.core.StorageUsage.sizeOf(cacheDir(app)),
+                    dev.craftxr.core.StorageUsage.sizeOf(app.paths().logDir())
+                            + dev.craftxr.core.StorageUsage.sizeOf(app.paths().crashDir())};
+            int[] labels = {R.string.storage_game_files, R.string.storage_java, R.string.storage_cache, R.string.storage_logs};
+            for (int k = 0; k < parts.length; k++) {
+                total += parts[k];
+                rows.add(new String[]{getString(labels[k]), Format.bytes(parts[k])});
+            }
+            long used = total;
+            long free = app.paths().external.getUsableSpace();
+            main.post(() -> {
+                if (gen != scanGen) return;
+                ((TextView) findViewById(R.id.storageSummary)).setText(
+                        getString(R.string.storage_summary, Format.bytes(used), Format.bytes(free)));
+                android.widget.LinearLayout box = findViewById(R.id.storageRows);
+                box.removeAllViews();
+                for (String[] r : rows) box.addView(storageRow(r[0], r[1]));
+                findViewById(R.id.clearCacheButton).setTag(parts[2]);
+            });
+        });
+    }
+
+    private View storageRow(String label, String size) {
+        android.widget.LinearLayout row = new android.widget.LinearLayout(a);
+        row.setPadding(0, (int) (4 * a.getResources().getDisplayMetrics().density), 0, 0);
+        TextView l = new TextView(a);
+        l.setTextColor(a.getColor(R.color.cx_text_dim));
+        l.setTextSize(13);
+        l.setText(label);
+        TextView r = new TextView(a);
+        r.setTextColor(a.getColor(R.color.cx_text));
+        r.setTextSize(13);
+        r.setText(size);
+        row.addView(l, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(r);
+        return row;
+    }
+
+    private static java.io.File cacheDir(CraftXRApp app) {
+        return app.paths().cacheDir();
+    }
+
+    private void confirmClearCache(CraftXRApp app) {
+        if (app.downloads().isBusy()) {
+            com.google.android.material.snackbar.Snackbar.make(root, R.string.busy_downloading,
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        Object size = findViewById(R.id.clearCacheButton).getTag();
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
+                .setTitle(R.string.clear_cache_title)
+                .setMessage(getString(R.string.clear_cache_body, Format.bytes(size instanceof Long ? (Long) size : 0)))
+                .setPositiveButton(R.string.clear_cache, (d, w) -> disk.execute(() -> {
+                    dev.craftxr.core.StorageUsage.clearDir(cacheDir(app));
+                    main.post(() -> {
+                        com.google.android.material.snackbar.Snackbar.make(root, R.string.cache_cleared,
+                                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
+                        onShow();
+                    });
+                }))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     private <T extends View> T findViewById(int id) {

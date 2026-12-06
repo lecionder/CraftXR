@@ -166,4 +166,16 @@
     <string name="status_offline_test">Ready (offline test)</string>
     <string name="status_no_instance">No instance</string>
     <string name="account_pane_note">Sign in with the Microsoft account that owns Minecraft: Java Edition. CraftXR keeps the sign-in encrypted on this headset only.</string>
+    <string name="storage">STORAGE</string>
+    <string name="storage_scanning">Measuring…</string>
+    <string name="storage_summary">CraftXR uses %1$s · %2$s free on the headset</string>
+    <string name="storage_instance">Instance: %1$s</string>
+    <string name="storage_game_files">Game files (shared by instances)</string>
+    <string name="storage_java">Java runtimes</string>
+    <string name="storage_cache">Cache (downloaded again when needed)</string>
+    <string name="storage_logs">Logs &amp; crash reports</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="clear_cache_title">Clear the cache?</string>
+    <string name="clear_cache_body">Removes %1$s of temporary files: version lists, skins, icons and leftover modpack downloads. Worlds, instances and game files stay.</string>
+    <string name="cache_cleared">Cache cleared</string>
 </resources>
