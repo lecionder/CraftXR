@@ -186,6 +186,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         refreshInstances(); // settings (default memory) may have changed
         startGlow();
         showProbeResultIfAny();
+        showGameResultIfAny();
     }
 
     @Override
@@ -373,6 +374,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             launchJvmProbe(inst);
             return;
         }
+        if (app.accounts().current() != null && isPlayable(inst)) {
+            play(inst);
+            return;
+        }
         prepare(inst);
     }
 
@@ -507,9 +512,42 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         if (isFinishing()) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.installed_title, inst.minecraftVersion))
-                .setMessage(getString(R.string.installed_body, plan.javaMajor, plan.loaderVersion, plan.mods.size()))
-                .setPositiveButton(R.string.ok, null)
+                .setMessage(getString(R.string.installed_body, plan.loaderVersion, plan.mods.size()))
+                .setPositiveButton(R.string.play, (d, w) -> play(inst))
+                .setNegativeButton(R.string.not_now, null)
                 .show();
+    }
+
+    /** Installed by CraftXR (marker + complete version files) and its Java runtime is unpacked. */
+    private boolean isPlayable(Instance inst) {
+        InstallPlanner.InstanceMarker m = InstallPlanner.readMarker(app.paths(), inst);
+        if (m == null || m.fabricProfileId == null) return false;
+        if (InstallState.inspect(app.paths(), inst.minecraftVersion).status != InstallState.Status.INSTALLED) return false;
+        JavaRuntime rt = JavaRuntimes.forRequirement(m.javaMajor);
+        return rt != null && runtimes().isInstalled(rt);
+    }
+
+    /** Refreshes the Minecraft session (the game process reads it from the encrypted store), then starts the game. */
+    private void play(Instance inst) {
+        setProgress(getString(R.string.starting_minecraft), -1);
+        playButton.setEnabled(false);
+        app.accounts().ensureFresh(new Accounts.Result<Account>() {
+            @Override
+            public void ok(Account account) {
+                launchGameProcess(inst, LaunchContract.MODE_GAME);
+            }
+
+            @Override
+            public void error(Throwable t) {
+                hideIdleProgress();
+                updateSelection();
+                if (t instanceof AuthException && ((AuthException) t).kind == AuthException.Kind.SESSION_EXPIRED) {
+                    SignInDialog.show(LauncherActivity.this, app.accounts(), a -> play(inst));
+                } else {
+                    ErrorDialogs.show(LauncherActivity.this, t, () -> play(inst));
+                }
+            }
+        });
     }
 
     private void onPrepared(Instance inst, VersionManifest.Entry entry) {
@@ -594,6 +632,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private boolean probePending;
+    private boolean gamePending;
 
     private void launchGameProcess(Instance inst, String mode) {
         LauncherConfig c = app.config();
@@ -613,7 +652,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         }
         //noinspection ResultOfMethodCallIgnored
         app.paths().jvmProbeResult().delete();
+        //noinspection ResultOfMethodCallIgnored
+        app.paths().gameResult().delete();
         probePending = LaunchContract.MODE_JVM_PROBE.equals(mode);
+        gamePending = LaunchContract.MODE_GAME.equals(mode);
         setProgress(getString(R.string.starting_java), 1000);
         Log.i(TAG, "Starting game process (" + mode + ") for " + inst.id + " (" + req.minecraftVersion + ")");
         Intent i = new Intent(this, GameActivity.class)
@@ -663,6 +705,32 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         new MaterialAlertDialogBuilder(this)
                 .setTitle(ok ? R.string.jvm_probe_ok : R.string.jvm_probe_failed)
                 .setMessage(sb.toString().trim())
+                .setPositiveButton(R.string.ok, null)
+                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)))
+                .show();
+    }
+
+    /** Called on resume after a game session: quiet on a normal exit, explains a failed start or crash. */
+    private void showGameResultIfAny() {
+        if (!gamePending) return;
+        File f = app.paths().gameResult();
+        if (!f.isFile()) return; // the game process is still running
+        gamePending = false;
+        JsonObject o;
+        try {
+            o = new Gson().fromJson(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), JsonObject.class);
+        } catch (Exception e) {
+            Log.w(TAG, "Unreadable game session result", e);
+            return;
+        }
+        int code = o.has("exitCode") ? o.get("exitCode").getAsInt() : -1;
+        if (code == 0) return;
+        String error = o.has("error") ? o.get("error").getAsString() : null;
+        String body = code == -200 && error != null ? error
+                : getString(R.string.game_failed_body, code, error != null ? error : "-");
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.game_failed_title)
+                .setMessage(body)
                 .setPositiveButton(R.string.ok, null)
                 .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)))
                 .show();

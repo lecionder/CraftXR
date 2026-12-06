@@ -46,6 +46,7 @@ public final class InstallPlanner {
     public static final List<String> PERFORMANCE_MODS = Collections.singletonList("sodium");
     static final String COMPLETE_MARKER = ".craftxr-complete";
     static final String INSTANCE_MARKER = ".craftxr-install.json";
+    public static final String INSTANCE_MARKER_NAME = INSTANCE_MARKER;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static final class Plan {

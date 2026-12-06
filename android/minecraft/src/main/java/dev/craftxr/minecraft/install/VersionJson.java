@@ -1,17 +1,24 @@
 package dev.craftxr.minecraft.install;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Subset of Mojang's per-version JSON that CraftXR needs to install and (M4) launch. */
+/**
+ * Subset of Mojang's per-version JSON (and Fabric's profile JSON, same schema) that CraftXR needs
+ * to install and launch.
+ */
 public final class VersionJson {
     public String id;
     public String type;
+    public String inheritsFrom;   // Fabric profiles: the vanilla version they extend
     public String mainClass;
+    public Arguments arguments;   // 1.13+
+    public String minecraftArguments; // pre-1.13 (space separated)
     public String assets;
     public AssetIndexRef assetIndex;
     public Map<String, Download> downloads;
@@ -26,6 +33,12 @@ public final class VersionJson {
         public String path; // libraries only
     }
 
+    /** Each entry is a string or {"rules": [...], "value": string | [string]}. */
+    public static final class Arguments {
+        public List<JsonElement> game = new ArrayList<>();
+        public List<JsonElement> jvm = new ArrayList<>();
+    }
+
     public static final class AssetIndexRef {
         public String id;
         public String sha1;
@@ -36,6 +49,7 @@ public final class VersionJson {
 
     public static final class Library {
         public String name;
+        public String url;    // Fabric-style libraries: maven repository base
         public LibDownloads downloads;
         public List<Rule> rules;
         public Map<String, String> natives; // legacy (<1.19) native classifiers

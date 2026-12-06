@@ -81,7 +81,15 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ **Ran on Quest 3S (2026-12-06):** in `:game`, MobileGlues gives an OpenGL 3.2 core context ("4.0.0
   MobileGlues 2.0.1" on Adreno 740 / GLES 3.2); GLSL 150 core shaders compile (86 ms), texture FBO is
   complete, drawn pixel reads back exactly (51,153,255,255), no GL errors
-- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install and the Fabric Knot launch)
+- ✅ Fabric launch (builds + unit-tested, **not yet run on the headset**): `minecraft/launch/LaunchPlanner` turns the
+  installed Fabric profile + vanilla JSON into Knot's classpath (child libraries override parent ones), JVM options
+  (`-cp` → `-Djava.class.path`, Mojang rules evaluated, APK natives, JNA/netty extraction into app-private cache)
+  and game arguments (placeholders filled, unknown values like xuid/clientId dropped with their flag, token
+  redacted in logs). Refuses Minecraft versions whose LWJGL is not 3.3.3 (1.20.x) with a clear message.
+  `GameActivity` game mode reads the encrypted account in `:game` (no token in the intent); PLAY on an installed
+  instance refreshes the session and launches; a failed start is explained on the panel
+- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install: waiting for Mojang's app ID approval)
+- ⬜ LWJGL 3.3.3 for 1.20.x instances (swap Mojang's 3.3.1/3.3.2 jars at install time) or drop 1.20.x from the list
 
 ## Milestone 5 — Vivecraft & OpenXR
 - ⬜ OpenXR loader packaging; pass `JavaVM*`/activity to Vivecraft (XR_KHR_android_create_instance)

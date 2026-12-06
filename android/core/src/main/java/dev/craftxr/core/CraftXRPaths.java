@@ -37,5 +37,7 @@ public final class CraftXRPaths {
     public File cacheFile(String name) { return new File(external, "cache/" + name); }
     /** Result of the last JVM self-test run in the game process (M4). */
     public File jvmProbeResult() { return new File(external, "logs/game/jvm-probe.json"); }
+    /** How the last game session ended (exit code, error), read by the launcher on resume. */
+    public File gameResult() { return new File(external, "logs/game/last-session.json"); }
     public File instancesIndex() { return new File(external, "config/instances.json"); }
 }

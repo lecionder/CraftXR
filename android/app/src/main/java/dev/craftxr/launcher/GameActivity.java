@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.Os;
 import android.view.WindowManager;
 
 import com.google.gson.Gson;
@@ -24,6 +25,10 @@ import dev.craftxr.core.Log;
 import dev.craftxr.core.runtime.JavaRuntime;
 import dev.craftxr.core.runtime.JavaRuntimes;
 import dev.craftxr.core.runtime.RuntimeInstaller;
+import dev.craftxr.minecraft.auth.Account;
+import dev.craftxr.minecraft.install.InstallPlanner;
+import dev.craftxr.minecraft.launch.LaunchPlan;
+import dev.craftxr.minecraft.launch.LaunchPlanner;
 
 /**
  * Immersive activity (VR intent category, ":game" process).
@@ -32,7 +37,9 @@ import dev.craftxr.core.runtime.RuntimeInstaller;
  * - transition: proves the 2D -> immersive -> 2D handoff (M1).
  * - jvm-probe: boots the downloaded JRE through libcraftxr.so and runs the self-test program,
  *   writes the result for the launcher, then returns to the panel (M4).
- * - game: Minecraft + Fabric + Vivecraft (M5+; not integrated yet).
+ * - game: Minecraft + Fabric (+ Vivecraft) from an installed instance, planned by LaunchPlanner.
+ *   The account (and its access token) is read from the encrypted store in this process; the
+ *   launcher refreshes it just before the handoff, so the token never travels in the intent.
  * When this activity finishes its process is killed, so all JVM/GL state is discarded.
  */
 public final class GameActivity extends Activity {
@@ -71,8 +78,15 @@ public final class GameActivity extends Activity {
                 }, "craftxr-jvm-probe");
                 t.start();
                 break;
+            case LaunchContract.MODE_GAME:
+                Thread g = new Thread(() -> {
+                    runGame(req);
+                    handler.post(this::returnToLauncher);
+                }, "craftxr-game");
+                g.start();
+                break;
             default:
-                Log.w(TAG, "Game runtime not integrated yet (Milestone 5)");
+                Log.w(TAG, "Unknown launch mode " + mode);
                 returnToLauncher();
         }
     }
@@ -154,6 +168,94 @@ public final class GameActivity extends Activity {
             RuntimeInstaller.copy(in, f);
         }
         return f;
+    }
+
+    /**
+     * Starts Minecraft + Fabric in this process's JVM (flat window through GLFW/MobileGlues;
+     * VR arrives with Vivecraft's OpenXR backend in M5). Always leaves a session result file.
+     */
+    private void runGame(LaunchContract.Request req) {
+        CraftXRApp app = CraftXRApp.get();
+        CraftXRPaths paths = app.paths();
+        File result = paths.gameResult();
+        //noinspection ResultOfMethodCallIgnored
+        result.delete();
+        long t0 = System.currentTimeMillis();
+        int code;
+        String error = null;
+        try {
+            Account account = app.accounts().current();
+            if (account == null || !account.mcTokenValid(System.currentTimeMillis())) {
+                throw new LaunchPlanner.LaunchException("Your Minecraft session expired. Sign in again from the launcher.");
+            }
+            InstallPlanner.InstanceMarker marker = InstallPlanner.readMarker(
+                    new File(paths.instanceDir(req.instanceId), InstallPlanner.INSTANCE_MARKER_NAME));
+            if (marker == null || marker.fabricProfileId == null) {
+                throw new LaunchPlanner.LaunchException("Minecraft " + req.minecraftVersion + " is not installed in this instance yet.");
+            }
+            JavaRuntime rt = JavaRuntimes.forRequirement(marker.javaMajor);
+            RuntimeInstaller installer = new RuntimeInstaller(paths.runtimesDir());
+            if (rt == null || !installer.isInstalled(rt)) {
+                throw new LaunchPlanner.LaunchException("The Java " + marker.javaMajor + " runtime is not installed. Install the instance again.");
+            }
+            File home = installer.dir(rt);
+            String nativeDir = getApplicationInfo().nativeLibraryDir;
+            File mgDir = new File(paths.external, "mobileglues");
+            if (!mgDir.isDirectory() && !mgDir.mkdirs()) Log.w(TAG, "Cannot create " + mgDir);
+            Os.setenv("MG_DIR_PATH", mgDir.getPath(), true); // read by libmobileglues when LWJGL loads it
+
+            LaunchPlanner.Environment env = new LaunchPlanner.Environment();
+            env.minecraftHome = paths.minecraftHome();
+            env.gameDir = paths.instanceDir(req.instanceId);
+            env.javaHome = home;
+            env.nativeDir = nativeDir;
+            env.tmpDir = new File(getCacheDir(), "jvm-tmp");
+            env.userHome = getFilesDir();
+            env.errorFile = new File(paths.logDir(), "game/hs_err_pid%p.log");
+            env.memoryMb = Math.max(1024, req.memoryMb);
+            env.launcherVersion = BuildConfig.VERSION_NAME;
+            if (!env.tmpDir.isDirectory() && !env.tmpDir.mkdirs()) throw new IOException("Cannot create " + env.tmpDir);
+            LaunchPlanner.Session session = new LaunchPlanner.Session();
+            session.playerName = account.name;
+            session.uuid = account.dashedUuid();
+            session.accessToken = account.mcAccessToken;
+
+            LaunchPlan plan = LaunchPlanner.plan(marker.fabricProfileId, session, env);
+            if (!plan.missing.isEmpty()) {
+                Log.w(TAG, "Missing game files: " + plan.missing);
+                throw new LaunchPlanner.LaunchException(plan.missing.size() + " game files are missing (first: "
+                        + plan.missing.get(0).getName() + "). Install the instance again to repair it.");
+            }
+            Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
+            String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
+            File logFile = app.logFile();
+            String[] err = new String[1];
+            code = JvmBridge.nativeRun(home.getPath(), libPath, plan.jvmArgs.toArray(new String[0]), plan.mainClass,
+                    plan.gameArgs.toArray(new String[0]), logFile == null ? null : logFile.getPath(), err);
+            error = err[0];
+            Log.i(TAG, "Minecraft exited with " + code + (error != null ? " (" + error + ")" : ""));
+        } catch (LaunchPlanner.LaunchException e) {
+            Log.w(TAG, "Cannot launch: " + e.getMessage());
+            code = -200;
+            error = e.getMessage();
+        } catch (Throwable e) {
+            Log.e(TAG, "Game launch failed", e);
+            code = -100;
+            error = e.toString();
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("minecraftVersion", req.minecraftVersion);
+        o.addProperty("instanceId", req.instanceId);
+        o.addProperty("exitCode", code);
+        if (error != null) o.addProperty("error", error);
+        o.addProperty("wallMs", System.currentTimeMillis() - t0);
+        try {
+            File parent = result.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
+            Files.write(result.toPath(), new Gson().toJson(o).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Cannot write session result", e);
+        }
     }
 
     /** Desktop GL through MobileGlues; runs before the JVM so a GL crash is easy to attribute. */

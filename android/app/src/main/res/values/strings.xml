@@ -82,7 +82,7 @@
     <string name="install_body">%1$s\n\nAbout %2$s to download (%3$d files). Downloads continue in the background if you close this panel.</string>
     <string name="install">Install</string>
     <string name="installed_title">Minecraft %1$s is installed</string>
-    <string name="installed_body">Game files, Fabric %2$s and %3$d mods (Vivecraft included) are installed and verified.\n\nStill to come before you can play in VR:\n• Java %1$d runtime for ARM64 (M4)\n• Vivecraft OpenXR startup (M5)</string>
+    <string name="installed_body">Game files, Fabric %1$s and %2$d mods (Vivecraft included) are installed and verified.\n\nMinecraft starts in a flat window for now; VR through Vivecraft\'s OpenXR backend comes next (M5).</string>
     <string name="download">Download</string>
     <string name="runtime_download_title">Download Java %1$d?</string>
     <string name="runtime_download_body">The self-test needs the Java %1$d runtime for ARM64 (OpenJDK, GPL-2.0 with Classpath Exception). It is downloaded once (%2$s) and kept in the app\'s private storage.</string>
@@ -90,4 +90,7 @@
     <string name="starting_java">Starting Java in immersive mode…</string>
     <string name="jvm_probe_ok">Java and OpenGL work</string>
     <string name="jvm_probe_failed">Runtime test failed</string>
+    <string name="starting_minecraft">Starting Minecraft…</string>
+    <string name="game_failed_title">Minecraft could not start</string>
+    <string name="game_failed_body">The game stopped with code %1$d.\n\n%2$s\n\nThe log has the details.</string>
 </resources>
