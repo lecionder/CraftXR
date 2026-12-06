@@ -30,6 +30,7 @@ import dev.craftxr.minecraft.install.InstallPlanner;
 import dev.craftxr.minecraft.launch.LaunchPlan;
 import dev.craftxr.minecraft.launch.LaunchPlanner;
 import dev.craftxr.minecraft.launch.GameTuning;
+import dev.craftxr.minecraft.launch.ToolsMod;
 import dev.craftxr.minecraft.launch.VivecraftDefaults;
 
 /**
@@ -262,6 +263,12 @@ public final class GameActivity extends Activity {
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             if (VivecraftDefaults.ensure(env.gameDir)) Log.i(TAG, "Vivecraft: new instance starts in VR");
+            try {
+                boolean tools = ToolsMod.sync(env.gameDir, marker.minecraftVersion, () -> getAssets().open(ToolsMod.FILE));
+                Log.i(TAG, "CraftXR Tools (F3 menu): " + (tools ? "installed" : "not used for " + marker.minecraftVersion));
+            } catch (IOException e) {
+                Log.w(TAG, "Could not update CraftXR Tools", e); // play without the F3 menu
+            }
             try {
                 List<String> tuned = GameTuning.apply(env.gameDir, req.vivecraft, req.gameOptions);
                 if (!tuned.isEmpty()) Log.i(TAG, "Launcher settings applied to the game: " + tuned);

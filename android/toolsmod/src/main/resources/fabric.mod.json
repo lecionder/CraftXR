@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "craftxr_tools",
+  "version": "1.0.0",
+  "name": "CraftXR Tools",
+  "description": "The F3 debug functions in a menu for VR: bind \"CraftXR F3\" (CraftXR adds it to Vivecraft's radial menu).",
+  "authors": ["CraftXR"],
+  "contact": { "sources": "https://github.com/lecionder/CraftXR" },
+  "license": "MIT",
+  "environment": "client",
+  "mixins": ["craftxr_tools.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.21.1"
+  }
+}

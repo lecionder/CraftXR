@@ -1,0 +1,28 @@
+// CraftXR Tools: a tiny Fabric mod (Minecraft 1.21.1) that puts the F3 debug functions in a menu Vivecraft's
+// radial menu can open (VR controllers have no F keys). Shipped in the APK as an asset and copied into an
+// instance's mods/ before launch (GameActivity → ToolsMod).
+//
+// Built without Loom: the code compiles against small hand-written stubs of the Minecraft classes it uses,
+// named with Fabric's intermediary names (the names the game has at runtime under Fabric Loader). The stubs
+// are never packaged. Mixins use remap = false because the names are already the runtime names.
+plugins { id 'java' }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+sourceSets {
+    stubs { java.srcDir 'src/stubs/java' }
+    main { compileClasspath += sourceSets.stubs.output }
+}
+
+dependencies {
+    // Mixin annotations and CallbackInfo; Fabric Loader brings Mixin at runtime.
+    compileOnly('net.fabricmc:sponge-mixin:0.15.5+mixin.0.8.7') { transitive = false }
+}
+
+jar {
+    archiveFileName = 'craftxr-tools.jar'
+    from(rootProject.file('../LICENSE')) { rename { 'LICENSE_craftxr_tools' } }
+}

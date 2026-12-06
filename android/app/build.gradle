@@ -46,6 +46,7 @@ android {
     sourceSets {
         main {
             assets.srcDirs += "$buildDir/generated/probeAssets"
+            assets.srcDirs += "$buildDir/generated/toolsModAssets"
             // Prebuilt third-party .so files from tools/build-mobileglues.ps1 (git-ignored).
             jniLibs.srcDirs += "$rootDir/native-out"
         }
@@ -62,7 +63,12 @@ def copyProbeJar = tasks.register('copyProbeJar', Copy) {
     from(project(':probe').configurations.named('lwjgl')) { into 'lwjgl' }
     into("$buildDir/generated/probeAssets")
 }
-tasks.named('preBuild').configure { dependsOn copyProbeJar }
+// CraftXR Tools (android/toolsmod): the F3 menu mod, copied into 1.21.1 instances before launch.
+def copyToolsMod = tasks.register('copyToolsMod', Copy) {
+    from(project(':toolsmod').tasks.named('jar'))
+    into("$buildDir/generated/toolsModAssets")
+}
+tasks.named('preBuild').configure { dependsOn copyProbeJar, copyToolsMod }
 
 dependencies {
     implementation project(':core')

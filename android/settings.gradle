@@ -10,7 +10,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Mixin annotations for the in-game tools mod (compile only; Fabric Loader ships Mixin at runtime).
+        exclusiveContent {
+            forRepository { maven { url 'https://maven.fabricmc.net/' } }
+            filter { includeGroup 'net.fabricmc' }
+        }
     }
 }
 rootProject.name = "CraftXR"
-include ':app', ':core', ':minecraft', ':vr', ':probe'
+include ':app', ':core', ':minecraft', ':vr', ':probe', ':toolsmod'

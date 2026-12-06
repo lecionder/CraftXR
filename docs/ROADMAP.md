@@ -185,6 +185,10 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   storage, damaged files) with a one-tap fix. Builds + unit-tested
 - 🟡 Turkish UI (Settings → Language; also sets Minecraft's language). Launcher started in Turkish on the headset;
   core error texts (UserError) and developer/diagnostic screens are still English
+- 🟡 F3 menu (CraftXR Tools, `android/toolsmod`, 1.21.1 only): "CraftXR F3" binding added once to Vivecraft's radial
+  menu (replaces the handheld-camera slot when it still holds the default); opens 8 F3 functions (debug screen,
+  hitboxes, chunk borders, advanced tooltips, reload, copy coordinates, game mode, clear chat). On the headset the
+  mod loads, the binding registers and the radial slot is set; the buttons themselves are not tried yet
 - ⬜ Verify supported-version list against Vivecraft releases
 
 ## Milestone 6 — Flatscreen → VR transition

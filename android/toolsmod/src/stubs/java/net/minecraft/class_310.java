@@ -1,0 +1,27 @@
+// Compile-time stub (never packaged): only the members CraftXR Tools uses, with Fabric intermediary names
+// for Minecraft 1.21.1. The real class comes from the game at runtime.
+package net.minecraft;
+
+/** MinecraftClient */
+public class class_310 {
+    /** options */
+    public class_315 field_1690;
+    /** keyboard */
+    public class_309 field_1774;
+    /** player */
+    public class_746 field_1724;
+    /** currentScreen */
+    public class_437 field_1755;
+
+    /** getInstance */
+    public static class_310 method_1551() { throw new AssertionError(); }
+
+    /** setScreen */
+    public void method_1507(class_437 screen) { throw new AssertionError(); }
+
+    /** getDebugHud */
+    public class_340 method_53526() { throw new AssertionError(); }
+
+    /** tick */
+    public void method_1574() { throw new AssertionError(); }
+}
