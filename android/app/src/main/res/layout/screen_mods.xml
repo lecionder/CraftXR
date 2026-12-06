@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mods pane of the launcher (ModsScreen): Modrinth / CurseForge browser. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:text="@string/content_title"
+                android:textColor="@color/cx_text"
+                android:textSize="30sp" />
+
+            <TextView
+                android:id="@+id/instanceLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/cx_text_dim"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/sourceGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:checkedButton="@id/sourceModrinth"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sourceModrinth"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/source_modrinth" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/sourceCurseForge"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/source_curseforge" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/typeGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:checkedButton="@id/typeMods"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/typeMods"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/type_mods" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/typeModpacks"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/type_modpacks" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/typeResourcePacks"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/type_resource_packs" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/typeInstalled"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:text="@string/type_installed" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <EditText
+            android:id="@+id/searchField"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_version_item"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:singleLine="true"
+            android:textColor="@color/cx_text"
+            android:textColorHint="@color/cx_text_faint"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/searchButton"
+            style="@style/CX.GhostButton"
+            android:layout_width="wrap_content"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/search" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/CX.Glass"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/status"
+                style="@style/CX.Body"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/updatesButton"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/check_updates"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/results"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never" />
+    </LinearLayout>
+</LinearLayout>

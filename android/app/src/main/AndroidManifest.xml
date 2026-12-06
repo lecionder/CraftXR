@@ -30,6 +30,7 @@
             android:name=".LauncherActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
             android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode">
             <layout
                 android:defaultWidth="1024dp"
@@ -43,24 +44,9 @@
         </activity>
 
         <activity
-            android:name=".SettingsActivity"
-            android:exported="false"
-            android:parentActivityName=".LauncherActivity">
-            <layout android:defaultWidth="1024dp" android:defaultHeight="640dp" />
-        </activity>
-
-        <activity
             android:name=".DownloadsActivity"
             android:exported="false"
             android:parentActivityName=".LauncherActivity">
-            <layout android:defaultWidth="1024dp" android:defaultHeight="640dp" />
-        </activity>
-
-        <activity
-            android:name=".ContentActivity"
-            android:exported="false"
-            android:parentActivityName=".LauncherActivity"
-            android:windowSoftInputMode="adjustResize">
             <layout android:defaultWidth="1024dp" android:defaultHeight="640dp" />
         </activity>
 

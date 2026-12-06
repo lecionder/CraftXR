@@ -1,9 +1,9 @@
 package dev.craftxr.launcher;
 
-import android.os.Bundle;
+import android.app.Activity;
+import android.content.Intent;
+import android.view.View;
 import android.widget.TextView;
-
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -16,20 +16,19 @@ import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.PerfProfile;
 import dev.craftxr.vr.XrDevice;
 
-/** Launcher settings (2D panel). Every change is persisted immediately. */
-public final class SettingsActivity extends AppCompatActivity {
+/** Settings pane of the launcher (layout/screen_settings.xml). Every change is persisted immediately. */
+final class SettingsScreen {
+    private final Activity a;
+    private final View root;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_settings);
+    SettingsScreen(Activity a, View root) {
+        this.a = a;
+        this.root = root;
         CraftXRApp app = CraftXRApp.get();
         LauncherConfig c = app.config();
 
-        Sidebar.bind(this, R.id.navSettings);
-        Sidebar.enterScreen(this, R.id.navSettings);
         findViewById(R.id.diagnosticsButton).setOnClickListener(v ->
-                startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
+                a.startActivity(new Intent(a, DiagnosticsActivity.class)));
 
         TextView memLabel = findViewById(R.id.memoryLabel);
         Slider mem = findViewById(R.id.memorySlider);
@@ -52,11 +51,19 @@ public final class SettingsActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.aboutText)).setText(
                 "CraftXR " + BuildConfig.VERSION_NAME + " (milestone " + BuildConfig.MILESTONE + ")\n"
                         + "Device: " + XrDevice.describe() + "\n"
-                        + "Head tracking: " + XrDevice.hasHeadTracking(this) + "\n"
+                        + "Head tracking: " + XrDevice.hasHeadTracking(a) + "\n"
                         + (log != null ? getString(R.string.open_logs, log.getAbsolutePath()) + "\n" : "")
                         + "Data: " + app.paths().external.getAbsolutePath() + "\n\n"
                         + "CraftXR is not affiliated with Mojang Studios or Microsoft. "
                         + "Minecraft game files are downloaded from Mojang only for accounts that own the game.");
+    }
+
+    private <T extends View> T findViewById(int id) {
+        return root.findViewById(id);
+    }
+
+    private String getString(int id, Object... args) {
+        return a.getString(id, args);
     }
 
     /** True while the screen itself moves controls (a profile was picked): do not mark the profile custom. */

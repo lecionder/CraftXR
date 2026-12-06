@@ -1,6 +1,6 @@
 package dev.craftxr.launcher;
 
-import android.os.Bundle;
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
@@ -13,7 +13,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -54,8 +53,7 @@ import dev.craftxr.minecraft.install.InstallPlanner;
  * Content browser: finds Fabric mods, modpacks and resource packs on Modrinth and CurseForge for the selected
  * instance and installs them through the app's download coordinator. Modpacks become a new instance.
  */
-public final class ContentActivity extends AppCompatActivity {
-    public static final String EXTRA_INSTANCE = "dev.craftxr.extra.INSTANCE";
+final class ModsScreen {
     private static final String TAG = "Content";
     private static final int PAGE = 20;
 
@@ -64,7 +62,11 @@ public final class ContentActivity extends AppCompatActivity {
     private final IconLoader icons = new IconLoader();
     private final Adapter adapter = new Adapter();
 
-    private CraftXRApp app;
+    private final Activity a;
+    private final View root;
+    /** A modpack became the selected instance: the launcher goes home and refreshes. */
+    private final Runnable onModpackReady;
+    private final CraftXRApp app;
     private Instance instance;
     private ContentSource modrinth, curseForge, source;
     private ContentType type = ContentType.MOD;
@@ -75,26 +77,19 @@ public final class ContentActivity extends AppCompatActivity {
     private boolean loading, endReached;
     private int generation; // ignores results of superseded searches
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_content);
+    ModsScreen(Activity a, View root, Runnable onModpackReady) {
+        this.a = a;
+        this.root = root;
+        this.onModpackReady = onModpackReady;
         app = CraftXRApp.get();
-        instance = app.instances().get(String.valueOf(getIntent().getStringExtra(EXTRA_INSTANCE)));
-        if (instance == null) {
-            finish();
-            return;
-        }
         modrinth = new ModrinthContent(app.http());
         curseForge = new CurseForgeContent(app.http(), BuildConfig.CURSEFORGE_API_KEY);
         source = modrinth;
 
-        ((TextView) findViewById(R.id.instanceLabel)).setText(String.format(Locale.US, "Adds to %s · Minecraft %s · Fabric",
-                instance.name, instance.minecraftVersion));
         status = findViewById(R.id.status);
         searchField = findViewById(R.id.searchField);
         RecyclerView list = findViewById(R.id.results);
-        LinearLayoutManager lm = new LinearLayoutManager(this);
+        LinearLayoutManager lm = new LinearLayoutManager(a);
         list.setLayoutManager(lm);
         list.setAdapter(adapter);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -106,8 +101,6 @@ public final class ContentActivity extends AppCompatActivity {
             }
         });
 
-        Sidebar.bind(this, R.id.navMods);
-        Sidebar.enterScreen(this, R.id.navMods);
         findViewById(R.id.searchButton).setOnClickListener(v -> search(true));
         searchField.setOnEditorActionListener((v, actionId, ev) -> {
             boolean enter = ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER && ev.getAction() == KeyEvent.ACTION_DOWN;
@@ -124,7 +117,7 @@ public final class ContentActivity extends AppCompatActivity {
             if (!checked) return;
             if (id == R.id.sourceCurseForge && !curseForge.available()) {
                 g.check(R.id.sourceModrinth);
-                new MaterialAlertDialogBuilder(this)
+                new MaterialAlertDialogBuilder(a)
                         .setTitle("CurseForge needs an API key")
                         .setMessage("CurseForge only lets apps use its API with a key. This build has none, so only"
                                 + " Modrinth is available. Developers: get a key at console.curseforge.com and set"
@@ -143,14 +136,24 @@ public final class ContentActivity extends AppCompatActivity {
                     : id == R.id.typeResourcePacks ? ContentType.RESOURCE_PACK : ContentType.MOD;
             search(true);
         });
-        search(true);
     }
 
-    @Override
-    protected void onDestroy() {
+    /** Shows the browser for {@code i}; a different instance than last time starts a fresh search. */
+    void open(Instance i) {
+        boolean changed = instance == null || !instance.id.equals(i.id);
+        instance = i;
+        ((TextView) findViewById(R.id.instanceLabel)).setText(String.format(Locale.US, "Adds to %s · Minecraft %s · Fabric",
+                instance.name, instance.minecraftVersion));
+        if (changed || adapter.getItemCount() == 0) search(true);
+    }
+
+    void destroy() {
         io.shutdownNow();
         icons.shutdown();
-        super.onDestroy();
+    }
+
+    private <T extends View> T findViewById(int id) {
+        return root.findViewById(id);
     }
 
     private File instanceDir() {
@@ -270,7 +273,7 @@ public final class ContentActivity extends AppCompatActivity {
                 ContentInstaller.Plan plan = ContentInstaller.planAdd(src, p, instanceDir(), instance.minecraftVersion, managedProjects());
                 main.post(() -> startAdd(p, plan));
             } catch (IOException | RuntimeException e) {
-                main.post(() -> ErrorDialogs.show(this, e, null));
+                main.post(() -> ErrorDialogs.show(a, e, null));
             }
         });
     }
@@ -294,12 +297,12 @@ public final class ContentActivity extends AppCompatActivity {
                         adapter.refreshInstalledState();
                     });
                 } catch (IOException e) {
-                    main.post(() -> ErrorDialogs.show(this, e, null));
+                    main.post(() -> ErrorDialogs.show(a, e, null));
                 }
             }));
             status.setText("Downloading " + p.title + "…");
         } catch (DownloadException | IllegalStateException e) {
-            ErrorDialogs.show(this, e, null);
+            ErrorDialogs.show(a, e, null);
         }
     }
 
@@ -324,7 +327,7 @@ public final class ContentActivity extends AppCompatActivity {
                 }
                 StringBuilder names = new StringBuilder();
                 for (InstalledContent.Entry e : plan.entries) names.append("• ").append(e.title).append('\n');
-                new MaterialAlertDialogBuilder(this)
+                new MaterialAlertDialogBuilder(a)
                         .setTitle(plan.entries.size() == 1 ? "1 update available" : plan.entries.size() + " updates available")
                         .setMessage(names + (plan.knownBytes > 0 ? "\n" + Format.bytes(plan.knownBytes) : "")
                                 + (plan.unavailable.isEmpty() ? "" : "\nNot updatable here: " + String.join(", ", plan.unavailable)))
@@ -348,17 +351,17 @@ public final class ContentActivity extends AppCompatActivity {
                                 if (showInstalled) showInstalledList();
                             });
                         } catch (IOException e) {
-                            main.post(() -> ErrorDialogs.show(this, e, null));
+                            main.post(() -> ErrorDialogs.show(a, e, null));
                         }
                     }));
             status.setText("Updating…");
         } catch (DownloadException | IllegalStateException e) {
-            ErrorDialogs.show(this, e, null);
+            ErrorDialogs.show(a, e, null);
         }
     }
 
     private void websiteOnly(ContentProject p, List<String> what) {
-        new MaterialAlertDialogBuilder(this)
+        new MaterialAlertDialogBuilder(a)
                 .setTitle(p.title + " can't be downloaded here")
                 .setMessage("The author only allows downloads from the website"
                         + (p.pageUrl != null ? " (" + p.pageUrl + ")" : "") + ". CraftXR respects that and does not fetch it"
@@ -368,7 +371,7 @@ public final class ContentActivity extends AppCompatActivity {
     }
 
     private void remove(InstalledContent.Entry e) {
-        new MaterialAlertDialogBuilder(this)
+        new MaterialAlertDialogBuilder(a)
                 .setTitle("Remove " + e.title + "?")
                 .setMessage("Deletes its file from " + instance.name + ". Other mods that need it may stop working.")
                 .setPositiveButton(R.string.remove, (d, w) -> io.execute(() -> {
@@ -378,7 +381,7 @@ public final class ContentActivity extends AppCompatActivity {
                         c.write(instanceDir());
                         main.post(this::showInstalledList);
                     } catch (IOException ex) {
-                        main.post(() -> ErrorDialogs.show(this, ex, null));
+                        main.post(() -> ErrorDialogs.show(a, ex, null));
                     }
                 }))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -409,7 +412,7 @@ public final class ContentActivity extends AppCompatActivity {
                     }
                     String mc = null;
                     for (String v : f.gameVersions) if (SupportedVersions.find(v) != null) mc = v;
-                    new MaterialAlertDialogBuilder(this)
+                    new MaterialAlertDialogBuilder(a)
                             .setTitle("Install modpack " + p.title + "?")
                             .setMessage("Creates a new instance \"" + instanceName(p.title) + "\" (Minecraft " + (mc != null ? mc : "?")
                                     + ", version " + nz(f.versionName) + "). CraftXR adds Vivecraft for VR unless the pack has it."
@@ -419,7 +422,7 @@ public final class ContentActivity extends AppCompatActivity {
                             .show();
                 });
             } catch (IOException | RuntimeException e) {
-                main.post(() -> ErrorDialogs.show(this, e, null));
+                main.post(() -> ErrorDialogs.show(a, e, null));
             }
         });
     }
@@ -451,7 +454,7 @@ public final class ContentActivity extends AppCompatActivity {
             app.downloads().start("Modpack " + p.title, tasks, () -> io.execute(() -> createFromModpack(p, f, archive)));
             status.setText("Downloading " + p.title + "…");
         } catch (DownloadException | IllegalStateException e) {
-            ErrorDialogs.show(this, e, null);
+            ErrorDialogs.show(a, e, null);
         }
     }
 
@@ -486,12 +489,12 @@ public final class ContentActivity extends AppCompatActivity {
                     app.downloads().start("Modpack " + p.title + " files", plan.tasks, () -> io.execute(() -> finishModpack(p, pack, archive, inst, plan)));
                     status.setText("Downloading " + plan.tasks.size() + " files of " + p.title + "…");
                 } catch (DownloadException | IllegalStateException e) {
-                    ErrorDialogs.show(this, e, null);
+                    ErrorDialogs.show(a, e, null);
                 }
             });
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Modpack install failed", e);
-            main.post(() -> ErrorDialogs.show(this, e, null));
+            main.post(() -> ErrorDialogs.show(a, e, null));
         }
     }
 
@@ -508,20 +511,20 @@ public final class ContentActivity extends AppCompatActivity {
                 String missing = plan.unavailable.isEmpty() ? "" : "\n\n" + plan.unavailable.size()
                         + " files could not be downloaded here (author allows website downloads only): "
                         + String.join(", ", plan.unavailable.subList(0, Math.min(5, plan.unavailable.size())));
-                new MaterialAlertDialogBuilder(this)
+                new MaterialAlertDialogBuilder(a)
                         .setTitle(p.title + " is ready")
                         .setMessage("New instance \"" + inst.name + "\" is selected. Press PLAY to install Minecraft "
                                 + inst.minecraftVersion + ", Fabric and Vivecraft and start it." + missing)
-                        .setPositiveButton(android.R.string.ok, (d, w) -> finish())
+                        .setPositiveButton(android.R.string.ok, (d, w) -> onModpackReady.run())
                         .show();
             });
         } catch (IOException | RuntimeException e) {
-            main.post(() -> ErrorDialogs.show(this, e, null));
+            main.post(() -> ErrorDialogs.show(a, e, null));
         }
     }
 
     private void snack(String text) {
-        Snackbar.make(findViewById(android.R.id.content), text, Snackbar.LENGTH_LONG).show();
+        Snackbar.make(root, text, Snackbar.LENGTH_LONG).show();
     }
 
     // ---- List -----------------------------------------------------------------------------------

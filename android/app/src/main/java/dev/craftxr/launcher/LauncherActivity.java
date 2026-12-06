@@ -194,15 +194,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     @Override
     protected void onResume() {
         super.onResume();
-        // Back from Mods/Settings with the system back button: the visible pane slides back in.
-        int vis = visiblePaneIndex();
-        if (subscreenOpen) {
-            subscreenOpen = false;
-            Sidebar.slideIndicator(this, Sidebar.lastScreen, NAV[vis]);
-            Sidebar.enter(findViewById(PANES[vis]), Sidebar.direction(Sidebar.lastScreen, NAV[vis]));
-        } else {
-            Sidebar.highlight(this, NAV[vis], false);
-        }
         refreshInstances(); // settings (default memory) may have changed
         main.removeCallbacks(gameWatch);
         main.post(gameWatch);
@@ -221,6 +212,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onDestroy() {
         io.shutdownNow();
         disk.shutdownNow();
+        if (mods != null) mods.destroy();
         super.onDestroy();
     }
 
@@ -458,58 +450,42 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     // ---- Navigation -----------------------------------------------------------------------
 
-    private static final int[] NAV = {R.id.navHome, R.id.navAccount, R.id.navVersions, R.id.navWorlds};
-    private static final int[] PANES = {R.id.paneHome, R.id.paneAccount, R.id.paneVersions, R.id.paneWorlds};
+    /** Sidebar items and their panes, in sidebar order (also the order of the slide directions). */
+    private static final int[] NAV = Sidebar.ITEMS;
+    private static final int[] PANES = {R.id.paneHome, R.id.paneMods, R.id.paneAccount, R.id.paneVersions,
+            R.id.paneWorlds, R.id.paneSettings};
+    private static final int MODS = 1, SETTINGS = 5;
+
+    /** Mods and Settings panes, inflated the first time they are opened. */
+    private ModsScreen mods;
+    private SettingsScreen settings;
 
     private void bindNavigation() {
         for (int k = 0; k < NAV.length; k++) {
             int pane = PANES[k];
             findViewById(NAV[k]).setOnClickListener(v -> showPane(pane));
         }
-        findViewById(R.id.navMods).setOnClickListener(v -> {
-            if (selectedInstance() != null) openScreen(R.id.navMods);
-        });
-        findViewById(R.id.navSettings).setOnClickListener(v -> openScreen(R.id.navSettings));
         findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (visiblePaneIndex() != 0 || paneTarget > 0) {
+                    showPane(R.id.paneHome);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
         swapPane(0, Integer.MIN_VALUE, true);
     }
-
-    /** Coming back from Mods/Settings through the sidebar. */
-    private void showPaneFrom(Intent intent) {
-        String pane = intent == null ? null : intent.getStringExtra(Sidebar.EXTRA_PANE);
-        if (pane == null) return;
-        int target;
-        switch (pane) {
-            case Sidebar.PANE_ACCOUNT: target = 1; break;
-            case Sidebar.PANE_VERSIONS: target = 2; break;
-            case Sidebar.PANE_WORLDS: target = 3; break;
-            default: target = 0; break;
-        }
-        subscreenOpen = false;
-        paneTarget = -1;
-        int from = intent.getIntExtra(Sidebar.EXTRA_FROM, R.id.navHome);
-        swapPane(target, Sidebar.direction(from, NAV[target]), false);
-        Sidebar.slideIndicator(this, from, NAV[target]);
-    }
-
-    /** True while Mods or Settings (opened from here) is on top: the pane slides back in on return. */
-    private boolean subscreenOpen;
 
     private int visiblePaneIndex() {
         for (int k = 0; k < PANES.length; k++) if (findViewById(PANES[k]).getVisibility() == View.VISIBLE) return k;
         return 0;
-    }
-
-    /** Mods / Settings: the current pane slides out, then the screen opens with the same sidebar. */
-    private void openScreen(int navId) {
-        int from = NAV[visiblePaneIndex()];
-        Sidebar.exit(findViewById(PANES[visiblePaneIndex()]), Sidebar.direction(from, navId), () -> {
-            subscreenOpen = true;
-            if (navId == R.id.navMods) Sidebar.openMods(this, false, from);
-            else Sidebar.openSettings(this, false, from);
-        });
     }
 
     /** Pane the running transition will show (-1: none); a tap while a pane slides out retargets it. */
@@ -519,6 +495,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private void showPane(int pane) {
         int target = 0;
         for (int k = 0; k < PANES.length; k++) if (PANES[k] == pane) target = k;
+        if (target == MODS && selectedInstance() == null) {
+            snack("Create an instance first.");
+            return;
+        }
         Sidebar.highlight(this, NAV[target]);
         if (paneTarget >= 0 && android.os.SystemClock.uptimeMillis() - paneTargetSince < 600) {
             paneTarget = target; // the pane already sliding out lands on the newest choice
@@ -537,8 +517,28 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
     }
 
+    /** Prepares Mods/Settings before they become visible; leaving Settings refreshes what it affects. */
+    private void preparePane(int target, int previous) {
+        if (target == MODS) {
+            if (mods == null) {
+                android.view.ViewGroup box = findViewById(R.id.paneMods);
+                mods = new ModsScreen(this, getLayoutInflater().inflate(R.layout.screen_mods, box, true), () -> {
+                    showPane(R.id.paneHome);
+                    refreshInstances();
+                });
+            }
+            Instance i = selectedInstance();
+            if (i != null) mods.open(i);
+        } else if (target == SETTINGS && settings == null) {
+            android.view.ViewGroup box = findViewById(R.id.paneSettings);
+            settings = new SettingsScreen(this, getLayoutInflater().inflate(R.layout.screen_settings, box, true));
+        }
+        if (previous == SETTINGS && target != SETTINGS) refreshInstances(); // memory / performance shown on Home
+    }
+
     /** Without animation: the first pane at startup, or a pane chosen from another screen. */
     private void swapPane(int target, int dir, boolean placeIndicator) {
+        preparePane(target, visiblePaneIndex());
         for (int k = 0; k < PANES.length; k++) {
             View p = findViewById(PANES[k]);
             p.setVisibility(k == target ? View.VISIBLE : View.GONE);
@@ -984,7 +984,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        showPaneFrom(intent);
         handleDevIntent(intent);
     }
 
