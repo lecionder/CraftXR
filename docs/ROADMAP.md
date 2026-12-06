@@ -155,8 +155,9 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ Meta button no longer crashes the game: with the system menu open the controllers are inactive and
   OpenComposite's `GetOriginTrackedDeviceInfo` returned InvalidHandle, which Vivecraft turns into a crash. Patch
   `0006` reports "no device" instead
-- ✅ Launcher while the game runs: "Minecraft is running" chip, PLAY becomes RESUME (moves the game task to the
-  front), Stop game (kills the :game process after a warning about unsaved progress)
+- ✅ Launcher while the game runs: "Minecraft is running" chip and the big button turns into a red STOP GAME (kills
+  the :game process after a warning about unsaved progress). Resume was dropped: moving the game task to the front
+  did nothing on Horizon OS. Selected card shortened so the button is fully visible
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases

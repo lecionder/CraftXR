@@ -108,5 +108,5 @@
     <string name="website_only">Website only</string>
     <string name="game_running">● Minecraft is running</string>
     <string name="stop_game">Stop game</string>
-    <string name="resume">RESUME</string>
+    <string name="stop_game_caps">STOP GAME</string>
 </resources>

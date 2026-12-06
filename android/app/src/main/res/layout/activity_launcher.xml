@@ -363,8 +363,8 @@
 
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="72dp"
-                    android:layout_marginTop="12dp">
+                    android:layout_height="64dp"
+                    android:layout_marginTop="8dp">
 
                     <View
                         android:id="@+id/playGlow"
@@ -376,7 +376,7 @@
                     <Button
                         android:id="@+id/playButton"
                         android:layout_width="match_parent"
-                        android:layout_height="60dp"
+                        android:layout_height="54dp"
                         android:layout_gravity="center"
                         android:layout_marginStart="6dp"
                         android:layout_marginEnd="6dp"
@@ -388,19 +388,6 @@
                         android:textColor="@color/cx_text"
                         android:textSize="20sp" />
                 </FrameLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/stopButton"
-                    style="@style/CX.GhostButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="6dp"
-                    android:layout_marginEnd="6dp"
-                    android:text="@string/stop_game"
-                    android:textColor="@color/cx_err"
-                    android:visibility="gone"
-                    app:strokeColor="@color/cx_err" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

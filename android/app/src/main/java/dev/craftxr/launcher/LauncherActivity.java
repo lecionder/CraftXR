@@ -147,7 +147,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
         downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> onPlay());
-        findViewById(R.id.stopButton).setOnClickListener(v -> confirmStopGame());
         findViewById(R.id.contentButton).setOnClickListener(v -> {
             Instance sel = selectedInstance();
             if (sel == null) return;
@@ -342,16 +341,19 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             default: installText = app.accounts().current() == null ? "Not installed - sign in, then press PLAY"
                     : "Not installed - press PLAY to install"; break;
         }
-        installInfo.setText("Fabric + Vivecraft (OpenXR)\n" + installText
-                + "\nJava " + java + " runtime: " + (st.javaRuntimePresent ? "installed" : "not installed")
-                + "\nMemory " + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz + " Hz · render ×"
-                + String.format(Locale.US, "%.2f", c.renderScale));
         boolean running = GameProcess.isRunning(this);
-        playButton.setEnabled(running || !app.downloads().isBusy());
-        playButton.setText(running ? getString(R.string.resume)
-                : c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+        gameRunning = running;
+        // Three short lines: the PLAY button must stay fully visible in the 1024x640 panel.
+        installInfo.setText(installText
+                + "\nFabric + Vivecraft · Java " + java + (st.javaRuntimePresent ? " ready" : " not installed")
+                + "\n" + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz + " Hz · render ×"
+                + String.format(Locale.US, "%.2f", c.renderScale));
+        installInfo.setVisibility(running ? View.GONE : View.VISIBLE);
         findViewById(R.id.runningChip).setVisibility(running ? View.VISIBLE : View.GONE);
-        findViewById(R.id.stopButton).setVisibility(running ? View.VISIBLE : View.GONE);
+        playButton.setEnabled(running || !app.downloads().isBusy());
+        playButton.setBackgroundResource(running ? R.drawable.bg_stop : R.drawable.bg_play);
+        playButton.setText(running ? getString(R.string.stop_game_caps)
+                : c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
     }
 
     /** While the panel is visible: notice the game starting or ending (it runs in another process). */
@@ -409,7 +411,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     private void onPlay() {
         if (GameProcess.isRunning(this)) {
-            if (!GameProcess.resume(this)) snack("Minecraft is running; put the headset on to return to it");
+            confirmStopGame();
             return;
         }
         Instance inst = selectedInstance();
@@ -683,6 +685,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
     }
 
+    /** Last known state of the :game process (updated by updateSelection / gameWatch). */
+    private boolean gameRunning;
     private boolean probePending;
     private boolean gamePending;
 
@@ -1083,7 +1087,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         glowPulse.setDuration(1600);
         glowPulse.setRepeatMode(ValueAnimator.REVERSE);
         glowPulse.setRepeatCount(ValueAnimator.INFINITE);
-        glowPulse.addUpdateListener(a -> playGlow.setAlpha(playButton.isEnabled() ? (float) a.getAnimatedValue() : 0f));
+        glowPulse.addUpdateListener(a -> playGlow.setAlpha(playButton.isEnabled() && !gameRunning
+                ? (float) a.getAnimatedValue() : 0f));
         glowPulse.start();
     }
 }

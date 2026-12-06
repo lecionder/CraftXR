@@ -7,7 +7,7 @@ import android.os.Process;
 
 import java.util.List;
 
-/** The immersive game runs in its own process ({@code :game}); the launcher can see, resume and stop it. */
+/** The immersive game runs in its own process ({@code :game}); the launcher can see and stop it. */
 final class GameProcess {
     private GameProcess() {}
 
@@ -29,21 +29,6 @@ final class GameProcess {
 
     static boolean isRunning(Context c) {
         return pid(c) != 0;
-    }
-
-    /** Brings the game's task back to the front. Returns false if there is none. */
-    static boolean resume(Context c) {
-        ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
-        if (am == null) return false;
-        ComponentName game = new ComponentName(c, GameActivity.class);
-        for (ActivityManager.AppTask t : am.getAppTasks()) {
-            ActivityManager.RecentTaskInfo info = t.getTaskInfo();
-            if (info != null && game.equals(info.baseActivity)) {
-                t.moveToFront();
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
