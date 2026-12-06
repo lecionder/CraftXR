@@ -16,6 +16,7 @@
 
 #include <jni.h>
 #include <EGL/egl.h>
+#include <GLES3/gl3.h>
 #include <android/log.h>
 
 #include "environ.h"
@@ -82,6 +83,30 @@ EXPORT int craftxr_openvr_bind_current_egl(void)
 EXPORT JNIEXPORT void JNICALL Java_org_vivecraft_util_VLoader_setEGLGlobal(JNIEnv *, jclass)
 {
 	craftxr_openvr_bind_current_egl();
+}
+
+// Self-test helper: reads the centre pixel of GL texture `tex` through the *native GLES* API, i.e. the same
+// texture name OpenComposite's GLES compositor copies from (glCopyImageSubData). If the GL layer
+// (MobileGlues) renamed textures, this would read a different texture. Returns 0xRRGGBBAA, or -1.
+EXPORT JNIEXPORT jint JNICALL Java_dev_craftxr_probe_OpenVrProbe_nativeGlesPixel(JNIEnv *, jclass, jint tex, jint w, jint h)
+{
+	GLint prevRead = 0;
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevRead);
+	GLuint fbo = 0;
+	glGenFramebuffers(1, &fbo);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+	glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, (GLuint)tex, 0);
+	jint result = -1;
+	if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+		unsigned char px[4] = { 0, 0, 0, 0 };
+		glReadPixels(w / 2, h / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+		result = (jint)(((unsigned)px[0] << 24) | ((unsigned)px[1] << 16) | ((unsigned)px[2] << 8) | px[3]);
+	} else {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "texture %d is not readable through GLES", tex);
+	}
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)prevRead);
+	glDeleteFramebuffers(1, &fbo);
+	return result;
 }
 
 // CraftXR's OpenVR self-test (probe jar) uses the same hook.

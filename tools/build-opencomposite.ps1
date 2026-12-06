@@ -2,8 +2,8 @@
 .SYNOPSIS
   Builds libopenvr_api.so for Android arm64: QuestCraft's OpenComposite fork (OpenVR -> OpenXR,
   GPL-3.0-or-later, https://github.com/QuestCraftPlusPlus/OpenComposite branch "openxr") linked with
-  CraftXR's host glue (android/native/opencomposite). Vivecraft's OpenVR backend (LWJGL openvr)
-  loads this library; it talks to the Quest runtime through the Khronos OpenXR loader.
+  CraftXR's host glue (android/native/opencomposite), with small CraftXR patches applied
+  (android/native/opencomposite/patches). Vivecraft's OpenVR backend (LWJGL openvr) loads this library; it talks to the Quest runtime through the Khronos OpenXR loader.
 
   The source is pinned to $Commit and cloned into upstream/opencomposite-qc (git-ignored) with its
   glm and OpenXR-SDK submodules. libopenxr_loader.so is taken from the same SHA-1-verified Maven AAR
@@ -34,11 +34,18 @@ if (-not (Test-Path $src)) {
     & git clone --quiet --branch openxr https://github.com/QuestCraftPlusPlus/OpenComposite.git $src
     if ($LASTEXITCODE -ne 0) { throw 'clone failed' }
 }
-& git -C $src checkout --quiet $Commit
+& git -C $src checkout --quiet --force $Commit
 if ($LASTEXITCODE -ne 0) { & git -C $src fetch --quiet origin $Commit; & git -C $src checkout --quiet $Commit }
 if ((& git -C $src rev-parse HEAD).Trim() -ne $Commit) { throw "checkout $Commit failed" }
 & git -C $src submodule update --init --depth 1 libs/glm libs/openxr-sdk
 if ($LASTEXITCODE -ne 0) { throw 'submodule update failed' }
+
+# CraftXR's patches (GPL-3.0, published in android/native/opencomposite/patches) on a clean tree.
+& git -C $src checkout --quiet -- .
+foreach ($patch in Get-ChildItem (Join-Path $repo 'android\native\opencomposite\patches') -Filter *.patch | Sort-Object Name) {
+    & git -C $src apply --whitespace=nowarn $patch.FullName
+    if ($LASTEXITCODE -ne 0) { throw "patch $($patch.Name) failed" }
+}
 
 # --- OpenXR loader to link against (same artifact as app/build.gradle) -----------------------------
 $loaderDir = Join-Path $repo 'upstream\openxr-loader'

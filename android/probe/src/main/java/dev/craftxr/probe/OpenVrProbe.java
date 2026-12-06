@@ -23,10 +23,19 @@ import static org.lwjgl.openvr.VRSystem.*;
  * OpenComposite turns that into an OpenXR session on the Quest runtime.
  */
 final class OpenVrProbe {
+    static {
+        // JNI methods bind only to libraries loaded through System.load/loadLibrary (LWJGL's dlopen does not
+        // count). Same library instance LWJGL uses; Vivecraft's VLoader does System.loadLibrary("openvr_api").
+        System.load(System.getProperty("org.lwjgl.openvr.libname"));
+    }
+
     private OpenVrProbe() {}
 
     /** In libopenvr_api.so (CraftXR glue): captures the current EGL display/config/context for OpenXR. */
     static native int nativeBindEgl();
+
+    /** In libopenvr_api.so: centre pixel of a GL texture read through native GLES (0xRRGGBBAA). */
+    static native int nativeGlesPixel(int texture, int width, int height);
 
     static Object run(Map<String, Object> out, int seconds) {
         long window = 0;
@@ -76,6 +85,23 @@ final class OpenVrProbe {
             glBindTexture(GL_TEXTURE_2D, 0);
             fbo = glGenFramebuffers();
 
+            // OpenComposite copies eye textures by name with native GLES. Check that a texture made through
+            // MobileGlues is the same object under that name: clear it, read it back through GLES.
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textures[0], 0);
+            glViewport(0, 0, width, height);
+            glClearColor(0.2f, 0.6f, 1.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glFinish();
+            int px = nativeGlesPixel(textures[0], width, height);
+            String pixel = ((px >>> 24) & 0xFF) + "," + ((px >>> 16) & 0xFF) + "," + ((px >>> 8) & 0xFF);
+            out.put("openvrTexturePixel", pixel);
+            if (!"51,153,255".equals(pixel)) {
+                throw new IllegalStateException("eye texture differs through native GLES: " + pixel
+                        + " (MobileGlues texture names do not match GLES)");
+            }
+
             int bind = nativeBindEgl();
             if (bind != 0) throw new IllegalStateException("EGL bind failed (" + bind + ")");
 
@@ -121,7 +147,7 @@ final class OpenVrProbe {
             if (glErr != GL_NO_ERROR) throw new IllegalStateException("GL error 0x" + Integer.toHexString(glErr));
             if (frames < 30) throw new IllegalStateException("only " + frames + " frames");
             if (submitErrors > 0) throw new IllegalStateException(submitErrors + " submit errors, last " + lastSubmitError);
-            return width + "x" + height + " per eye, " + frames + " frames in " + Math.round(secs * 10) / 10.0
+            return width + "x" + height + " per eye, texture names shared with GLES, " + frames + " frames in " + Math.round(secs * 10) / 10.0
                     + " s, HMD pose valid in " + validPoses + " frames";
         } finally {
             if (vrUp) {

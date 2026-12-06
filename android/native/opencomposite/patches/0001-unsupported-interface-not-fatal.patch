@@ -1,0 +1,20 @@
+diff --git a/OCOVR/openvr_api.cpp b/OCOVR/openvr_api.cpp
+index ac2630d..9f4cef9 100644
+--- a/OCOVR/openvr_api.cpp
++++ b/OCOVR/openvr_api.cpp
+@@ -130,9 +130,12 @@ VR_INTERFACE void* VR_CALLTYPE VR_GetGenericInterface(const char* interfaceVersi
+ 		return impl;
+ 	}
+ 
+-	OOVR_LOG(interfaceVersion);
+-	OOVR_MESSAGE(interfaceVersion, "Missing interface");
+-	ERR("unknown/unsupported interface " + string(interfaceVersion));
++	// CraftXR: report unsupported interfaces instead of aborting. LWJGL's OpenVR.create() asks for every
++	// interface it knows (e.g. IVRHeadsetView_001) and treats InterfaceNotFound as "not available".
++	OOVR_LOGF("Unsupported interface %s - returning InterfaceNotFound", interfaceVersion);
++	if (error)
++		*error = VRInitError_Init_InterfaceNotFound;
++	return nullptr;
+ #undef INTERFACE
+ }
+ 
