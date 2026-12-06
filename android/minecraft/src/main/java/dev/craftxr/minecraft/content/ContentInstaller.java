@@ -46,6 +46,7 @@ public final class ContentInstaller {
         Plan plan = new Plan();
         Set<String> seen = new HashSet<>();
         add(src, project.id, project.title, project.type, false, instanceDir, mcVersion, managedProjects, installed, plan, seen, 0);
+        if (!plan.entries.isEmpty() && project.iconUrl != null) plan.entries.get(0).iconUrl = project.iconUrl;
         return plan;
     }
 
@@ -144,6 +145,7 @@ public final class ContentInstaller {
                     }
                 }
                 c.entries.remove(old);
+                if (e.iconUrl == null) e.iconUrl = old.iconUrl;
                 e.dependency = old.dependency && e.dependency;
             }
             c.entries.add(e);

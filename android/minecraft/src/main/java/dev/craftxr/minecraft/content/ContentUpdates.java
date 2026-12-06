@@ -42,6 +42,7 @@ public final class ContentUpdates {
             n.title = e.title;
             n.type = e.type;
             n.dependency = e.dependency;
+            n.iconUrl = e.iconUrl;
             n.files.add(e.type.folder + "/" + f.fileName);
             n.installedAt = System.currentTimeMillis();
             plan.entries.add(n);

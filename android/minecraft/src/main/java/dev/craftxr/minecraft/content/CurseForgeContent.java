@@ -100,6 +100,33 @@ public final class CurseForgeContent implements ContentSource {
     }
 
     @Override
+    public Map<String, String> iconUrls(List<String> projectIds) throws IOException {
+        Map<String, String> out = new java.util.HashMap<>();
+        if (projectIds.isEmpty()) return out;
+        if (!available()) throw new IOException("CurseForge needs an API key in this build");
+        JsonArray ids = new JsonArray();
+        for (String id : projectIds) {
+            try {
+                ids.add(Long.parseLong(id));
+            } catch (NumberFormatException ignored) {
+                // not a CurseForge id
+            }
+        }
+        JsonObject body = new JsonObject();
+        body.add("modIds", ids);
+        Transport.Response r = http.postJson(base + "/mods", body.toString(), headers());
+        if (r.code == 403) throw new IOException("CurseForge refused the API key (HTTP 403)");
+        if (!r.ok()) throw new IOException("CurseForge /mods: HTTP " + r.code);
+        for (JsonElement e : JsonParser.parseString(r.body).getAsJsonObject().getAsJsonArray("data")) {
+            JsonObject m = e.getAsJsonObject();
+            String icon = m.has("logo") && m.get("logo").isJsonObject()
+                    ? ModrinthContent.str(m.getAsJsonObject("logo"), "thumbnailUrl") : null;
+            out.put(String.valueOf(m.get("id").getAsLong()), icon == null ? "" : icon);
+        }
+        return out;
+    }
+
+    @Override
     public ContentFile latestFile(String projectId, ContentType type, String mcVersion, List<String> modpackVersions) throws IOException {
         StringBuilder q = new StringBuilder("/mods/").append(ModrinthContent.enc(projectId)).append("/files?pageSize=50");
         if (type != ContentType.RESOURCE_PACK) q.append("&modLoaderType=").append(LOADER_FABRIC);

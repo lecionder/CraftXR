@@ -33,6 +33,8 @@ public final class InstalledContent {
         /** Installed only because another entry requires it. */
         public boolean dependency;
         public long installedAt;
+        /** Project icon (https), "" when the project has none, null when not looked up yet. */
+        public String iconUrl;
     }
 
     /** Set when the instance was created from a modpack. */
@@ -87,6 +89,42 @@ public final class InstalledContent {
         for (Entry e : entries) if (ModrinthContent.ID.equals(e.source)) out.add(e.projectId);
         if (modpack != null && modpack.modrinthProjects != null) out.addAll(modpack.modrinthProjects);
         return out;
+    }
+
+    /**
+     * Looks up icons of entries that have none recorded (installs from before icons were kept, dependencies) and
+     * saves them. Failures are ignored: icons are cosmetic. @return true if anything was saved
+     */
+    public static boolean fillIcons(File instanceDir, List<ContentSource> sources) {
+        InstalledContent c = read(instanceDir);
+        boolean changed = false;
+        for (ContentSource src : sources) {
+            if (!src.available()) continue;
+            List<String> missing = new ArrayList<>();
+            for (Entry e : c.entries) if (e.iconUrl == null && src.id().equals(e.source)) missing.add(e.projectId);
+            if (missing.isEmpty()) continue;
+            java.util.Map<String, String> icons;
+            try {
+                icons = src.iconUrls(missing);
+            } catch (IOException | RuntimeException ex) {
+                continue;
+            }
+            for (Entry e : c.entries) {
+                String icon = src.id().equals(e.source) ? icons.get(e.projectId) : null;
+                if (e.iconUrl == null && icon != null) {
+                    e.iconUrl = icon;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            try {
+                c.write(instanceDir);
+            } catch (IOException ex) {
+                return false;
+            }
+        }
+        return changed;
     }
 
     /** Short summary for the instance list, e.g. "Pack · 3 mods · 1 resource pack"; empty when nothing was added. */

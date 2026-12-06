@@ -82,6 +82,23 @@ public final class ModrinthContent implements ContentSource {
     }
 
     @Override
+    public java.util.Map<String, String> iconUrls(List<String> projectIds) throws IOException {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        if (projectIds.isEmpty()) return out;
+        JsonArray ids = new JsonArray();
+        for (String id : projectIds) ids.add(id);
+        Transport.Response r = http.get(base + "/projects?ids=" + enc(ids.toString()), null);
+        if (!r.ok()) throw new IOException("Modrinth projects: HTTP " + r.code);
+        for (JsonElement e : JsonParser.parseString(r.body).getAsJsonArray()) {
+            JsonObject p = e.getAsJsonObject();
+            String icon = str(p, "icon_url");
+            String id = str(p, "id");
+            if (id != null) out.put(id, icon == null ? "" : icon);
+        }
+        return out;
+    }
+
+    @Override
     public ContentFile latestFile(String projectId, ContentType type, String mcVersion, List<String> modpackVersions) throws IOException {
         String loaders = type == ContentType.RESOURCE_PACK ? "[\"minecraft\"]" : "[\"fabric\"]";
         String q = "?loaders=" + enc(loaders);

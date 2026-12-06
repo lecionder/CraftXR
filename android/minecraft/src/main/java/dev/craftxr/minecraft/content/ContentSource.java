@@ -25,6 +25,12 @@ public interface ContentSource {
      */
     ContentFile latestFile(String projectId, ContentType type, String mcVersion, List<String> modpackVersions) throws IOException;
 
+    /**
+     * Icon URLs of projects (one request per batch). Projects without an icon map to "" so callers can tell
+     * "checked, none" from "not checked"; unknown projects are left out.
+     */
+    java.util.Map<String, String> iconUrls(List<String> projectIds) throws IOException;
+
     /** A specific file (modpack manifests list files by id). */
     ContentFile file(String projectId, String fileId) throws IOException;
 }

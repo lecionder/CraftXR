@@ -208,7 +208,24 @@ public final class ContentActivity extends AppCompatActivity {
     }
 
     private void showInstalledList() {
+        showInstalledList(true);
+    }
+
+    private void showInstalledList(boolean lookUpIcons) {
         InstalledContent c = InstalledContent.read(instanceDir());
+        if (lookUpIcons) {
+            int gen = generation;
+            List<ContentSource> sources = new ArrayList<>();
+            sources.add(modrinth);
+            sources.add(curseForge);
+            io.execute(() -> {
+                if (InstalledContent.fillIcons(instanceDir(), sources)) {
+                    main.post(() -> {
+                        if (gen == generation && showInstalled) showInstalledList(false);
+                    });
+                }
+            });
+        }
         View updates = findViewById(R.id.updatesButton);
         updates.setVisibility(c.entries.isEmpty() ? View.GONE : View.VISIBLE);
         updates.setOnClickListener(v -> checkUpdates());
@@ -561,7 +578,7 @@ public final class ContentActivity extends AppCompatActivity {
                 h.meta.setText((CurseForgeContent.ID.equals(e.source) ? "CurseForge" : "Modrinth") + " · "
                         + (e.type == null ? "" : e.type.label) + (e.dependency ? " · required by another mod" : ""));
                 h.description.setText(e.files.isEmpty() ? "" : String.join(", ", e.files));
-                icons.load(null, h.icon);
+                icons.load(e.iconUrl, h.icon);
                 h.action.setText(R.string.remove);
                 h.action.setEnabled(true);
                 h.action.setOnClickListener(v -> remove(e));

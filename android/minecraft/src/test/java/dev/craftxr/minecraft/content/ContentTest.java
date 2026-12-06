@@ -223,6 +223,31 @@ public class ContentTest {
     }
 
     @Test
+    public void installedEntriesKeepAndBackfillIcons() throws Exception {
+        File inst = tmp.newFolder("inst");
+        FakeTransport http = new FakeTransport()
+                .on(MR + "/project/A/version", 200, "[" + version("A", "va", "a.jar", "release", "B") + "]")
+                .on(MR + "/project/B/version", 200, "[" + version("B", "vb", "b.jar", "release") + "]")
+                .on(MR + "/projects", 200, "[{\"id\":\"B\",\"icon_url\":\"https://cdn.modrinth.com/b.png\"}]");
+        ContentProject p = new ContentProject();
+        p.id = "A";
+        p.title = "Mod A";
+        p.type = ContentType.MOD;
+        p.iconUrl = "https://cdn.modrinth.com/a.png";
+        ModrinthContent src = new ModrinthContent(http, MR);
+        ContentInstaller.commit(inst, ContentInstaller.planAdd(src, p, inst, "1.21.1", Collections.<String>emptySet()));
+        InstalledContent c = InstalledContent.read(inst);
+        assertEquals("https://cdn.modrinth.com/a.png", c.find("modrinth", "A").iconUrl);
+        assertNull(c.find("modrinth", "B").iconUrl);
+
+        assertTrue(InstalledContent.fillIcons(inst, Collections.<ContentSource>singletonList(src)));
+        assertEquals("https://cdn.modrinth.com/b.png", InstalledContent.read(inst).find("modrinth", "B").iconUrl);
+        String url = java.net.URLDecoder.decode(http.calls.get(http.calls.size() - 1).url, "UTF-8");
+        assertTrue(url, url.endsWith("[\"B\"]"));
+        assertFalse(InstalledContent.fillIcons(inst, Collections.<ContentSource>singletonList(src)));
+    }
+
+    @Test
     public void summaryCountsModsAndPacks() {
         InstalledContent c = new InstalledContent();
         assertEquals("", c.summary());
