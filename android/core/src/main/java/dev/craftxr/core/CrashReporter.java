@@ -16,7 +16,7 @@ import java.util.Locale;
  * next start. Installed in every process (launcher and :game).
  */
 public final class CrashReporter implements Thread.UncaughtExceptionHandler {
-    private static final int KEEP = 10;
+    private static final int KEEP = 20;
     private final File dir;
     private final String processName;
     private final String appVersion;
@@ -65,6 +65,7 @@ public final class CrashReporter implements Thread.UncaughtExceptionHandler {
     }
 
     private void prune() {
+        LogRetention.prune(dir, "crash-", LogRetention.MAX_AGE_MS, System.currentTimeMillis());
         File[] files = dir.listFiles((d, n) -> n.startsWith("crash-"));
         if (files == null || files.length <= KEEP) return;
         Arrays.sort(files, Comparator.comparingLong(File::lastModified));

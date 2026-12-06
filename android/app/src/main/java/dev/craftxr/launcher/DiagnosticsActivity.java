@@ -1,5 +1,7 @@
 package dev.craftxr.launcher;
 
+import dev.craftxr.core.LogRetention;
+
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -80,18 +82,26 @@ public final class DiagnosticsActivity extends AppCompatActivity {
     static List<File> collect(CraftXRPaths paths) {
         List<File> out = new ArrayList<>();
         for (File f : new File[]{
-                new File(paths.logDir(), "latest.log"),
-                new File(paths.logDir(), "previous.log"),
                 new File(paths.logDir(), "game/latest.log"),
-                new File(paths.logDir(), "game/previous.log")}) {
+                new File(paths.logDir(), "latest.log")}) {
             if (f.isFile()) out.add(f);
         }
+        // Crash reports, then earlier sessions (kept for a week, LogRetention), newest first.
+        List<File> older = new ArrayList<>();
         File[] crashes = paths.crashDir().listFiles((d, n) -> n.startsWith("crash-"));
-        if (crashes != null) {
-            Arrays.sort(crashes, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-            out.addAll(Arrays.asList(crashes));
+        if (crashes != null) out.addAll(sortedNewestFirst(crashes));
+        for (File dir : new File[]{new File(paths.logDir(), "game/" + LogRetention.HISTORY),
+                new File(paths.logDir(), LogRetention.HISTORY)}) {
+            File[] logs = dir.listFiles((d, n) -> n.endsWith(".log"));
+            if (logs != null) older.addAll(Arrays.asList(logs));
         }
+        out.addAll(sortedNewestFirst(older.toArray(new File[0])));
         return out;
+    }
+
+    private static List<File> sortedNewestFirst(File[] files) {
+        Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        return Arrays.asList(files);
     }
 
     private void open(File f) {
@@ -170,6 +180,11 @@ public final class DiagnosticsActivity extends AppCompatActivity {
         if (f.getName().startsWith("crash-")) {
             return "Crash " + (f.getName().contains("game") ? "(game) " : "(launcher) ")
                     + f.getName().replaceAll("crash-(\\d{8})-(\\d{6}).*", "$1 $2");
+        }
+        if (LogRetention.HISTORY.equals(parent)) {
+            File owner = f.getParentFile().getParentFile();
+            boolean game = owner != null && "game".equals(owner.getName());
+            return (game ? "Game · " : "Launcher · ") + "Earlier session";
         }
         String base = f.getName().equals("latest.log") ? "Current log" : "Previous log";
         return ("game".equals(parent) ? "Game · " : "Launcher · ") + base;

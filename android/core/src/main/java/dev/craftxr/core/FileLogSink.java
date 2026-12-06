@@ -10,9 +10,14 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
-/** Appends log lines to {@code latest.log}, rotating the previous file to {@code previous.log}. */
+/**
+ * Appends log lines to {@code latest.log}. On start the previous session's log moves to {@code history/}
+ * (kept for {@link LogRetention#MAX_AGE_MS}, then deleted).
+ */
 public final class FileLogSink implements Log.Sink {
-    private static final long MAX_BYTES = 4L * 1024 * 1024;
+    // The game process also receives the JVM's stdout/stderr (Minecraft's log4j XML is verbose), so leave
+    // room: the line that explains a crash comes last.
+    private static final long MAX_BYTES = 32L * 1024 * 1024;
     private final File file;
     private final SimpleDateFormat fmt = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
     private Writer writer;
@@ -21,17 +26,25 @@ public final class FileLogSink implements Log.Sink {
     public FileLogSink(File logDir) throws IOException {
         if (!logDir.isDirectory() && !logDir.mkdirs()) throw new IOException("Cannot create " + logDir);
         file = new File(logDir, "latest.log");
-        File previous = new File(logDir, "previous.log");
-        if (file.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            previous.delete();
-            //noinspection ResultOfMethodCallIgnored
-            file.renameTo(previous);
-        }
+        // Older builds kept one previous.log: move it to the history as well.
+        LogRetention.archive(new File(logDir, "previous.log"), "session");
+        LogRetention.archive(file, "session");
+        LogRetention.prune(new File(logDir, LogRetention.HISTORY), "", LogRetention.MAX_AGE_MS, System.currentTimeMillis());
         writer = new OutputStreamWriter(new FileOutputStream(file, false), StandardCharsets.UTF_8);
     }
 
     public File file() { return file; }
+
+    /** Stops writing (tests; the processes keep their sink until they end). */
+    public synchronized void close() {
+        if (writer == null) return;
+        try {
+            writer.close();
+        } catch (IOException ignored) {
+            // nothing to do
+        }
+        writer = null;
+    }
 
     @Override
     public synchronized void write(Log.Level level, String tag, String message, Throwable error) {

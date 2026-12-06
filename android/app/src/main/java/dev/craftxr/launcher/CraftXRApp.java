@@ -59,9 +59,35 @@ public final class CraftXRApp extends Application {
         if (!isGame) initLauncherState();
     }
 
+    /**
+     * Deletes logs and crash reports older than a week (LogRetention): CraftXR's crash reports and, in every
+     * instance, Minecraft's archived logs ({@code logs/*.log.gz}) and {@code crash-reports/}. Current logs stay.
+     */
+    private void pruneOldLogs() {
+        new Thread(() -> {
+            long now = System.currentTimeMillis();
+            int n = dev.craftxr.core.LogRetention.prune(paths.crashDir(), "crash-", dev.craftxr.core.LogRetention.MAX_AGE_MS, now);
+            java.io.File[] dirs = paths.instancesDir().listFiles(java.io.File::isDirectory);
+            if (dirs != null) {
+                for (java.io.File d : dirs) {
+                    java.io.File[] gz = new java.io.File(d, "logs").listFiles((dir, name) -> name.endsWith(".log.gz"));
+                    if (gz != null) {
+                        for (java.io.File f : gz) {
+                            if (now - f.lastModified() > dev.craftxr.core.LogRetention.MAX_AGE_MS && f.delete()) n++;
+                        }
+                    }
+                    n += dev.craftxr.core.LogRetention.prune(new java.io.File(d, "crash-reports"), "crash-",
+                            dev.craftxr.core.LogRetention.MAX_AGE_MS, now);
+                }
+            }
+            if (n > 0) Log.i(TAG, "Deleted " + n + " logs/crash reports older than 7 days");
+        }, "log-retention").start();
+    }
+
     /** Launcher process only: instances (with schema-1 migration) and the download coordinator. */
     @SuppressWarnings("deprecation")
     private void initLauncherState() {
+        pruneOldLogs();
         instances = new InstanceStore(paths.instancesIndex(), paths.instancesDir());
         downloads = new Downloads();
         http = new dev.craftxr.core.net.UrlTransport("CraftXR/" + BuildConfig.VERSION_NAME + " (Minecraft VR launcher for Meta Quest)");

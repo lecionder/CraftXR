@@ -141,6 +141,10 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ New instances start in VR: the game process writes `config/vivecraft-client-config.json` with `vrEnabled`
   only when the file does not exist yet (`VivecraftDefaults`)
 - ✅ Debug builds, signed out: PLAY offers the offline developer test when the version was imported from the PC
+- ✅ Crash while playing (both 2 and 4 GB): OpenComposite aborted in `GetActionOrigins` when the Quest runtime
+  reported a bound source that `xrPathToString` rejects (XR_ERROR_PATH_INVALID); patch `0005` skips such sources
+- ✅ Logs: each session's log moves to `logs/history` and `logs/game/history`; logs and crash reports older than 7 days
+  are deleted (also Minecraft's archived logs and crash reports per instance). Diagnostics lists earlier sessions
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases
