@@ -46,6 +46,7 @@ public final class Modrinth {
 
     private final Transport http;
     private final String base;
+    private java.util.Set<String> provided = java.util.Collections.emptySet();
 
     public Modrinth(Transport http) {
         this(http, DEFAULT_BASE);
@@ -61,7 +62,17 @@ public final class Modrinth {
      * (transitively). Missing optional projects are skipped; a missing required one throws.
      */
     public List<ModFile> resolve(String mcVersion, List<String> requiredProjects, List<String> optionalProjects) throws IOException {
+        return resolve(mcVersion, requiredProjects, optionalProjects, java.util.Collections.<String>emptySet());
+    }
+
+    /**
+     * As above, but projects whose id is in {@code provided} (the instance already has them, e.g. from a modpack)
+     * are not added, nor their dependencies.
+     */
+    public List<ModFile> resolve(String mcVersion, List<String> requiredProjects, List<String> optionalProjects,
+                                 java.util.Set<String> provided) throws IOException {
         Map<String, ModFile> out = new LinkedHashMap<>();
+        this.provided = provided;
         for (String p : requiredProjects) add(mcVersion, p, true, out, 0);
         for (String p : optionalProjects) {
             try {
@@ -95,6 +106,10 @@ public final class Modrinth {
         }
         JsonObject file = primaryFile(chosen.getAsJsonArray("files"));
         String projectId = chosen.get("project_id").getAsString();
+        if (provided.contains(projectId) || provided.contains(project)) {
+            Log.i(TAG, project + " is provided by the instance's own content; not adding CraftXR's copy");
+            return;
+        }
         out.put(projectId, new ModFile(projectId, project, chosen.get("version_number").getAsString(),
                 file.get("filename").getAsString(), file.get("url").getAsString(),
                 file.getAsJsonObject("hashes").get("sha1").getAsString(),

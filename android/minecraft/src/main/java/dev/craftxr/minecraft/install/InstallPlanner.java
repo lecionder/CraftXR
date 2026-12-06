@@ -76,6 +76,8 @@ public final class InstallPlanner {
         public String loaderVersion;
         public int javaMajor;
         public List<String> managedMods = new ArrayList<>();
+        /** Modrinth project ids of {@link #managedMods} (the content browser does not install those again). */
+        public List<String> managedProjects = new ArrayList<>();
         public long installedAt;
     }
 
@@ -199,8 +201,11 @@ public final class InstallPlanner {
         }
 
         // 7. Mods: Vivecraft (+ deps) and optional performance mods
+        // Mods the player's content (browser, modpack) already brings are not added a second time.
+        java.util.Set<String> provided = dev.craftxr.minecraft.content.InstalledContent
+                .read(paths.instanceDir(instance.id)).modrinthProjects();
         List<Modrinth.ModFile> mods = modrinth.resolve(entry.id, VR_MODS,
-                performanceMods ? PERFORMANCE_MODS : Collections.<String>emptyList());
+                performanceMods ? PERFORMANCE_MODS : Collections.<String>emptyList(), provided);
         File modsDir = new File(paths.instanceDir(instance.id), "mods");
         for (Modrinth.ModFile m : mods) {
             plan.mods.add(m);
@@ -224,7 +229,10 @@ public final class InstallPlanner {
         m.fabricProfileId = plan.fabricProfileId;
         m.loaderVersion = plan.loaderVersion;
         m.javaMajor = plan.javaMajor;
-        for (Modrinth.ModFile f : plan.mods) m.managedMods.add(f.fileName);
+        for (Modrinth.ModFile f : plan.mods) {
+            m.managedMods.add(f.fileName);
+            m.managedProjects.add(f.projectId);
+        }
         m.installedAt = System.currentTimeMillis();
         if (old != null) {
             for (String name : old.managedMods) {
