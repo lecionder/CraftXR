@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
   `android/.toolchain/ndk-r23b` because ndk-build.cmd breaks on the space in "Program Files".
 - Third-party native libs: `tools/fetch-toolchain.ps1` once (NDK r27d/CMake/Ninja into
   `android/.toolchain`), then `tools/build-mobileglues.ps1` and `tools/build-lwjgl.ps1` (CMake project
-  `android/native/lwjgl`, libffi config in `android/native/lwjgl/config`) → `android/native-out/arm64-v8a`
+  `android/native/lwjgl`, libffi config in `android/native/lwjgl/config`; also FreeType + OpenAL Soft) → `android/native-out/arm64-v8a`
   (git-ignored, packaged via jniLibs). Without them the app still builds; the self-test skips those stages.
 - `libglfw.so` (`app/src/main/jni/glfw`) is CraftXR's own GLFW 3.4 API for LWJGL; it must export every
   `glfw*` function LWJGL's `GLFW` class resolves (LWJGL fails at class init otherwise).

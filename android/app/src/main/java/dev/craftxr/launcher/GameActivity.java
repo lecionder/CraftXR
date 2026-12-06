@@ -107,6 +107,13 @@ public final class GameActivity extends Activity {
             if (!tmp.isDirectory() && !tmp.mkdirs()) throw new IOException("Cannot create " + tmp);
             File logFile = CraftXRApp.get().logFile();
 
+            List<String> probeArgs = new ArrayList<>(java.util.Arrays.asList(result.getPath(), "net"));
+            if (lwjgl) {
+                probeArgs.add("lwjgl");
+                // Fonts and audio: LWJGL dlopen()s these (tools/build-lwjgl.ps1).
+                if (new File(nativeDir, "libfreetype.so").isFile()) probeArgs.add("freetype");
+                if (new File(nativeDir, "libopenal.so").isFile()) probeArgs.add("openal");
+            }
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             List<String> opts = new ArrayList<>();
             opts.add("-Djava.home=" + home);
@@ -116,6 +123,8 @@ public final class GameActivity extends Activity {
             opts.add("-Dorg.lwjgl.librarypath=" + nativeDir);
             opts.add("-Dorg.lwjgl.glfw.libname=" + nativeDir + "/libglfw.so");
             opts.add("-Dorg.lwjgl.opengl.libname=" + nativeDir + "/libmobileglues.so");
+            opts.add("-Dorg.lwjgl.freetype.libname=" + nativeDir + "/libfreetype.so");
+            opts.add("-Dorg.lwjgl.openal.libname=" + nativeDir + "/libopenal.so");
             opts.add("-Dorg.lwjgl.system.allocator=system");
             opts.add("-Dorg.lwjgl.util.DebugLoader=true");
             opts.add("-Djava.io.tmpdir=" + tmp);
@@ -128,7 +137,7 @@ public final class GameActivity extends Activity {
 
             String[] err = new String[1];
             code = JvmBridge.nativeRun(home.getPath(), libPath, opts.toArray(new String[0]), PROBE_MAIN,
-                    lwjgl ? new String[]{result.getPath(), "net", "lwjgl"} : new String[]{result.getPath(), "net"}, logFile == null ? null : logFile.getPath(), err);
+                    probeArgs.toArray(new String[0]), logFile == null ? null : logFile.getPath(), err);
             error = err[0];
             Log.i(TAG, "JVM probe returned " + code + (error != null ? " (" + error + ")" : ""));
         } catch (Throwable e) {

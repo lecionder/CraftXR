@@ -651,6 +651,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 {"glLinkLog", "Link log"},
                 {"lwjglVersion", "LWJGL"}, {"glfwVersion", "GLFW"}, {"lwjgl", "LWJGL window + GL"},
                 {"lwjglPixel", "LWJGL pixel (RGB)"}, {"lwjglStbQuads", "stb text quads"},
+                {"freetype", "FreeType"}, {"openal", "OpenAL"},
                 {"failures", "Failed checks"}, {"bootError", "Boot error"}, {"exitCode", "Exit code"},
                 {"elapsedMs", "Probe time (ms)"}, {"wallMs", "Total time (ms)"}};
         for (String[] r : rows) {

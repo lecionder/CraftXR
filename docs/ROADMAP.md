@@ -71,12 +71,17 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   `glReadPixels` = 51,153,255, stb module; all checks passed (whole run ≈ 2 s). LWJGL prints a harmless
   "Incompatible Java and native library versions" warning because our natives' SHA-1 differs from the
   official linux-arm64 build it compares against
+- ✅ Fonts and audio natives (`tools/build-lwjgl.ps1`): FreeType 2.13.2 (`libfreetype.so`, all 210 functions
+  LWJGL resolves) and OpenAL Soft 1.23.1 with OpenSL ES output (`libopenal.so`)
+- ✅ **Ran on Quest 3S (2026-12-06):** self-test loads Roboto from memory through LWJGL FreeType and renders
+  'A' (21×22 px); OpenAL Soft opens the OpenSL device (48 kHz stereo) and plays a 250 ms silent buffer to
+  completion in 243 ms; all checks passed
 - ✅ GL layer chosen: **MobileGlues** (LGPL-2.1, GL 4.x on GLES 3.2), built from source with a project-local
   NDK r27d + CMake + Ninja (`tools/fetch-toolchain.ps1`, `tools/build-mobileglues.ps1`)
 - ✅ **Ran on Quest 3S (2026-12-06):** in `:game`, MobileGlues gives an OpenGL 3.2 core context ("4.0.0
   MobileGlues 2.0.1" on Adreno 740 / GLES 3.2); GLSL 150 core shaders compile (86 ms), texture FBO is
   complete, drawn pixel reads back exactly (51,153,255,255), no GL errors
-- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install, Fabric Knot launch, FreeType/OpenAL natives)
+- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install and the Fabric Knot launch)
 
 ## Milestone 5 — Vivecraft & OpenXR
 - ⬜ OpenXR loader packaging; pass `JavaVM*`/activity to Vivecraft (XR_KHR_android_create_instance)

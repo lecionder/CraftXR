@@ -48,6 +48,8 @@ public final class Probe {
         check("files", failures, Probe::files);
         if (network) check("https", failures, Probe::https);
         if (lwjgl) check("lwjgl", failures, () -> LwjglProbe.run(out));
+        if (flags.contains("freetype")) check("freetype", failures, () -> MediaProbe.freetype(out));
+        if (flags.contains("openal")) check("openal", failures, () -> MediaProbe.openal(out));
 
         put("failures", String.join(", ", failures));
         put("ok", failures.isEmpty());
