@@ -189,6 +189,40 @@ public class ContentTest {
     }
 
     @Test
+    public void updatesReplaceOlderFilesAndSkipCurrentOnes() throws Exception {
+        File inst = tmp.newFolder("inst");
+        FakeTransport v1 = new FakeTransport()
+                .on(MR + "/project/A/version", 200, "[" + version("A", "va1", "a-1.jar", "release") + "]")
+                .on(MR + "/project/B/version", 200, "[" + version("B", "vb1", "b-1.jar", "release") + "]");
+        for (String id : new String[]{"A", "B"}) {
+            ContentProject p = new ContentProject();
+            p.id = id;
+            p.title = "Mod " + id;
+            p.type = ContentType.MOD;
+            ContentInstaller.commit(inst, ContentInstaller.planAdd(new ModrinthContent(v1, MR), p, inst, "1.21.1",
+                    Collections.<String>emptySet()));
+        }
+        File oldA = new File(inst, "mods/a-1.jar");
+        assertTrue(oldA.getParentFile().mkdirs());
+        Files.write(oldA.toPath(), new byte[]{1});
+
+        FakeTransport v2 = new FakeTransport()
+                .on(MR + "/project/A/version", 200, "[" + version("A", "va2", "a-2.jar", "release") + "]")
+                .on(MR + "/project/B/version", 200, "[" + version("B", "vb1", "b-1.jar", "release") + "]");
+        ContentInstaller.Plan plan = ContentUpdates.plan(
+                Collections.<ContentSource>singletonList(new ModrinthContent(v2, MR)), inst, "1.21.1");
+        assertEquals(1, plan.tasks.size());
+        assertEquals(new File(inst, "mods/a-2.jar"), plan.tasks.get(0).dest);
+        assertEquals("Mod A", plan.entries.get(0).title);
+
+        ContentInstaller.commit(inst, plan);
+        assertFalse(oldA.exists());
+        InstalledContent c = InstalledContent.read(inst);
+        assertEquals(2, c.entries.size());
+        assertEquals("va2", c.find("modrinth", "A").versionId);
+    }
+
+    @Test
     public void summaryCountsModsAndPacks() {
         InstalledContent c = new InstalledContent();
         assertEquals("", c.summary());

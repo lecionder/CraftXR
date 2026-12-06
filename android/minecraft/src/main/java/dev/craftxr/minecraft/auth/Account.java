@@ -9,6 +9,7 @@ public final class Account {
     public String uuid;          // Minecraft profile id (no dashes)
     public String name;          // Minecraft username
     public String skinUrl;       // textures.minecraft.net, may be null
+    public boolean skinSlim;     // "Alex" (3 px arms) model
     public String mcAccessToken;
     public long mcExpiresAtMs;
     public String msRefreshToken;

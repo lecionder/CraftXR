@@ -60,6 +60,20 @@ EXPORT float craftxr_openvr_refresh_rate(void)
 	return g_refreshRate;
 }
 
+// XR_EXT_performance_settings level for CPU and GPU (patch 0007): 25 = sustained low (saves battery and heat),
+// 50 = sustained high (OpenComposite's default).
+static int g_perfLevel = 50;
+
+EXPORT void craftxr_openvr_set_perf_level(int level)
+{
+	if (level == 25 || level == 50) g_perfLevel = level;
+}
+
+EXPORT int craftxr_openvr_perf_level(void)
+{
+	return g_perfLevel;
+}
+
 // Captures the EGL objects of the GL context current on the calling thread (the real GLES context
 // under MobileGlues). Must run on the render thread before the first VRCompositor Submit.
 // Returns 0 on success, a negative value if no context is current or the config cannot be found.

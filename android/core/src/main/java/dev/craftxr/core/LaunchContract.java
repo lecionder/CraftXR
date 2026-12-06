@@ -27,6 +27,12 @@ public final class LaunchContract {
         public int memoryMb;
         public float renderScale;
         public int refreshRateHz;
+        /** Headset CPU/GPU level (XR_EXT_performance_settings): 25 sustained low, 50 sustained high. */
+        public int perfLevel = 50;
+        /** Vivecraft config values the launcher manages (string values, Vivecraft's format). */
+        public java.util.Map<String, String> vivecraft;
+        /** Minecraft options.txt values the launcher manages. */
+        public java.util.Map<String, String> gameOptions;
         /** True for the M1/M6 transition test: open the immersive activity without a JVM. */
         public boolean transitionTestOnly;
         /**

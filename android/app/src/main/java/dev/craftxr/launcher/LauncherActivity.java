@@ -51,6 +51,8 @@ import java.util.concurrent.Executors;
 import dev.craftxr.core.CrashReporter;
 import dev.craftxr.core.LaunchContract;
 import dev.craftxr.core.LauncherConfig;
+import dev.craftxr.core.PerfProfile;
+import dev.craftxr.minecraft.launch.GameTuning;
 import dev.craftxr.core.Log;
 import dev.craftxr.core.download.DownloadBatch;
 import dev.craftxr.core.download.DownloadException;
@@ -142,6 +144,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     refreshInstances();
                 }));
         findViewById(R.id.signInButton).setOnClickListener(v -> onAccountButton());
+        findViewById(R.id.avatarFrame).setOnClickListener(v -> SkinDialog.show(this, app.accounts().current(), app.http(),
+                app.paths().cacheFile("skins"), io));
         findViewById(R.id.downloadDetails).setOnClickListener(v -> startActivity(new Intent(this, DownloadsActivity.class)));
         downloadCancel.setOnClickListener(v -> {
             if (app.downloads().isBusy()) app.downloads().cancel();
@@ -352,14 +356,23 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         // Three short lines: the PLAY button must stay fully visible in the 1024x640 panel.
         installInfo.setText(installText
                 + "\nFabric + Vivecraft · Java " + java + (st.javaRuntimePresent ? " ready" : " not installed")
-                + "\n" + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz + " Hz · render ×"
-                + String.format(Locale.US, "%.2f", c.renderScale));
+                + "\n" + profileName(c.perfProfile) + " · " + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz
+                + " Hz · " + c.renderDistance + " chunks");
         installInfo.setVisibility(running ? View.GONE : View.VISIBLE);
         findViewById(R.id.runningChip).setVisibility(running ? View.VISIBLE : View.GONE);
         playButton.setEnabled(running || !app.downloads().isBusy());
         playButton.setBackgroundResource(running ? R.drawable.bg_stop : R.drawable.bg_play);
         playButton.setText(running ? getString(R.string.stop_game_caps)
                 : c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+    }
+
+    private String profileName(String id) {
+        switch (id) {
+            case PerfProfile.BATTERY: return getString(R.string.profile_battery);
+            case PerfProfile.BALANCED: return getString(R.string.profile_balanced);
+            case PerfProfile.QUALITY: return getString(R.string.profile_quality);
+            default: return "Custom";
+        }
     }
 
     private static final int MAX_WORLDS = 4;
@@ -894,6 +907,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.memoryMb = inst.effectiveMemoryMb(c.memoryMb);
         req.renderScale = c.renderScale;
         req.refreshRateHz = c.refreshRateHz;
+        req.perfLevel = PerfProfile.xrLevel(c);
+        req.vivecraft = GameTuning.vivecraft(c);
+        req.gameOptions = GameTuning.options(c);
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
         try {

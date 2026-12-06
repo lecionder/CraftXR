@@ -1,0 +1,27 @@
+diff --git a/DrvOpenXR/DrvOpenXR.cpp b/DrvOpenXR/DrvOpenXR.cpp
+index d2e78f8..7a046de 100644
+--- a/DrvOpenXR/DrvOpenXR.cpp
++++ b/DrvOpenXR/DrvOpenXR.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include "DrvOpenXR.h"
+ 
++extern "C" int craftxr_openvr_perf_level(void);
++
+ #include "../OpenOVR/Misc/Config.h"
+ #include "../OpenOVR/Misc/xr_ext.h"
+ #include "../OpenOVR/Reimpl/BaseInput.h"
+@@ -310,8 +312,11 @@ void DrvOpenXR::SetupSession()
+ 	if(currentBackend->hasPerfExt) {
+ 		PFN_xrPerfSettingsSetPerformanceLevelEXT xrPerfSettingsSetPerformanceLevelEXT_p;
+ 		xrGetInstanceProcAddr(xr_instance, "xrPerfSettingsSetPerformanceLevelEXT", (PFN_xrVoidFunction*)(&xrPerfSettingsSetPerformanceLevelEXT_p));
+-		xrPerfSettingsSetPerformanceLevelEXT_p(xr_session.get(), XR_PERF_SETTINGS_DOMAIN_CPU_EXT, XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT);
+-		xrPerfSettingsSetPerformanceLevelEXT_p(xr_session.get(), XR_PERF_SETTINGS_DOMAIN_GPU_EXT, XR_PERF_SETTINGS_LEVEL_SUSTAINED_HIGH_EXT);
++		// CraftXR: the launcher's performance profile picks the CPU/GPU level (sustained high unless set).
++		XrPerfSettingsLevelEXT level = (XrPerfSettingsLevelEXT)craftxr_openvr_perf_level();
++		OOVR_LOGF("CraftXR CPU/GPU performance level %d", (int)level);
++		xrPerfSettingsSetPerformanceLevelEXT_p(xr_session.get(), XR_PERF_SETTINGS_DOMAIN_CPU_EXT, level);
++		xrPerfSettingsSetPerformanceLevelEXT_p(xr_session.get(), XR_PERF_SETTINGS_DOMAIN_GPU_EXT, level);
+ 	}
+ 
+ 	// Setup the OpenXR globals, which uses the current session so we have to do this last

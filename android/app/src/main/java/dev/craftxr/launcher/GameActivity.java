@@ -29,6 +29,7 @@ import dev.craftxr.minecraft.auth.Account;
 import dev.craftxr.minecraft.install.InstallPlanner;
 import dev.craftxr.minecraft.launch.LaunchPlan;
 import dev.craftxr.minecraft.launch.LaunchPlanner;
+import dev.craftxr.minecraft.launch.GameTuning;
 import dev.craftxr.minecraft.launch.VivecraftDefaults;
 
 /**
@@ -131,7 +132,7 @@ public final class GameActivity extends Activity {
                 if (new File(nativeDir, "libopenal.so").isFile()) probeArgs.add("openal");
                 // Vivecraft's VR path: LWJGL openvr -> OpenComposite -> OpenXR (tools/build-opencomposite.ps1).
                 if (OpenVrHost.isAvailable(this) && new File(nativeDir, "liblwjgl_openvr.so").isFile()) {
-                    String vrErr = OpenVrHost.init(this, req.refreshRateHz);
+                    String vrErr = OpenVrHost.init(this, req.refreshRateHz, req.perfLevel);
                     if (vrErr == null) probeArgs.add("openvr");
                     else Log.w(TAG, "OpenVR host setup failed: " + vrErr);
                 }
@@ -247,12 +248,18 @@ public final class GameActivity extends Activity {
                         + plan.missing.get(0).getName() + "). Install the instance again to repair it.");
             }
             if (OpenVrHost.isAvailable(this)) {
-                String vrErr = OpenVrHost.init(this, req.refreshRateHz);
+                String vrErr = OpenVrHost.init(this, req.refreshRateHz, req.perfLevel);
                 if (vrErr != null) Log.w(TAG, "OpenVR host setup failed (Vivecraft will stay flat): " + vrErr);
             }
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             if (VivecraftDefaults.ensure(env.gameDir)) Log.i(TAG, "Vivecraft: new instance starts in VR");
+            try {
+                List<String> tuned = GameTuning.apply(env.gameDir, req.vivecraft, req.gameOptions);
+                if (!tuned.isEmpty()) Log.i(TAG, "Launcher settings applied to the game: " + tuned);
+            } catch (IOException e) {
+                Log.w(TAG, "Could not apply launcher settings to the game configs", e); // play anyway
+            }
             int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
             if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
             File logFile = app.logFile();

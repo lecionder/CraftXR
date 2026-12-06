@@ -23,6 +23,20 @@ final class SkinFace {
     private SkinFace() {}
 
     static Bitmap load(String skinUrl, File cacheDir, int sizePx) throws IOException {
+        Bitmap skin = skin(skinUrl, cacheDir);
+        if (skin == null) return null;
+        Bitmap face = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(face);
+        Paint p = new Paint();
+        p.setFilterBitmap(false);
+        Rect dst = new Rect(0, 0, sizePx, sizePx);
+        canvas.drawBitmap(skin, new Rect(8, 8, 16, 16), dst, p);
+        canvas.drawBitmap(skin, new Rect(40, 8, 48, 16), dst, p);
+        return face;
+    }
+
+    /** The skin texture (64x64, or legacy 64x32), cached on disk; null if the URL is not Mojang's texture host. */
+    static Bitmap skin(String skinUrl, File cacheDir) throws IOException {
         if (skinUrl == null || !skinUrl.startsWith("https://textures.minecraft.net/") && !skinUrl.startsWith("http://textures.minecraft.net/")) {
             return null;
         }
@@ -51,14 +65,7 @@ final class SkinFace {
             }
         }
         Bitmap skin = BitmapFactory.decodeByteArray(png, 0, png.length);
-        if (skin == null || skin.getWidth() < 64 || skin.getHeight() < 32) return null;
-        Bitmap face = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(face);
-        Paint p = new Paint();
-        p.setFilterBitmap(false);
-        Rect dst = new Rect(0, 0, sizePx, sizePx);
-        canvas.drawBitmap(skin, new Rect(8, 8, 16, 16), dst, p);
-        canvas.drawBitmap(skin, new Rect(40, 8, 48, 16), dst, p);
-        return face;
+        if (skin == null || skin.getWidth() != 64 || (skin.getHeight() != 64 && skin.getHeight() != 32)) return null;
+        return skin;
     }
 }

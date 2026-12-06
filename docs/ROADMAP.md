@@ -159,7 +159,18 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   the :game process after a warning about unsaved progress). Resume was dropped: moving the game task to the front
   did nothing on Horizon OS. Selected card shortened so the button is fully visible
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
-- ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
+- 🟡 Launcher: worlds of the selected instance and an added-content summary per instance (confirmed in the headset
+  is pending)
+- 🟡 Performance profiles (Battery / Balanced / Quality / custom): render scale (now really applied, as Vivecraft's
+  `renderScaleFactor`), refresh rate, render + simulation distance, particles (options.txt), CPU/GPU level
+  (XR_EXT_performance_settings, patch `0007`). Builds + unit-tested
+- 🟡 VR comfort settings (turning, seated, smooth-only, move where I look, vignette, left-handed) written into
+  Vivecraft's config. `GameTuning` writes a value only when it changed in the launcher, so in-game changes stay.
+  Builds + unit-tested
+- 🟡 Content updates: "Check for updates" in Installed → newer files from the same source, old files replaced.
+  Builds + unit-tested
+- 🟡 Skin preview: tap the avatar → front/back of the signed-in skin, or look up any player's skin by name
+  (Mojang's public profile API). Builds + unit-tested
 - ⬜ Verify supported-version list against Vivecraft releases
 
 ## Milestone 6 — Flatscreen → VR transition

@@ -44,6 +44,7 @@ import dev.craftxr.minecraft.content.ContentProject;
 import dev.craftxr.minecraft.content.ContentSource;
 import dev.craftxr.minecraft.content.ContentType;
 import dev.craftxr.minecraft.content.CurseForgeContent;
+import dev.craftxr.minecraft.content.ContentUpdates;
 import dev.craftxr.minecraft.content.InstalledContent;
 import dev.craftxr.minecraft.content.ModrinthContent;
 import dev.craftxr.minecraft.content.Modpacks;
@@ -174,6 +175,7 @@ public final class ContentActivity extends AppCompatActivity {
             showInstalledList();
             return;
         }
+        findViewById(R.id.updatesButton).setVisibility(View.GONE);
         int gen = generation;
         loading = true;
         status.setText(fresh ? "Searching " + source.displayName() + "…" : "Loading more…");
@@ -207,6 +209,9 @@ public final class ContentActivity extends AppCompatActivity {
 
     private void showInstalledList() {
         InstalledContent c = InstalledContent.read(instanceDir());
+        View updates = findViewById(R.id.updatesButton);
+        updates.setVisibility(c.entries.isEmpty() ? View.GONE : View.VISIBLE);
+        updates.setOnClickListener(v -> checkUpdates());
         adapter.setInstalled(c.entries);
         String pack = c.modpack != null ? "From modpack " + c.modpack.title + " " + nz(c.modpack.versionName) + " · " : "";
         status.setText(pack + (c.entries.isEmpty() ? "Nothing added through the browser yet."
@@ -275,6 +280,60 @@ public final class ContentActivity extends AppCompatActivity {
                 }
             }));
             status.setText("Downloading " + p.title + "…");
+        } catch (DownloadException | IllegalStateException e) {
+            ErrorDialogs.show(this, e, null);
+        }
+    }
+
+    // ---- Updates ------------------------------------------------------------------------------
+
+    private void checkUpdates() {
+        if (!ensureIdle()) return;
+        findViewById(R.id.updatesButton).setEnabled(false);
+        status.setText("Checking for updates…");
+        List<ContentSource> sources = new ArrayList<>();
+        sources.add(modrinth);
+        sources.add(curseForge);
+        io.execute(() -> {
+            ContentInstaller.Plan plan = ContentUpdates.plan(sources, instanceDir(), instance.minecraftVersion);
+            main.post(() -> {
+                findViewById(R.id.updatesButton).setEnabled(true);
+                showInstalledList();
+                if (plan.tasks.isEmpty()) {
+                    status.setText(plan.unavailable.isEmpty() ? "Everything is up to date."
+                            : "Up to date, except: " + String.join(", ", plan.unavailable) + " (could not check or download here)");
+                    return;
+                }
+                StringBuilder names = new StringBuilder();
+                for (InstalledContent.Entry e : plan.entries) names.append("• ").append(e.title).append('\n');
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(plan.entries.size() == 1 ? "1 update available" : plan.entries.size() + " updates available")
+                        .setMessage(names + (plan.knownBytes > 0 ? "\n" + Format.bytes(plan.knownBytes) : "")
+                                + (plan.unavailable.isEmpty() ? "" : "\nNot updatable here: " + String.join(", ", plan.unavailable)))
+                        .setPositiveButton("Update all", (d, w) -> startUpdate(plan))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            });
+        });
+    }
+
+    private void startUpdate(ContentInstaller.Plan plan) {
+        if (!ensureIdle()) return;
+        try {
+            app.downloads().start("Updating " + plan.tasks.size() + (plan.tasks.size() == 1 ? " item" : " items"), plan.tasks,
+                    () -> io.execute(() -> {
+                        try {
+                            ContentInstaller.commit(instanceDir(), plan);
+                            main.post(() -> {
+                                app.downloads().dismiss();
+                                snack(plan.entries.size() == 1 ? "1 item updated" : plan.entries.size() + " items updated");
+                                if (showInstalled) showInstalledList();
+                            });
+                        } catch (IOException e) {
+                            main.post(() -> ErrorDialogs.show(this, e, null));
+                        }
+                    }));
+            status.setText("Updating…");
         } catch (DownloadException | IllegalStateException e) {
             ErrorDialogs.show(this, e, null);
         }

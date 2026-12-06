@@ -222,9 +222,14 @@
                     android:orientation="horizontal">
 
                     <FrameLayout
+                        android:id="@+id/avatarFrame"
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_avatar">
+                        android:background="@drawable/bg_avatar"
+                        android:clickable="true"
+                        android:contentDescription="@string/skin_open"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackgroundBorderless">
 
                         <TextView
                             android:id="@+id/avatar"

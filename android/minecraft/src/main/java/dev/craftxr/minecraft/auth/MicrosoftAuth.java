@@ -217,6 +217,7 @@ public final class MicrosoftAuth {
         a.uuid = str(p, "id");
         a.name = str(p, "name");
         a.skinUrl = activeSkin(p);
+        a.skinSlim = activeSkinSlim(p);
         a.mcAccessToken = mcToken;
         a.mcExpiresAtMs = clock.now() + expiresIn * 1000L;
         a.msRefreshToken = msRefreshToken;
@@ -248,6 +249,15 @@ public final class MicrosoftAuth {
             if ("ACTIVE".equals(optStr(s, "state")) && s.has("url")) return s.get("url").getAsString();
         }
         return null;
+    }
+
+    private static boolean activeSkinSlim(JsonObject profile) {
+        if (!profile.has("skins")) return false;
+        for (JsonElement e : profile.getAsJsonArray("skins")) {
+            JsonObject s = e.getAsJsonObject();
+            if ("ACTIVE".equals(optStr(s, "state"))) return "SLIM".equalsIgnoreCase(optStr(s, "variant"));
+        }
+        return false;
     }
 
     private static JsonObject json(Transport.Response r) {

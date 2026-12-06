@@ -26,13 +26,14 @@ final class OpenVrHost {
 
     /**
      * @param refreshRateHz display refresh rate to request (closest supported); 0 = runtime's highest
+     * @param perfLevel     XR_EXT_performance_settings CPU/GPU level: 25 sustained low, 50 sustained high
      * @return null on success, otherwise an error message.
      */
     @Nullable
-    static String init(Activity activity, int refreshRateHz) {
+    static String init(Activity activity, int refreshRateHz, int perfLevel) {
         return nativeInit(activity, new File(activity.getApplicationInfo().nativeLibraryDir, LIBRARY).getPath(),
-                refreshRateHz);
+                refreshRateHz, perfLevel);
     }
 
-    private static native String nativeInit(Activity activity, String libPath, int refreshRateHz);
+    private static native String nativeInit(Activity activity, String libPath, int refreshRateHz, int perfLevel);
 }

@@ -38,10 +38,174 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <!-- Game + VR -->
+            <!-- Performance -->
+            <LinearLayout
+                style="@style/CX.Card"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/performance" />
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/profileGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/profileBattery" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_battery" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/profileBalanced" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_balanced" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/profileQuality" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_quality" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView android:id="@+id/profileDesc" style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" />
+
+                <TextView android:id="@+id/renderScaleLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="15sp" />
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/renderScaleSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="0.05"
+                    android:valueFrom="0.5"
+                    android:valueTo="1.5" />
+
+                <TextView android:id="@+id/renderDistanceLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/renderDistanceSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:valueFrom="2"
+                    android:valueTo="16" />
+
+                <TextView android:id="@+id/simDistanceLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/simDistanceSlider"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stepSize="1"
+                    android:valueFrom="5"
+                    android:valueTo="16" />
+
+                <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/refresh_rate" android:textSize="15sp" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/refreshGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/hz72" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="72 Hz" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/hz90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90 Hz" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/hz120" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="120 Hz" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/highCpuSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/high_cpu_gpu"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/high_cpu_gpu_desc" android:textSize="12sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/particlesSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/reduced_particles"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <!-- VR comfort -->
+            <LinearLayout
+                style="@style/CX.Card"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/cx_gap"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/vr_comfort" />
+
+                <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/turning" android:textSize="15sp" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/turnGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/turnSmooth" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/turn_smooth" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/turn36" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="36°" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/turn45" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="45°" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/turn90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90°" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/seatedSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/seated_play"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/freeMoveSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/free_move_only"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/free_move_only_desc" android:textSize="12sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/headMoveSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/move_with_head"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/vignetteSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/comfort_vignette"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/comfort_vignette_desc" android:textSize="12sp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/leftHandSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/left_handed"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/comfort_note" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cx_gap"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- General -->
             <LinearLayout
                 style="@style/CX.Card"
                 android:layout_width="0dp"
@@ -69,30 +233,6 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/perf_mods_desc" android:textSize="12sp" />
-
-                <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="@string/vr" />
-
-                <TextView android:id="@+id/renderScaleLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textSize="15sp" />
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/renderScaleSlider"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="0.05"
-                    android:valueFrom="0.5"
-                    android:valueTo="1.5" />
-
-                <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/refresh_rate" android:textSize="15sp" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/refreshGroup"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz72" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="72 Hz" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90 Hz" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz120" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="120 Hz" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
 
             <!-- Developer / about -->
@@ -143,6 +283,7 @@
                     android:textIsSelectable="true"
                     android:textSize="12sp" />
             </LinearLayout>
+        </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

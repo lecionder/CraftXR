@@ -25,6 +25,43 @@ public final class LauncherConfig {
     /** Target refresh rate in Hz (Quest 3S: 72/90/120). */
     public int refreshRateHz = 90;
 
+    /** Performance profile ({@link PerfProfile} id), or "custom" once the player changes a single value. */
+    public String perfProfile = PerfProfile.BALANCED;
+
+    /** Minecraft render distance in chunks (options.txt). */
+    public int renderDistance = 8;
+
+    /** Minecraft simulation distance in chunks (options.txt, minimum 5). */
+    public int simulationDistance = 6;
+
+    /** Headset CPU/GPU level: sustained high (true) or sustained low, which saves battery and heat (false). */
+    public boolean highCpuGpu = true;
+
+    /** Minecraft particles: decreased instead of all. */
+    public boolean reducedParticles = false;
+
+    // ---- VR comfort (written into Vivecraft's config when changed here) ----
+
+    /** Snap-turn angle in degrees; 0 = smooth turning. One of {@link #TURN_STEPS}. */
+    public int turnDegrees = 45;
+
+    /** Seated play (Vivecraft: seated mode). */
+    public boolean seated = false;
+
+    /** Smooth movement only, no teleport. */
+    public boolean freeMoveOnly = false;
+
+    /** Smooth movement follows the head instead of the controller. */
+    public boolean moveWithHead = false;
+
+    /** Narrow the view while moving (reduces motion sickness). */
+    public boolean comfortVignette = false;
+
+    /** Swap the main hand to the left controller. */
+    public boolean leftHanded = false;
+
+    public static final int[] TURN_STEPS = {0, 36, 45, 90};
+
     /** Install Sodium & friends alongside Fabric + Vivecraft. */
     public boolean performanceMods = true;
 
@@ -44,6 +81,14 @@ public final class LauncherConfig {
         if (renderScale < 0.5f || Float.isNaN(renderScale)) renderScale = 0.5f;
         if (renderScale > 1.5f) renderScale = 1.5f;
         if (refreshRateHz != 72 && refreshRateHz != 90 && refreshRateHz != 120) refreshRateHz = 90;
+        if (renderDistance < 2) renderDistance = 2;
+        if (renderDistance > 16) renderDistance = 16;
+        if (simulationDistance < 5) simulationDistance = 5;
+        if (simulationDistance > 16) simulationDistance = 16;
+        if (!PerfProfile.isKnown(perfProfile)) perfProfile = PerfProfile.CUSTOM;
+        boolean turnOk = false;
+        for (int t : TURN_STEPS) turnOk |= t == turnDegrees;
+        if (!turnOk) turnDegrees = 45;
         if (devOfflineName == null || !devOfflineName.matches("[A-Za-z0-9_]{3,16}")) devOfflineName = "Steve";
         if (selectedVersion == null || selectedVersion.isEmpty()) selectedVersion = "1.21.1";
         return this;
