@@ -116,7 +116,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         playButton = findViewById(R.id.playButton);
         playGlow = findViewById(R.id.playGlow);
 
-        ((TextView) findViewById(R.id.buildChip)).setText("v" + BuildConfig.VERSION_NAME);
+        Sidebar.setVersion(this);
         ((TextView) findViewById(R.id.footer)).setText(XrDevice.describe()
                 + (XrDevice.immersiveSupported(this) ? "" : "  ·  Immersive unavailable on this device")
                 + "  ·  Not affiliated with Mojang or Microsoft");
@@ -192,6 +192,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     @Override
     protected void onResume() {
         super.onResume();
+        // Back from Mods/Settings with the system back button: the sidebar shows the visible pane again.
+        for (int k = 0; k < PANES.length; k++) {
+            if (findViewById(PANES[k]).getVisibility() == View.VISIBLE) Sidebar.highlight(this, NAV[k]);
+        }
         refreshInstances(); // settings (default memory) may have changed
         main.removeCallbacks(gameWatch);
         main.post(gameWatch);
@@ -405,15 +409,25 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             findViewById(NAV[k]).setOnClickListener(v -> showPane(pane));
         }
         findViewById(R.id.navMods).setOnClickListener(v -> {
-            Instance sel = selectedInstance();
-            if (sel == null) return;
-            startActivity(new Intent(this, ContentActivity.class).putExtra(ContentActivity.EXTRA_INSTANCE, sel.id));
+            if (selectedInstance() != null) Sidebar.openMods(this, false);
         });
-        findViewById(R.id.navSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.navSettings).setOnClickListener(v -> Sidebar.openSettings(this, false));
         findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
         showPane(R.id.paneHome);
+    }
+
+    /** Coming back from Mods/Settings through the sidebar. */
+    private void showPaneFrom(Intent intent) {
+        String pane = intent == null ? null : intent.getStringExtra(Sidebar.EXTRA_PANE);
+        if (pane == null) return;
+        switch (pane) {
+            case Sidebar.PANE_ACCOUNT: showPane(R.id.paneAccount); break;
+            case Sidebar.PANE_VERSIONS: showPane(R.id.paneVersions); break;
+            case Sidebar.PANE_WORLDS: showPane(R.id.paneWorlds); break;
+            default: showPane(R.id.paneHome); break;
+        }
     }
 
     private void showPane(int pane) {
@@ -425,9 +439,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 p.animate().alpha(1f).setDuration(180).start();
             }
             p.setVisibility(on ? View.VISIBLE : View.GONE);
-            findViewById(NAV[k]).setSelected(on);
-            ((TextView) findViewById(NAV[k])).setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
-                    androidx.core.content.ContextCompat.getColor(this, on ? R.color.cx_text : R.color.cx_text_dim)));
+            if (on) Sidebar.highlight(this, NAV[k]);
         }
     }
 
@@ -866,6 +878,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        showPaneFrom(intent);
         handleDevIntent(intent);
     }
 

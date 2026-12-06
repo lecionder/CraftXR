@@ -26,7 +26,7 @@ public final class SettingsActivity extends AppCompatActivity {
         CraftXRApp app = CraftXRApp.get();
         LauncherConfig c = app.config();
 
-        findViewById(R.id.backButton).setOnClickListener(v -> finish());
+        Sidebar.bind(this, R.id.navSettings);
         findViewById(R.id.diagnosticsButton).setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
 

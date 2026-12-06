@@ -3,7 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="24dp"
+    android:background="@drawable/bg_home">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -45,7 +46,7 @@
     </LinearLayout>
 
     <LinearLayout
-        style="@style/CX.Card"
+        style="@style/CX.Glass"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="20dp"
