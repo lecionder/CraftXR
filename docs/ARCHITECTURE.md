@@ -33,6 +33,10 @@ accepts `quest3|quest3s`.
 immersive; when it finishes (and its process exits) the launcher panel comes back on its own.
 Note: on Quest 3S, `hasSystemFeature("android.hardware.vr.headtracking")` returns **false**, so device
 detection uses the manufacturer and Oculus/Meta-prefixed system features (`XrDevice`).
+**JVM in `:game` (verified on Quest 3S):** HotSpot (JRE 21) coexists with ART in the same process via
+`JNI_CreateJavaVM` from `libcraftxr.so`. The app's class-loader linker namespace (`clns-*`) ignores
+`android_update_LD_LIBRARY_PATH`, so the JRE's own `.so` files are preloaded by absolute path
+(`RTLD_GLOBAL`) before VM creation; their soname dependencies then resolve to the loaded copies.
 Mojang moved to year-based release numbers (latest release seen on device: `26.3`); `Version` parses
 them, but Java requirements must come from each version JSON's `javaVersion` (M3), not the fallback table.
 

@@ -159,6 +159,40 @@ static void set_linker_path(const char *path) {
     }
 }
 
+/*
+ * JRE libraries name their dependencies by soname (libnio.so NEEDS libnet.so). In an app's
+ * class-loader linker namespace the search path cannot be changed after start-up, so load the
+ * JRE's own libraries up front by absolute path: later sonamed lookups then match the already
+ * loaded copies. Several passes resolve ordering; desktop-only AWT/X11 libraries are skipped.
+ */
+static const char *const PRELOAD[] = {
+    "libjli.so", "libjava.so", "libverify.so", "libzip.so", "libjimage.so", "libnet.so", "libnio.so",
+    "libextnet.so", "libprefs.so", "libmanagement.so", "libmanagement_ext.so", "libinstrument.so",
+    "libj2pkcs11.so", "libj2gss.so", "libjaas.so", "libsyslookup.so", "librmi.so", "libsctp.so",
+    NULL
+};
+
+static void preload_jre_libs(const char *java_home) {
+    int count = 0;
+    for (int i = 0; PRELOAD[i]; i++) count++;
+    char done[64] = {0};
+    int loaded = 0;
+    for (int pass = 0; pass < 4 && loaded < count; pass++) {
+        for (int i = 0; PRELOAD[i]; i++) {
+            if (done[i]) continue;
+            char path[PATH_MAX];
+            snprintf(path, sizeof path, "%s/lib/%s", java_home, PRELOAD[i]);
+            if (access(path, R_OK) != 0) { done[i] = 1; loaded++; continue; } /* not in this build */
+            if (dlopen(path, RTLD_NOW | RTLD_GLOBAL)) {
+                done[i] = 1;
+                loaded++;
+            } else if (pass == 3) {
+                log_fmt(ANDROID_LOG_WARN, "[craftxr] preload %s failed: %s", PRELOAD[i], dlerror());
+            }
+        }
+    }
+}
+
 static void *vm_thread(void *p) {
     launch_t *L = (launch_t *) p;
     char path[PATH_MAX];
@@ -169,6 +203,7 @@ static void *vm_thread(void *p) {
         L->result = -10;
         return NULL;
     }
+    preload_jre_libs(L->java_home);
     create_vm_fn create = (create_vm_fn) dlsym(libjvm, "JNI_CreateJavaVM");
     if (!create) {
         snprintf(L->error, sizeof L->error, "JNI_CreateJavaVM not found");

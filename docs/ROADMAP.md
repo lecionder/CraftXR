@@ -54,10 +54,13 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 ## Milestone 4 — Java runtime (in progress)
 - ✅ Pinned ARM64 JRE 21 (QuestCraft++ `jre22-6.0.0/JRE-21.zip`, SHA-1 + size) → `runtimes/jre-21`,
   zip-slip-safe unpack, marker tied to the archive hash; also added to the signed-in install batch (6 tests)
-- 🟡 `libcraftxr.so` (ndk-build, NDK r23b): linker path, dlopen libjvm, `JNI_CreateJavaVM` on an 8 MB-stack
-  thread, stdout/stderr + HotSpot vfprintf/exit/abort hooks → logcat `CraftXR/JVM` and the game log
-- 🟡 Developer "Java runtime test": PLAY · TEST downloads the JRE, boots it in `:game`, runs `probe.jar`
-  (threads, SHA-256, zlib, files, HTTPS to Mojang) and shows the result on the panel — **not yet run on Quest**
+- ✅ `libcraftxr.so` (ndk-build, NDK r23b): preloads the JRE's libraries by absolute path, dlopens libjvm,
+  `JNI_CreateJavaVM` on an 8 MB-stack thread, stdout/stderr + HotSpot vfprintf/exit/abort hooks → logcat
+  `CraftXR/JVM` and the game log
+- ✅ **Ran on Quest 3S (2026-12-06):** "Java runtime test" downloads + unpacks JRE 21, boots OpenJDK 64-Bit
+  Server VM 21.0.3 in `:game` (VM creation ~120 ms), probe passes (6 threads, SHA-256, zlib, file I/O,
+  HTTPS 200 from Mojang; 1.5 s), result shown on the panel after returning from immersive
+- ⬜ Launch Fabric's Knot with the real Minecraft classpath (headless smoke test up to GL init)
 - ⬜ Android-patched LWJGL 3.3.x + GLFW shim (EGL surface, input)
 - ⬜ GL→GLES translation layer spike (gl4es vs Mesa) — boot to title screen on headset
 
