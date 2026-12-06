@@ -23,7 +23,9 @@ Sign-in needs a Mojang-approved Azure app ID of your own; see `docs/MICROSOFT_AU
 
 CraftXR's own code is under the MIT License (`LICENSE`). Third-party components keep their own
 licenses (for example MobileGlues and OpenAL Soft are LGPL and ship as separate, replaceable
-libraries); see `docs/THIRD_PARTY.md`.
+libraries). VR uses OpenComposite (GPL-3.0) inside `libopenvr_api.so`, so **APK builds that include
+it are distributed under GPL-3.0 terms**, with the full source in this repository and the pinned
+upstream sources; see `docs/THIRD_PARTY.md`.
 
 Not affiliated with Mojang Studios or Microsoft. No game files are included; you need a Microsoft
 account that owns Minecraft: Java Edition.

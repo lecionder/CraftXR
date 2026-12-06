@@ -185,6 +185,7 @@ public final class LaunchPlanner {
         setProperty(jvm, "org.lwjgl.glfw.libname", env.nativeDir + "/libglfw.so");
         setProperty(jvm, "org.lwjgl.opengl.libname", env.nativeDir + "/libmobileglues.so");
         setProperty(jvm, "org.lwjgl.freetype.libname", env.nativeDir + "/libfreetype.so");
+        setProperty(jvm, "org.lwjgl.openvr.libname", env.nativeDir + "/libopenvr_api.so"); // OpenComposite (Vivecraft)
         setProperty(jvm, "org.lwjgl.openal.libname", env.nativeDir + "/libopenal.so");
         setProperty(jvm, "org.lwjgl.system.allocator", "system");
         if (env.userHome != null) setProperty(jvm, "user.home", env.userHome.getPath());

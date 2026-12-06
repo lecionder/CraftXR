@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Builds the LWJGL 3.3.3 JNI natives Minecraft 1.21.x needs (liblwjgl, liblwjgl_opengl,
-  liblwjgl_stb, liblwjgl_tinyfd) for Android arm64, with libffi 3.4.6 linked statically.
+  liblwjgl_stb, liblwjgl_tinyfd, liblwjgl_openvr) for Android arm64, with libffi 3.4.6 linked statically.
   Sources are pinned and cloned into upstream/ (git-ignored); the CMake project is
   android/native/lwjgl. Also builds the libraries LWJGL dlopen()s for fonts and audio:
   FreeType 2.13.2 (libfreetype.so) and OpenAL Soft 1.23.1 with OpenSL ES output (libopenal.so),
@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 $out = Join-Path $repo 'android\native-out\arm64-v8a'
 New-Item -ItemType Directory -Force $out | Out-Null
 $strip = Join-Path $ndk 'toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-strip.exe'
-foreach ($lib in @('liblwjgl.so', 'liblwjgl_opengl.so', 'liblwjgl_stb.so', 'liblwjgl_tinyfd.so')) {
+foreach ($lib in @('liblwjgl.so', 'liblwjgl_opengl.so', 'liblwjgl_stb.so', 'liblwjgl_tinyfd.so', 'liblwjgl_openvr.so')) {
     & $strip --strip-unneeded -o (Join-Path $out $lib) (Join-Path $build $lib)
     if ($LASTEXITCODE -ne 0) { throw "strip $lib failed" }
 }

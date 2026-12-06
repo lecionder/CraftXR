@@ -58,6 +58,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
   `android/.toolchain`), then `tools/build-mobileglues.ps1` and `tools/build-lwjgl.ps1` (CMake project
   `android/native/lwjgl`, libffi config in `android/native/lwjgl/config`; also FreeType + OpenAL Soft) → `android/native-out/arm64-v8a`
   (git-ignored, packaged via jniLibs). Without them the app still builds; the self-test skips those stages.
+- `libopenvr_api.so` (VR): `tools/build-opencomposite.ps1` (needs Python 3) → OpenComposite (GPL-3.0) + glue in
+  `android/native/opencomposite`; the exports are limited by `exports.map`. Shipping it makes the APK GPL-3.0 (THIRD_PARTY).
 - `libglfw.so` (`app/src/main/jni/glfw`) is CraftXR's own GLFW 3.4 API for LWJGL; it must export every
   `glfw*` function LWJGL's `GLFW` class resolves (LWJGL fails at class init otherwise).
 - libffi closures need executable memory: keep `FFI_MMAP_EXEC_WRIT 1` (malloc'd closures segfault).

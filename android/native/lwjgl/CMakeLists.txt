@@ -48,3 +48,8 @@ lwjgl_module(stb ${STB_SRC})
 
 file(GLOB TINYFD_SRC ${LWJGL}/tinyfd/src/main/c/*.c ${LWJGL}/tinyfd/src/generated/c/*.c)
 lwjgl_module(tinyfd ${TINYFD_SRC})
+
+# OpenVR bindings (Vivecraft's MCOpenVR). Only the struct-by-value helpers are native; the API itself
+# comes from libopenvr_api.so (OpenComposite, built by tools/build-opencomposite.ps1).
+file(GLOB OPENVR_SRC ${LWJGL}/openvr/src/generated/c/*.c)
+lwjgl_module(openvr ${OPENVR_SRC})

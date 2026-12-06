@@ -145,6 +145,7 @@ public class LaunchPlannerTest {
         assertTrue(jvm.contains("-Dio.netty.native.workdir=" + env.tmpDir.getPath()));
         assertTrue(jvm.contains("-Dorg.lwjgl.glfw.libname=/data/app/lib/arm64/libglfw.so"));
         assertTrue(jvm.contains("-Dorg.lwjgl.opengl.libname=/data/app/lib/arm64/libmobileglues.so"));
+        assertTrue(jvm.contains("-Dorg.lwjgl.openvr.libname=/data/app/lib/arm64/libopenvr_api.so"));
         assertTrue(jvm.contains("-Dorg.lwjgl.system.allocator=system"));
         String cp = null;
         for (String a : jvm) if (a.startsWith("-Djava.class.path=")) cp = a;

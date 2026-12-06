@@ -13,7 +13,7 @@ configurations { lwjgl }
 
 def lwjglVersion = '3.3.3'
 dependencies {
-    for (m in ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-freetype', 'lwjgl-openal']) {
+    for (m in ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-freetype', 'lwjgl-openal', 'lwjgl-openvr']) {
         lwjgl "org.lwjgl:$m:$lwjglVersion"
     }
     compileOnly configurations.lwjgl

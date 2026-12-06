@@ -1,0 +1,91 @@
+// CraftXR host glue for OpenComposite on Android.
+//
+// Copyright (c) 2026 CraftXR contributors. MIT License (see LICENSE at the repository root).
+// This file is CraftXR's own code. It is linked into libopenvr_api.so together with OpenComposite,
+// which is GPL-3.0-or-later, so that library as a whole is distributed under GPL-3.0 terms
+// (docs/THIRD_PARTY.md).
+//
+// On Android, OpenComposite does not create anything platform-specific itself. It reads two pointers
+// from the host-provided global `pojav_environ` (layout in OpenComposite's DrvOpenXR/environ.h):
+//   - OpenComposite_Android_Create_Info: ART's JavaVM + the activity, for xrInitializeLoaderKHR and
+//     XR_KHR_android_create_instance;
+//   - OpenComposite_Android_GLES_Binding_Info: the EGL display/config/context the game renders with,
+//     for the OpenXR session's graphics binding.
+// The first is filled from the ART side (GameActivity -> libcraftxr -> craftxr_openvr_set_android)
+// before the JVM starts; the second from the game's render thread once its GL context is current.
+
+#include <jni.h>
+#include <EGL/egl.h>
+#include <android/log.h>
+
+#include "environ.h"
+
+#define TAG "CraftXR/OpenVR"
+#define EXPORT extern "C" __attribute__((visibility("default")))
+
+static pojav_environ_s g_environ;
+struct pojav_environ_s *pojav_environ = &g_environ;
+
+static XrInstanceCreateInfoAndroidKHR g_createInfo = { XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR };
+static XrGraphicsBindingOpenGLESAndroidKHR g_glesBinding = { XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR };
+
+// Called on the ART side before the game JVM starts. `activity` must be a JNI global reference that
+// outlives the OpenVR session. Returns 0 on success.
+EXPORT int craftxr_openvr_set_android(JavaVM *artVm, jobject activity)
+{
+	if (!artVm || !activity)
+		return -1;
+	g_createInfo.next = nullptr;
+	g_createInfo.applicationVM = artVm;
+	g_createInfo.applicationActivity = activity;
+	g_environ.dalvikJavaVMPtr = artVm;
+	g_environ.activity = activity;
+	g_environ.OpenComposite_Android_Create_Info = &g_createInfo;
+	__android_log_print(ANDROID_LOG_INFO, TAG, "Android create info set (vm=%p)", artVm);
+	return 0;
+}
+
+// Captures the EGL objects of the GL context current on the calling thread (the real GLES context
+// under MobileGlues). Must run on the render thread before the first VRCompositor Submit.
+// Returns 0 on success, a negative value if no context is current or the config cannot be found.
+EXPORT int craftxr_openvr_bind_current_egl(void)
+{
+	EGLDisplay display = eglGetCurrentDisplay();
+	EGLContext context = eglGetCurrentContext();
+	if (display == EGL_NO_DISPLAY || context == EGL_NO_CONTEXT) {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "bind_current_egl: no current EGL context");
+		return -1;
+	}
+	EGLint configId = 0;
+	if (!eglQueryContext(display, context, EGL_CONFIG_ID, &configId)) {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "eglQueryContext(EGL_CONFIG_ID) failed: 0x%x", eglGetError());
+		return -2;
+	}
+	const EGLint attribs[] = { EGL_CONFIG_ID, configId, EGL_NONE };
+	EGLConfig config = nullptr;
+	EGLint count = 0;
+	if (!eglChooseConfig(display, attribs, &config, 1, &count) || count < 1) {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "no EGLConfig with id %d (0x%x)", configId, eglGetError());
+		return -3;
+	}
+	g_glesBinding.next = nullptr;
+	g_glesBinding.display = display;
+	g_glesBinding.config = config;
+	g_glesBinding.context = context;
+	g_environ.OpenComposite_Android_GLES_Binding_Info = &g_glesBinding;
+	__android_log_print(ANDROID_LOG_INFO, TAG, "GLES binding set (display=%p context=%p config id %d)",
+	    display, context, configId);
+	return 0;
+}
+
+// QuestCraft's Vivecraft fork calls this from OpenVRStereoRenderer once its eye textures exist.
+EXPORT JNIEXPORT void JNICALL Java_org_vivecraft_util_VLoader_setEGLGlobal(JNIEnv *, jclass)
+{
+	craftxr_openvr_bind_current_egl();
+}
+
+// CraftXR's OpenVR self-test (probe jar) uses the same hook.
+EXPORT JNIEXPORT jint JNICALL Java_dev_craftxr_probe_OpenVrProbe_nativeBindEgl(JNIEnv *, jclass)
+{
+	return craftxr_openvr_bind_current_egl();
+}

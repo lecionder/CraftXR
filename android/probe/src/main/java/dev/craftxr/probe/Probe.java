@@ -50,6 +50,7 @@ public final class Probe {
         if (lwjgl) check("lwjgl", failures, () -> LwjglProbe.run(out));
         if (flags.contains("freetype")) check("freetype", failures, () -> MediaProbe.freetype(out));
         if (flags.contains("openal")) check("openal", failures, () -> MediaProbe.openal(out));
+        if (flags.contains("openvr")) check("openvr", failures, () -> OpenVrProbe.run(out, 4));
 
         put("failures", String.join(", ", failures));
         put("ok", failures.isEmpty());

@@ -697,6 +697,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 {"lwjglVersion", "LWJGL"}, {"glfwVersion", "GLFW"}, {"lwjgl", "LWJGL window + GL"},
                 {"lwjglPixel", "LWJGL pixel (RGB)"}, {"lwjglStbQuads", "stb text quads"},
                 {"freetype", "FreeType"}, {"openal", "OpenAL"},
+                {"openvr", "OpenVR (Vivecraft path)"}, {"openvrInitMs", "OpenVR init (ms)"},
                 {"failures", "Failed checks"}, {"bootError", "Boot error"}, {"exitCode", "Exit code"},
                 {"elapsedMs", "Probe time (ms)"}, {"wallMs", "Total time (ms)"}};
         for (String[] r : rows) {

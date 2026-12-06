@@ -128,6 +128,12 @@ public final class GameActivity extends Activity {
                 // Fonts and audio: LWJGL dlopen()s these (tools/build-lwjgl.ps1).
                 if (new File(nativeDir, "libfreetype.so").isFile()) probeArgs.add("freetype");
                 if (new File(nativeDir, "libopenal.so").isFile()) probeArgs.add("openal");
+                // Vivecraft's VR path: LWJGL openvr -> OpenComposite -> OpenXR (tools/build-opencomposite.ps1).
+                if (OpenVrHost.isAvailable(this) && new File(nativeDir, "liblwjgl_openvr.so").isFile()) {
+                    String vrErr = OpenVrHost.init(this);
+                    if (vrErr == null) probeArgs.add("openvr");
+                    else Log.w(TAG, "OpenVR host setup failed: " + vrErr);
+                }
             }
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             List<String> opts = new ArrayList<>();
@@ -140,6 +146,7 @@ public final class GameActivity extends Activity {
             opts.add("-Dorg.lwjgl.opengl.libname=" + nativeDir + "/libmobileglues.so");
             opts.add("-Dorg.lwjgl.freetype.libname=" + nativeDir + "/libfreetype.so");
             opts.add("-Dorg.lwjgl.openal.libname=" + nativeDir + "/libopenal.so");
+            opts.add("-Dorg.lwjgl.openvr.libname=" + nativeDir + "/" + OpenVrHost.LIBRARY);
             opts.add("-Dorg.lwjgl.system.allocator=system");
             opts.add("-Dorg.lwjgl.util.DebugLoader=true");
             opts.add("-Djava.io.tmpdir=" + tmp);
@@ -226,6 +233,10 @@ public final class GameActivity extends Activity {
                 Log.w(TAG, "Missing game files: " + plan.missing);
                 throw new LaunchPlanner.LaunchException(plan.missing.size() + " game files are missing (first: "
                         + plan.missing.get(0).getName() + "). Install the instance again to repair it.");
+            }
+            if (OpenVrHost.isAvailable(this)) {
+                String vrErr = OpenVrHost.init(this);
+                if (vrErr != null) Log.w(TAG, "OpenVR host setup failed (Vivecraft will stay flat): " + vrErr);
             }
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;

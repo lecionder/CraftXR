@@ -1,0 +1,13 @@
+/* Exported from libopenvr_api.so: the OpenVR C API (what LWJGL's VR class resolves), the
+   factories OpenVR clients look up, and CraftXR's host glue. Everything else (OpenComposite
+   internals, static libc++) stays local. */
+{
+  global:
+    VR_*;
+    HmdSystemFactory;
+    VRClientCoreFactory;
+    Java_*;
+    craftxr_openvr_*;
+  local:
+    *;
+};

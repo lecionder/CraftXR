@@ -101,9 +101,20 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ Research: upstream Vivecraft (LGPL-3.0) has **no OpenXR backend**, only OpenVR (`MCOpenVR` via LWJGL
   openvr). QuestCraft runs that OpenVR path on Quest through `libopenvr_api.so` built from its fork of
   OpenComposite (OpenVR→OpenXR, **GPL-3.0**), fed with JavaVM/activity/EGL handles by host glue; its Vivecraft
-  fork adds one hook (`VLoader.setEGLGlobal()`). Decision needed: OpenComposite (GPL-3.0) or an original shim
-- ⬜ OpenVR→OpenXR layer for Vivecraft + host glue (JavaVM, activity, EGL display/config/context of the real
-  GLES context under MobileGlues); `liblwjgl_openvr.so` for Android
+  fork adds one hook (`VLoader.setEGLGlobal()`). **Decision (2026-12-06): OpenComposite**, so APKs that include it
+  are distributed under GPL-3.0 terms (docs/THIRD_PARTY.md)
+- 🟡 `libopenvr_api.so` (builds, not yet run on the headset): `tools/build-opencomposite.ps1` builds the pinned
+  OpenComposite fork (`d24f50ae`) with NDK r27d and links it with CraftXR's glue (`android/native/opencomposite`).
+  The glue defines `pojav_environ` and exports `craftxr_openvr_set_android` (ART JavaVM + activity, called from
+  `OpenVrHost` before the JVM starts), `craftxr_openvr_bind_current_egl` (EGL display/config/context of the
+  current GLES context), and `VLoader.setEGLGlobal` for QuestCraft's Vivecraft fork. Exports are limited to `VR_*`
+  plus the glue
+- 🟡 `liblwjgl_openvr.so` (LWJGL 3.3.3 openvr module); `org.lwjgl.openvr.libname` is set for the game and the self-test
+- 🟡 OpenVR self-test stage (`OpenVrProbe`, runs after the LWJGL stage): VR_InitInternal → eye size → GL eye
+  textures on MobileGlues → EGL bind → 4 s of WaitGetPoses + Submit per eye → shutdown. **Not run yet** (the
+  headset was in privacy standby). Open risk: MobileGlues texture names must match the GLES names OpenComposite copies
+- ⬜ Pick the Vivecraft jar: upstream (Modrinth) has no EGL hook, while QuestCraft's 1.21.1 fork calls
+  `VLoader.setEGLGlobal()` and needs the `VR_MODEL` environment variable
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases
 
