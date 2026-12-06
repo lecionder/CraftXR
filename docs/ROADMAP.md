@@ -35,7 +35,9 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ✅ Downloads run in a `dataSync` foreground service (M3)
 
 ## Milestone 3 — Microsoft auth & installation ✅ code complete (sign-in needs an approved client ID)
-- ⬜ **User action:** Azure app registration + Mojang approval → `android/secrets.properties` (docs/MICROSOFT_AUTH.md)
+- 🟡 **User action:** Azure app registration done (2026-12-06, personal accounts, ID in the git-ignored
+  `android/secrets.properties`); **Mojang approval pending**. On Quest 3S the device-code sign-in passes Microsoft
+  and Xbox Live and stops at `login_with_xbox` with "App not approved by Mojang", as expected before approval
 - ✅ Device-code OAuth → Xbox Live → XSTS (XErr mapping) → Minecraft token → profile ownership check;
   silent refresh; 10 tests with a scripted transport
 - ✅ Account stored encrypted (Android Keystore AES-256-GCM), sign-out, skin-face avatar
