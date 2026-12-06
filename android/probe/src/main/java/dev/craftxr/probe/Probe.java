@@ -30,7 +30,9 @@ public final class Probe {
     public static void main(String[] args) throws Exception {
         long t0 = System.nanoTime();
         String resultPath = args.length > 0 ? args[0] : null;
-        boolean network = args.length > 1 && "net".equals(args[1]);
+        List<String> flags = java.util.Arrays.asList(args).subList(Math.min(1, args.length), args.length);
+        boolean network = flags.contains("net");
+        boolean lwjgl = flags.contains("lwjgl");
         put("ok", false);
         for (String p : new String[]{"java.version", "java.vm.name", "java.vm.version", "os.name", "os.arch", "java.home"}) {
             put(p, System.getProperty(p));
@@ -45,6 +47,7 @@ public final class Probe {
         check("zlib", failures, Probe::zlib);
         check("files", failures, Probe::files);
         if (network) check("https", failures, Probe::https);
+        if (lwjgl) check("lwjgl", failures, () -> LwjglProbe.run(out));
 
         put("failures", String.join(", ", failures));
         put("ok", failures.isEmpty());

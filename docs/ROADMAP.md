@@ -61,13 +61,22 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   Server VM 21.0.3 in `:game` (VM creation ~120 ms), probe passes (6 threads, SHA-256, zlib, file I/O,
   HTTPS 200 from Mojang; 1.5 s), result shown on the panel after returning from immersive
 - ⬜ Launch Fabric's Knot with the real Minecraft classpath (headless smoke test up to GL init)
-- ⬜ Android-patched LWJGL 3.3.x + GLFW shim (EGL surface, input)
+- ✅ LWJGL 3.3.3 natives built from source for Android arm64 (`tools/build-lwjgl.ps1`: core with static
+  libffi 3.4.6, opengl, stb, tinyfd); Minecraft's own LWJGL jars stay unchanged
+- ✅ `libglfw.so`: CraftXR's GLFW 3.4 API (all 117 entry points LWJGL resolves) on MobileGlues' EGL —
+  pbuffer-backed window, 3.2 core context from hints, monitor/time/callbacks, host input queue
+  (`craftxr_glfw_push_*`, wired to controllers in M7)
+- ✅ **Ran on Quest 3S (2026-12-06):** the self-test runs LWJGL 3.3.3 in the JVM: `glfwInit`, GLFW error
+  callback into Java (libffi closure), 854×480 window, `GL.createCapabilities()` (GL 3.2 core), clear +
+  `glReadPixels` = 51,153,255, stb module; all checks passed (whole run ≈ 2 s). LWJGL prints a harmless
+  "Incompatible Java and native library versions" warning because our natives' SHA-1 differs from the
+  official linux-arm64 build it compares against
 - ✅ GL layer chosen: **MobileGlues** (LGPL-2.1, GL 4.x on GLES 3.2), built from source with a project-local
   NDK r27d + CMake + Ninja (`tools/fetch-toolchain.ps1`, `tools/build-mobileglues.ps1`)
 - ✅ **Ran on Quest 3S (2026-12-06):** in `:game`, MobileGlues gives an OpenGL 3.2 core context ("4.0.0
   MobileGlues 2.0.1" on Adreno 740 / GLES 3.2); GLSL 150 core shaders compile (86 ms), texture FBO is
   complete, drawn pixel reads back exactly (51,153,255,255), no GL errors
-- ⬜ Boot to the Minecraft title screen on the headset (needs LWJGL + GLFW shim, and a signed-in install)
+- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install, Fabric Knot launch, FreeType/OpenAL natives)
 
 ## Milestone 5 — Vivecraft & OpenXR
 - ⬜ OpenXR loader packaging; pass `JavaVM*`/activity to Vivecraft (XR_KHR_android_create_instance)

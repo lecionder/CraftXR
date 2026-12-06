@@ -40,6 +40,7 @@ public final class GameActivity extends Activity {
     private static final String TAG = "GameActivity";
     private static final String PROBE_ASSET = "probe.jar";
     private static final String PROBE_MAIN = "dev.craftxr.probe.Probe";
+    private static final String LWJGL_ASSETS = "lwjgl";
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -91,18 +92,32 @@ public final class GameActivity extends Activity {
             RuntimeInstaller installer = new RuntimeInstaller(paths.runtimesDir());
             if (!installer.isInstalled(rt)) throw new IOException(rt + " is not installed");
             File home = installer.dir(rt);
-            File jar = new File(getCacheDir(), "probe/" + PROBE_ASSET);
-            try (InputStream in = getAssets().open(PROBE_ASSET)) {
-                RuntimeInstaller.copy(in, jar);
+            File probeDir = new File(getCacheDir(), "probe");
+            StringBuilder classPath = new StringBuilder(copyAsset(PROBE_ASSET, probeDir).getPath());
+            String[] lwjglJars = getAssets().list(LWJGL_ASSETS);
+            if (lwjglJars != null) {
+                for (String name : lwjglJars) {
+                    classPath.append(':').append(copyAsset(LWJGL_ASSETS + "/" + name, probeDir).getPath());
+                }
             }
+            String nativeDir = getApplicationInfo().nativeLibraryDir;
+            boolean lwjgl = lwjglJars != null && lwjglJars.length > 0
+                    && new File(nativeDir, "liblwjgl.so").isFile() && new File(nativeDir, "libmobileglues.so").isFile();
             File tmp = new File(getCacheDir(), "jvm-tmp");
             if (!tmp.isDirectory() && !tmp.mkdirs()) throw new IOException("Cannot create " + tmp);
             File logFile = CraftXRApp.get().logFile();
 
-            String libPath = home + "/lib:" + home + "/lib/server:" + getApplicationInfo().nativeLibraryDir;
+            String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             List<String> opts = new ArrayList<>();
             opts.add("-Djava.home=" + home);
-            opts.add("-Djava.class.path=" + jar);
+            opts.add("-Djava.class.path=" + classPath);
+            opts.add("-Djava.library.path=" + nativeDir);
+            // LWJGL: natives come from the APK; GLFW is CraftXR's EGL implementation, GL is MobileGlues.
+            opts.add("-Dorg.lwjgl.librarypath=" + nativeDir);
+            opts.add("-Dorg.lwjgl.glfw.libname=" + nativeDir + "/libglfw.so");
+            opts.add("-Dorg.lwjgl.opengl.libname=" + nativeDir + "/libmobileglues.so");
+            opts.add("-Dorg.lwjgl.system.allocator=system");
+            opts.add("-Dorg.lwjgl.util.DebugLoader=true");
             opts.add("-Djava.io.tmpdir=" + tmp);
             opts.add("-Duser.home=" + getFilesDir());
             opts.add("-Dfile.encoding=UTF-8");
@@ -113,7 +128,7 @@ public final class GameActivity extends Activity {
 
             String[] err = new String[1];
             code = JvmBridge.nativeRun(home.getPath(), libPath, opts.toArray(new String[0]), PROBE_MAIN,
-                    new String[]{result.getPath(), "net"}, logFile == null ? null : logFile.getPath(), err);
+                    lwjgl ? new String[]{result.getPath(), "net", "lwjgl"} : new String[]{result.getPath(), "net"}, logFile == null ? null : logFile.getPath(), err);
             error = err[0];
             Log.i(TAG, "JVM probe returned " + code + (error != null ? " (" + error + ")" : ""));
         } catch (Throwable e) {
@@ -122,6 +137,14 @@ public final class GameActivity extends Activity {
             error = e.toString();
         }
         writeResult(result, code, error, gl, System.currentTimeMillis() - t0);
+    }
+
+    private File copyAsset(String asset, File dir) throws IOException {
+        File f = new File(dir, asset.substring(asset.lastIndexOf('/') + 1));
+        try (InputStream in = getAssets().open(asset)) {
+            RuntimeInstaller.copy(in, f);
+        }
+        return f;
     }
 
     /** Desktop GL through MobileGlues; runs before the JVM so a GL crash is easy to attribute. */

@@ -90,7 +90,7 @@ See `CraftXRPaths`:
 | ABI | arm64-v8a | Quest 3S (Snapdragon XR2 Gen 2) |
 | Minecraft | 1.21.1 recommended; 1.21.4, 1.20.4, 1.20.1 | Fabric + Vivecraft availability (re-verify in M5) |
 | Game JRE | Java 21 (MC ≥ 1.20.5), Java 17 (1.18–1.20.4) | Mojang `javaVersion` requirement; ARM64 Android JRE builds (PojavLauncher/QuestCraft lineage, GPL-2.0+CE) |
-| LWJGL | 3.3.x Android-patched build (M4) | Must match what the target MC version expects |
+| LWJGL | 3.3.3 natives built from source for Android (M4); Mojang's jars unchanged | `org.lwjgl.librarypath` = APK lib dir; `org.lwjgl.glfw.libname` = CraftXR `libglfw.so`; `org.lwjgl.opengl.libname` = `libmobileglues.so`; `allocator=system` |
 | OpenXR | Khronos `openxr_loader` 1.0.x for Android (Meta's runtime) | Vivecraft's OpenXR backend via LWJGL `org.lwjgl.openxr` |
 | Rendering | Desktop GL 3.2+ via **MobileGlues** (LGPL-2.1) on GLES 3.2 | Verified on Quest 3S (GL 3.2 core context, GLSL 150). gl4es stops at GL 2.1; Mesa Zink depends on the Adreno Vulkan driver. **Not** LightThinWrapper. |
 | Native toolchain (deps) | NDK r27d, CMake 4.5.1, Ninja 1.13.2 in `android/.toolchain` | Needed for MobileGlues (C++20). App's own JNI still builds with Unity's NDK r23b |

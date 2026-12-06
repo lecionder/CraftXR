@@ -10,7 +10,9 @@ cloned read-only into `upstream/` (git-ignored) for architectural reference.
 | PojavLauncher (via Pojlib) | LGPL-3.0 | Not used yet | As above |
 | LightThinWrapper (`libltw.so` in Pojlib) | PolyForm Shield 1.0 | **Excluded** — forbids use in competing products | Do not ship |
 | OpenJDK 21 ARM64 Android build ([QuestCraftPlusPlus/android-openjdk-build-multiarch](https://github.com/QuestCraftPlusPlus/android-openjdk-build-multiarch), release `jre22-6.0.0`) | GPL-2.0 + Classpath Exception | Downloaded at runtime into app-private storage (M4); not bundled | Source link in About (`JavaRuntime.sourceUrl`) |
-| LWJGL 3 | BSD-3-Clause | M4 | Include notice |
+| [LWJGL 3](https://github.com/LWJGL/lwjgl3) 3.3.3 (commit `f0ec1437`) | BSD-3-Clause | JNI natives (`liblwjgl*.so`) built from source for Android arm64 by `tools/build-lwjgl.ps1`; unmodified LWJGL 3.3.3 jars from Maven Central ship in the APK only for the runtime self-test (the game uses Mojang's copies) | Include LWJGL's LICENSE notice |
+| [libffi](https://github.com/libffi/libffi) v3.4.6 | MIT | Statically linked into `liblwjgl.so` (LWJGL's own `ffi.h`; CraftXR `fficonfig.h` for Android) | Include libffi's LICENSE notice |
+| GLFW API | zlib (headers only, as API reference) | `libglfw.so` is CraftXR's own implementation of the GLFW 3.4 C API (`app/src/main/jni/glfw`); no GLFW source is copied | None beyond credit |
 | [MobileGlues](https://github.com/MobileGL-Dev/MobileGlues) (commit `e341beb8`) | LGPL-2.1 | Desktop OpenGL on GLES 3.2. Built from source by `tools/build-mobileglues.ps1`, shipped unmodified as the separate `libmobileglues.so` and loaded with `dlopen` (users can replace it) | Keep its license text; provide source link + commit; notice in About |
 | ↳ glslang (in MobileGlues) | BSD-3-Clause / mixed (see its LICENSE.txt) | Statically linked into libmobileglues.so | Include notices |
 | ↳ SPIRV-Cross | Apache-2.0 | Statically linked into libmobileglues.so | Include notice |

@@ -1,10 +1,22 @@
 // Tiny program run inside the downloaded JRE on the headset to prove the JVM boots (M4).
 // Packaged into the app's assets as probe.jar; it is not an Android library.
+// The LWJGL stage compiles against LWJGL 3.3.3 (the version Minecraft 1.21.x uses, BSD-3-Clause);
+// those jars are shipped next to probe.jar for the self-test only. The game uses Mojang's copies.
 plugins { id 'java' }
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
+}
+
+configurations { lwjgl }
+
+def lwjglVersion = '3.3.3'
+dependencies {
+    for (m in ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-stb']) {
+        lwjgl "org.lwjgl:$m:$lwjglVersion"
+    }
+    compileOnly configurations.lwjgl
 }
 
 jar {
