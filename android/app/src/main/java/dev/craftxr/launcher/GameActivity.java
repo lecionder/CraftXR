@@ -29,6 +29,7 @@ import dev.craftxr.minecraft.auth.Account;
 import dev.craftxr.minecraft.install.InstallPlanner;
 import dev.craftxr.minecraft.launch.LaunchPlan;
 import dev.craftxr.minecraft.launch.LaunchPlanner;
+import dev.craftxr.minecraft.launch.VivecraftDefaults;
 
 /**
  * Immersive activity (VR intent category, ":game" process).
@@ -251,6 +252,7 @@ public final class GameActivity extends Activity {
             }
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
+            if (VivecraftDefaults.ensure(env.gameDir)) Log.i(TAG, "Vivecraft: new instance starts in VR");
             int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
             if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
             File logFile = app.logFile();

@@ -138,6 +138,9 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   (owner-confirmed 2026-12-06). Patch `0003` logs view FOV/IPD (first frames, then every 1000)
 - ✅ Refresh rate follows the launcher setting (default 90 Hz; ~72 fps in the 1.21.1 main menu). Still open: one
   run with an unfocused session showed WaitGetPoses unthrottled (~8600 loops in 4 s)
+- ✅ New instances start in VR: the game process writes `config/vivecraft-client-config.json` with `vrEnabled`
+  only when the file does not exist yet (`VivecraftDefaults`)
+- ✅ Debug builds, signed out: PLAY offers the offline developer test when the version was imported from the PC
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases

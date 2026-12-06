@@ -378,6 +378,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             play(inst);
             return;
         }
+        if (BuildConfig.DEBUG && app.accounts().current() == null && hasDevImport(inst)) {
+            askDevPlayOffline(inst);
+            return;
+        }
         prepare(inst);
     }
 
@@ -694,6 +698,48 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         if (name == null || !name.matches("[A-Za-z0-9_]{3,16}")) return;
         Instance inst = selectedInstance();
         if (inst == null) return;
+        devPlayOffline(inst, name);
+    }
+
+    /** Debug builds: the instance's Minecraft version was imported from the PC (tools/dev-import-minecraft.ps1). */
+    private boolean hasDevImport(Instance inst) {
+        String v = inst.minecraftVersion;
+        return new File(app.paths().minecraftHome(), "versions/" + v + "/" + v + ".jar").isFile();
+    }
+
+    /** Debug builds, signed out: PLAY offers the offline test with the imported files (or signing in). */
+    private void askDevPlayOffline(Instance inst) {
+        android.widget.EditText nameField = new android.widget.EditText(this);
+        nameField.setSingleLine(true);
+        nameField.setText(app.config().devOfflineName);
+        nameField.setSelectAllOnFocus(true);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(pad, pad / 3, pad, 0);
+        box.addView(nameField);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Developer test: play offline")
+                .setMessage("Minecraft " + inst.minecraftVersion + " was imported from your PC. Play it offline"
+                        + " (singleplayer only, debug build) with this player name:")
+                .setView(box)
+                .setPositiveButton("Play offline", (d, w) -> {
+                    String name = nameField.getText().toString().trim();
+                    if (!name.matches("[A-Za-z0-9_]{3,16}")) {
+                        snack("Name: 3–16 letters, digits or _");
+                        return;
+                    }
+                    app.config().devOfflineName = name;
+                    app.saveConfig();
+                    devPlayOffline(inst, name);
+                })
+                .setNeutralButton(R.string.sign_in, (d, w) -> prepare(inst))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** Verifies the imported Mojang files (never downloads them), installs Fabric + mods, launches offline. */
+    private void devPlayOffline(Instance inst, String name) {
+        if (!BuildConfig.DEBUG) return;
         Log.w(TAG, "DEV: offline test of " + inst.minecraftVersion + " as " + name + " (imported game files)");
         setProgress("DEV: verifying imported game files…", -1);
         playButton.setEnabled(false);

@@ -31,6 +31,9 @@ public final class LauncherConfig {
     /** Developer: enable the 2D -> immersive transition test from the PLAY button. */
     public boolean devImmersiveTest = false;
 
+    /** Developer (debug builds): player name for the offline test with game files imported from the PC. */
+    public String devOfflineName = "Steve";
+
     /** Developer: verbose logging. */
     public boolean verboseLogging = false;
 
@@ -41,6 +44,7 @@ public final class LauncherConfig {
         if (renderScale < 0.5f || Float.isNaN(renderScale)) renderScale = 0.5f;
         if (renderScale > 1.5f) renderScale = 1.5f;
         if (refreshRateHz != 72 && refreshRateHz != 90 && refreshRateHz != 120) refreshRateHz = 90;
+        if (devOfflineName == null || !devOfflineName.matches("[A-Za-z0-9_]{3,16}")) devOfflineName = "Steve";
         if (selectedVersion == null || selectedVersion.isEmpty()) selectedVersion = "1.21.1";
         return this;
     }
