@@ -115,12 +115,13 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   OpenComposite re-creates the OpenXR session with the GLES binding → session FOCUSED, 1680×1760 swapchains → 4 s of
   WaitGetPoses + Submit per eye (≈430 frames, HMD pose valid in every frame) → clean shutdown; all checks passed.
   A MobileGlues texture read back through native GLES has the same contents (51,153,255): texture names are shared,
-  so OpenComposite's GLES copy sees the game's eye images. `adb screencap` shows immersive layers as black, so the
-  picture itself still needs a look in the headset (or the Quest's own capture)
+  so OpenComposite's GLES copy sees the game's eye images. **Confirmed visually** with the Quest's own screenshot:
+  the OpenVR stage fills the view with the probe's green. OpenComposite picks the highest refresh rate (HUD:
+  120 Hz display, ~105 fps reached). `adb screencap` shows immersive layers as black, so use the Quest capture
 - Patch `0001-unsupported-interface-not-fatal`: LWJGL 3.3.3's `OpenVR.create()` asks for every interface
   (IVRHeadsetView_001, IVROverlay_027, …); the fork aborted on unknown ones, now it returns InterfaceNotFound
-- Note: WaitGetPoses ran unthrottled (~8600 loop iterations in 4 s) in one run where the session was apparently not
-  focused; check frame pacing once Minecraft runs
+- ⬜ Refresh rate: OpenComposite requests 120 Hz; make it follow the launcher's setting (default 90 Hz) for
+  Minecraft's frame budget. One run with an unfocused session showed WaitGetPoses unthrottled (~8600 loops in 4 s)
 - ⬜ Pick the Vivecraft jar: upstream (Modrinth) has no EGL hook, while QuestCraft's 1.21.1 fork calls
   `VLoader.setEGLGlobal()` and needs the `VR_MODEL` environment variable
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
