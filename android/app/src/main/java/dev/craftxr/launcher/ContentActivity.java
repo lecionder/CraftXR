@@ -107,6 +107,7 @@ public final class ContentActivity extends AppCompatActivity {
         });
 
         Sidebar.bind(this, R.id.navMods);
+        Sidebar.enterScreen(this, R.id.navMods);
         findViewById(R.id.searchButton).setOnClickListener(v -> search(true));
         searchField.setOnEditorActionListener((v, actionId, ev) -> {
             boolean enter = ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER && ev.getAction() == KeyEvent.ACTION_DOWN;

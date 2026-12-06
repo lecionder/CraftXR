@@ -27,6 +27,7 @@ public final class SettingsActivity extends AppCompatActivity {
         LauncherConfig c = app.config();
 
         Sidebar.bind(this, R.id.navSettings);
+        Sidebar.enterScreen(this, R.id.navSettings);
         findViewById(R.id.diagnosticsButton).setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
 

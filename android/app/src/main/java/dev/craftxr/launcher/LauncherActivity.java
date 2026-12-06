@@ -192,9 +192,12 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     @Override
     protected void onResume() {
         super.onResume();
-        // Back from Mods/Settings with the system back button: the sidebar shows the visible pane again.
-        for (int k = 0; k < PANES.length; k++) {
-            if (findViewById(PANES[k]).getVisibility() == View.VISIBLE) Sidebar.highlight(this, NAV[k]);
+        // Back from Mods/Settings with the system back button: the visible pane slides back in.
+        int vis = visiblePaneIndex();
+        Sidebar.highlight(this, NAV[vis]);
+        if (subscreenOpen) {
+            subscreenOpen = false;
+            Sidebar.enter(findViewById(PANES[vis]), -1);
         }
         refreshInstances(); // settings (default memory) may have changed
         main.removeCallbacks(gameWatch);
@@ -409,38 +412,72 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             findViewById(NAV[k]).setOnClickListener(v -> showPane(pane));
         }
         findViewById(R.id.navMods).setOnClickListener(v -> {
-            if (selectedInstance() != null) Sidebar.openMods(this, false);
+            if (selectedInstance() != null) openScreen(R.id.navMods);
         });
-        findViewById(R.id.navSettings).setOnClickListener(v -> Sidebar.openSettings(this, false));
+        findViewById(R.id.navSettings).setOnClickListener(v -> openScreen(R.id.navSettings));
         findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
-        showPane(R.id.paneHome);
+        swapPane(0, Integer.MIN_VALUE);
     }
 
     /** Coming back from Mods/Settings through the sidebar. */
     private void showPaneFrom(Intent intent) {
         String pane = intent == null ? null : intent.getStringExtra(Sidebar.EXTRA_PANE);
         if (pane == null) return;
+        int target;
         switch (pane) {
-            case Sidebar.PANE_ACCOUNT: showPane(R.id.paneAccount); break;
-            case Sidebar.PANE_VERSIONS: showPane(R.id.paneVersions); break;
-            case Sidebar.PANE_WORLDS: showPane(R.id.paneWorlds); break;
-            default: showPane(R.id.paneHome); break;
+            case Sidebar.PANE_ACCOUNT: target = 1; break;
+            case Sidebar.PANE_VERSIONS: target = 2; break;
+            case Sidebar.PANE_WORLDS: target = 3; break;
+            default: target = 0; break;
         }
+        subscreenOpen = false;
+        swapPane(target, Sidebar.direction(intent.getIntExtra(Sidebar.EXTRA_FROM, R.id.navHome), NAV[target]));
+    }
+
+    /** True while Mods or Settings (opened from here) is on top: the pane slides back in on return. */
+    private boolean subscreenOpen;
+
+    private int visiblePaneIndex() {
+        for (int k = 0; k < PANES.length; k++) if (findViewById(PANES[k]).getVisibility() == View.VISIBLE) return k;
+        return 0;
+    }
+
+    /** Mods / Settings: the current pane slides out, then the screen opens with the same sidebar. */
+    private void openScreen(int navId) {
+        int from = NAV[visiblePaneIndex()];
+        Sidebar.highlight(this, navId);
+        Sidebar.exit(findViewById(PANES[visiblePaneIndex()]), Sidebar.direction(from, navId), () -> {
+            subscreenOpen = true;
+            if (navId == R.id.navMods) Sidebar.openMods(this, false, from);
+            else Sidebar.openSettings(this, false, from);
+        });
     }
 
     private void showPane(int pane) {
-        for (int k = 0; k < PANES.length; k++) {
-            boolean on = PANES[k] == pane;
-            View p = findViewById(PANES[k]);
-            if (on && p.getVisibility() != View.VISIBLE) {
-                p.setAlpha(0f);
-                p.animate().alpha(1f).setDuration(180).start();
-            }
-            p.setVisibility(on ? View.VISIBLE : View.GONE);
-            if (on) Sidebar.highlight(this, NAV[k]);
+        int cur = visiblePaneIndex();
+        View current = findViewById(PANES[cur]);
+        int target = 0;
+        for (int k = 0; k < PANES.length; k++) if (PANES[k] == pane) target = k;
+        if (target == cur && current.getVisibility() == View.VISIBLE) {
+            Sidebar.highlight(this, NAV[cur]);
+            return;
         }
+        int dir = Sidebar.direction(NAV[cur], NAV[target]);
+        int t = target;
+        Sidebar.highlight(this, NAV[t]);
+        if (!Sidebar.exit(current, dir, () -> swapPane(t, dir))) Sidebar.highlight(this, NAV[cur]);
+    }
+
+    /** Without animation: the first pane at startup, or a pane chosen from another screen. */
+    private void swapPane(int target, int dir) {
+        for (int k = 0; k < PANES.length; k++) {
+            View p = findViewById(PANES[k]);
+            p.setVisibility(k == target ? View.VISIBLE : View.GONE);
+        }
+        Sidebar.highlight(this, NAV[target]);
+        if (dir != Integer.MIN_VALUE) Sidebar.enter(findViewById(PANES[target]), dir);
     }
 
     /** Quick switch between instances from the home card; the last entry opens the Versions pane. */
