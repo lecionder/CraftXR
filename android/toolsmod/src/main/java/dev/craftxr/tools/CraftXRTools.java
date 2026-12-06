@@ -9,14 +9,16 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 
 /**
- * CraftXR Tools: one unbound key binding, "CraftXR F3", that opens {@link RadialScreen} with the F3 debug
- * functions. VR controllers have no F keys, so the binding is meant for Vivecraft's radial menu (CraftXR puts it
- * there once, see {@link RadialSlot}). Everything that touches Vivecraft goes through reflection, so the mod also
+ * CraftXR Tools: one unbound key binding, "CraftXR Menu", that opens the CraftXR Menu ({@link Menus}): the F3
+ * functions, quick commands, game rules and a Bedrock-style coordinates / day counter. VR controllers have no
+ * F keys, so the binding is meant for Vivecraft's radial menu (CraftXR puts it there once, see {@link RadialSlot}). Everything that touches Vivecraft goes through reflection, so the mod also
  * loads without it.
  */
 public final class CraftXRTools {
     /** Shown as is in Minecraft's Controls list and in Vivecraft's radial menu (no lang file needed). */
-    public static final String KEY_NAME = "CraftXR F3";
+    public static final String KEY_NAME = "CraftXR Menu";
+    /** The name of version 1 (F3 menu only); {@link RadialSlot} renames it in the radial menu. */
+    static final String OLD_KEY_NAME = "CraftXR F3";
     private static final String CATEGORY = "key.categories.misc"; // unknown categories break the Controls sort
 
     private static class_304 key;
@@ -53,9 +55,9 @@ public final class CraftXRTools {
         while (key.method_1436()) pressed = true;
         if (!pressed) return;
         releaseVivecraftHold();
-        if (mc.field_1724 == null) return; // the F3 functions need a world
+        if (mc.field_1724 == null) return; // the menu acts on the world
         if (mc.field_1755 instanceof RadialScreen) return;
-        mc.method_1507(RadialScreen.f3(mc));
+        mc.method_1507(Menus.main(mc));
     }
 
     /**

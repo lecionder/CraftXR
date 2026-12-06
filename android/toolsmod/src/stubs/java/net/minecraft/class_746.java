@@ -3,7 +3,7 @@
 package net.minecraft;
 
 /** ClientPlayerEntity */
-public class class_746 {
+public class class_746 extends class_1657 {
     /** networkHandler */
     public class_634 field_3944;
 }

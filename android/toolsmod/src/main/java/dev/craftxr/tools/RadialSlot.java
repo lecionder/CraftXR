@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Puts "CraftXR F3" into Vivecraft's radial menu once per instance, so the F3 menu is there without a trip
+ * Puts "CraftXR Menu" into Vivecraft's radial menu once per instance, so the F3 menu is there without a trip
  * through Vivecraft's settings. After that the player's radial layout is never touched again (the marker file
  * remembers it), even if they move or remove the entry.
  *
@@ -27,10 +27,11 @@ final class RadialSlot {
 
     static void tick() {
         if (done) return;
-        if (++tries > MAX_TRIES || new File(MARKER).exists()) {
+        if (++tries > MAX_TRIES) {
             done = true;
             return;
         }
+        boolean placedBefore = new File(MARKER).exists();
         try {
             Class<?> holder = Class.forName("org.vivecraft.client_vr.ClientDataHolderVR");
             Object dh = holder.getMethod("getInstance").invoke(null);
@@ -39,13 +40,16 @@ final class RadialSlot {
             String[] main = (String[]) settings.getClass().getField("vrRadialItems").get(settings);
             String[] alt = (String[]) settings.getClass().getField("vrRadialItemsAlt").get(settings);
             int buttons = settings.getClass().getField("vrRadialButtons").getInt(settings);
-            String where = place(main, alt, buttons, CraftXRTools.KEY_NAME);
-            if (where != null) {
+            // Version 1 was called "CraftXR F3": keep the player's slot, under the new name.
+            boolean renamed = rename(main, CraftXRTools.OLD_KEY_NAME, CraftXRTools.KEY_NAME)
+                    | rename(alt, CraftXRTools.OLD_KEY_NAME, CraftXRTools.KEY_NAME);
+            String where = placedBefore ? null : place(main, alt, buttons, CraftXRTools.KEY_NAME);
+            if (renamed || where != null) {
                 settings.getClass().getMethod("saveOptions").invoke(settings);
-                CraftXRTools.log("added to Vivecraft's radial menu: " + where);
+                CraftXRTools.log("Vivecraft's radial menu: " + (renamed ? "renamed to " + CraftXRTools.KEY_NAME : "added at " + where));
             }
             done = true;
-            writeMarker(where);
+            if (!placedBefore) writeMarker(where);
         } catch (ClassNotFoundException e) {
             done = true; // no Vivecraft
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
@@ -75,6 +79,17 @@ final class RadialSlot {
             }
         }
         return null;
+    }
+
+    static boolean rename(String[] a, String from, String to) {
+        boolean changed = false;
+        for (int i = 0; i < a.length; i++) {
+            if (from.equals(a[i])) {
+                a[i] = to;
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     private static int indexOf(String[] a, String key) {

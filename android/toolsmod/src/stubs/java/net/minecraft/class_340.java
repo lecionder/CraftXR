@@ -6,4 +6,7 @@ package net.minecraft;
 public class class_340 {
     /** toggleDebugHud */
     public void method_53539() { throw new AssertionError(); }
+
+    /** shouldShowDebugHud */
+    public boolean method_53536() { throw new AssertionError(); }
 }

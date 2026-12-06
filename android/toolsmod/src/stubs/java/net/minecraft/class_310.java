@@ -12,6 +12,12 @@ public class class_310 {
     public class_746 field_1724;
     /** currentScreen */
     public class_437 field_1755;
+    /** world */
+    public class_638 field_1687;
+    /** inGameHud */
+    public class_329 field_1705;
+    /** textRenderer */
+    public class_327 field_1772;
 
     /** getInstance */
     public static class_310 method_1551() { throw new AssertionError(); }
@@ -21,6 +27,9 @@ public class class_310 {
 
     /** getDebugHud */
     public class_340 method_53526() { throw new AssertionError(); }
+
+    /** getServer (the integrated server in singleplayer, else null) */
+    public class_1132 method_1576() { throw new AssertionError(); }
 
     /** tick */
     public void method_1574() { throw new AssertionError(); }

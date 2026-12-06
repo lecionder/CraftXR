@@ -1,0 +1,58 @@
+package dev.craftxr.tools;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Properties;
+
+/** CraftXR Menu settings of an instance: {@code config/craftxr-tools.properties} (the game dir is the working dir). */
+final class Prefs {
+    private static final File FILE = new File("config/craftxr-tools.properties");
+    private static Prefs instance;
+
+    boolean showCoords;
+    boolean showDays;
+
+    static synchronized Prefs get() {
+        if (instance == null) {
+            instance = new Prefs();
+            Properties p = new Properties();
+            if (FILE.isFile()) {
+                try (InputStream in = new FileInputStream(FILE)) {
+                    p.load(in);
+                } catch (IOException e) {
+                    CraftXRTools.log("could not read " + FILE + ": " + e);
+                }
+            }
+            instance.showCoords = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
+            instance.showDays = Boolean.parseBoolean(p.getProperty("showDayCounter", "false"));
+        }
+        return instance;
+    }
+
+    void setShowCoords(boolean v) {
+        showCoords = v;
+        save();
+    }
+
+    void setShowDays(boolean v) {
+        showDays = v;
+        save();
+    }
+
+    private void save() {
+        Properties p = new Properties();
+        p.setProperty("showCoordinates", String.valueOf(showCoords));
+        p.setProperty("showDayCounter", String.valueOf(showDays));
+        File dir = FILE.getParentFile();
+        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return;
+        try (OutputStream out = new FileOutputStream(FILE)) {
+            p.store(out, "CraftXR Menu");
+        } catch (IOException e) {
+            CraftXRTools.log("could not write " + FILE + ": " + e);
+        }
+    }
+}

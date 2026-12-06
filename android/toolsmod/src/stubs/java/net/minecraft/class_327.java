@@ -4,4 +4,6 @@ package net.minecraft;
 
 /** TextRenderer */
 public class class_327 {
+    /** getWidth */
+    public int method_1727(String text) { throw new AssertionError(); }
 }
