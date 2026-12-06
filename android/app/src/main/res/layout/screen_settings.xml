@@ -218,6 +218,20 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/perf_mods_desc" android:textSize="12sp" />
+
+                <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/language" android:textSize="15sp" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/languageGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/langSystem" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_system" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/langEnglish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_english" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/langTurkish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_turkish" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/language_desc" android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Developer / about -->

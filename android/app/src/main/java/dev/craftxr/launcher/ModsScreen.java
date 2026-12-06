@@ -118,10 +118,8 @@ final class ModsScreen {
             if (id == R.id.sourceCurseForge && !curseForge.available()) {
                 g.check(R.id.sourceModrinth);
                 new MaterialAlertDialogBuilder(a)
-                        .setTitle("CurseForge needs an API key")
-                        .setMessage("CurseForge only lets apps use its API with a key. This build has none, so only"
-                                + " Modrinth is available. Developers: get a key at console.curseforge.com and set"
-                                + " craftxr.curseforgeApiKey in android/secrets.properties.")
+                        .setTitle(R.string.cf_key_title)
+                        .setMessage(R.string.cf_key_body)
                         .setPositiveButton(android.R.string.ok, null)
                         .show();
                 return;
@@ -142,8 +140,7 @@ final class ModsScreen {
     void open(Instance i) {
         boolean changed = instance == null || !instance.id.equals(i.id);
         instance = i;
-        ((TextView) findViewById(R.id.instanceLabel)).setText(String.format(Locale.US, "Adds to %s · Minecraft %s · Fabric",
-                instance.name, instance.minecraftVersion));
+        ((TextView) findViewById(R.id.instanceLabel)).setText(a.getString(R.string.mods_adds_to, instance.name, instance.minecraftVersion));
         if (changed || adapter.getItemCount() == 0) search(true);
     }
 
@@ -189,7 +186,7 @@ final class ModsScreen {
         findViewById(R.id.updatesButton).setVisibility(View.GONE);
         int gen = generation;
         loading = true;
-        status.setText(fresh ? "Searching " + source.displayName() + "…" : "Loading more…");
+        status.setText(fresh ? a.getString(R.string.mods_searching, source.displayName()) : a.getString(R.string.mods_loading_more));
         String query = searchField.getText().toString();
         ContentSource src = source;
         ContentType t = type;
@@ -203,16 +200,16 @@ final class ModsScreen {
                     offset += hits.size();
                     if (hits.size() < PAGE) endReached = true;
                     adapter.addProjects(hits);
-                    status.setText(adapter.getItemCount() == 0 ? "Nothing found for Minecraft " + instance.minecraftVersion + "."
-                            : t == ContentType.MODPACK ? "Modpacks create a new instance (Fabric, supported Minecraft versions)."
-                            : adapter.getItemCount() + " results · " + src.displayName());
+                    status.setText(adapter.getItemCount() == 0 ? a.getString(R.string.mods_nothing_found, instance.minecraftVersion)
+                            : t == ContentType.MODPACK ? a.getString(R.string.mods_modpack_hint)
+                            : a.getString(R.string.mods_results, adapter.getItemCount(), src.displayName()));
                 });
             } catch (IOException | RuntimeException e) {
                 Log.w(TAG, "Search failed", e);
                 main.post(() -> {
                     if (gen != generation) return;
                     loading = false;
-                    status.setText("Search failed: " + e.getMessage());
+                    status.setText(a.getString(R.string.mods_search_failed, e.getMessage()));
                 });
             }
         });
@@ -241,9 +238,9 @@ final class ModsScreen {
         updates.setVisibility(c.entries.isEmpty() ? View.GONE : View.VISIBLE);
         updates.setOnClickListener(v -> checkUpdates());
         adapter.setInstalled(c.entries);
-        String pack = c.modpack != null ? "From modpack " + c.modpack.title + " " + nz(c.modpack.versionName) + " · " : "";
-        status.setText(pack + (c.entries.isEmpty() ? "Nothing added through the browser yet."
-                : c.entries.size() + " added · CraftXR's own Vivecraft/Sodium are managed separately"));
+        String pack = c.modpack != null ? a.getString(R.string.mods_from_modpack, (c.modpack.title + " " + nz(c.modpack.versionName)).trim()) + " · " : "";
+        status.setText(pack + (c.entries.isEmpty() ? a.getString(R.string.mods_nothing_added)
+                : a.getString(R.string.mods_added_count, c.entries.size())));
     }
 
     private static String nz(String s) {
@@ -261,7 +258,7 @@ final class ModsScreen {
 
     private boolean ensureIdle() {
         if (app.downloads().isBusy()) {
-            snack("Another download is running. Try again when it is done.");
+            snack(a.getString(R.string.busy_downloading));
             return false;
         }
         return true;
@@ -318,7 +315,7 @@ final class ModsScreen {
     private void checkUpdates() {
         if (!ensureIdle()) return;
         findViewById(R.id.updatesButton).setEnabled(false);
-        status.setText("Checking for updates…");
+        status.setText(R.string.mods_checking_updates);
         List<ContentSource> sources = new ArrayList<>();
         sources.add(modrinth);
         sources.add(curseForge);
@@ -328,17 +325,17 @@ final class ModsScreen {
                 findViewById(R.id.updatesButton).setEnabled(true);
                 showInstalledList();
                 if (plan.tasks.isEmpty()) {
-                    status.setText(plan.unavailable.isEmpty() ? "Everything is up to date."
-                            : "Up to date, except: " + String.join(", ", plan.unavailable) + " (could not check or download here)");
+                    status.setText(plan.unavailable.isEmpty() ? a.getString(R.string.mods_up_to_date)
+                            : a.getString(R.string.mods_up_to_date_except, String.join(", ", plan.unavailable)));
                     return;
                 }
                 StringBuilder names = new StringBuilder();
                 for (InstalledContent.Entry e : plan.entries) names.append("• ").append(e.title).append('\n');
                 new MaterialAlertDialogBuilder(a)
-                        .setTitle(plan.entries.size() == 1 ? "1 update available" : plan.entries.size() + " updates available")
+                        .setTitle(a.getResources().getQuantityString(R.plurals.mods_updates_available, plan.entries.size(), plan.entries.size()))
                         .setMessage(names + (plan.knownBytes > 0 ? "\n" + Format.bytes(plan.knownBytes) : "")
-                                + (plan.unavailable.isEmpty() ? "" : "\nNot updatable here: " + String.join(", ", plan.unavailable)))
-                        .setPositiveButton("Update all", (d, w) -> startUpdate(plan))
+                                + (plan.unavailable.isEmpty() ? "" : "\n" + a.getString(R.string.mods_not_updatable, String.join(", ", plan.unavailable))))
+                        .setPositiveButton(R.string.mods_update_all, (d, w) -> startUpdate(plan))
                         .setNegativeButton(android.R.string.cancel, null)
                         .show();
             });
@@ -361,7 +358,7 @@ final class ModsScreen {
                             main.post(() -> ErrorDialogs.show(a, e, null));
                         }
                     }));
-            status.setText("Updating…");
+            status.setText(R.string.mods_updating);
         } catch (DownloadException | IllegalStateException e) {
             ErrorDialogs.show(a, e, null);
         }
@@ -369,18 +366,17 @@ final class ModsScreen {
 
     private void websiteOnly(ContentProject p, List<String> what) {
         new MaterialAlertDialogBuilder(a)
-                .setTitle(p.title + " can't be downloaded here")
-                .setMessage("The author only allows downloads from the website"
-                        + (p.pageUrl != null ? " (" + p.pageUrl + ")" : "") + ". CraftXR respects that and does not fetch it"
-                        + " another way." + (what.isEmpty() ? "" : "\n\nAffected: " + String.join(", ", what)))
+                .setTitle(a.getString(R.string.mods_website_only_title, p.title))
+                .setMessage(a.getString(R.string.mods_website_only_body, p.pageUrl != null ? p.pageUrl : "-")
+                        + (what.isEmpty() ? "" : "\n\n" + a.getString(R.string.mods_affected, String.join(", ", what))))
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
     }
 
     private void remove(InstalledContent.Entry e) {
         new MaterialAlertDialogBuilder(a)
-                .setTitle("Remove " + e.title + "?")
-                .setMessage("Deletes its file from " + instance.name + ". Other mods that need it may stop working.")
+                .setTitle(a.getString(R.string.mods_remove_title, e.title))
+                .setMessage(a.getString(R.string.mods_remove_body, instance.name))
                 .setPositiveButton(R.string.remove, (d, w) -> io.execute(() -> {
                     try {
                         InstalledContent c = InstalledContent.read(instanceDir());
@@ -420,10 +416,8 @@ final class ModsScreen {
                     String mc = null;
                     for (String v : f.gameVersions) if (SupportedVersions.find(v) != null) mc = v;
                     new MaterialAlertDialogBuilder(a)
-                            .setTitle("Install modpack " + p.title + "?")
-                            .setMessage("Creates a new instance \"" + instanceName(p.title) + "\" (Minecraft " + (mc != null ? mc : "?")
-                                    + ", version " + nz(f.versionName) + "). CraftXR adds Vivecraft for VR unless the pack has it."
-                                    + " Large packs can be slow on the headset.")
+                            .setTitle(a.getString(R.string.modpack_install_title, p.title))
+                            .setMessage(a.getString(R.string.modpack_install_body, instanceName(p.title), mc != null ? mc : "?", nz(f.versionName)))
                             .setPositiveButton(R.string.install, (d, w) -> downloadModpack(p, f))
                             .setNegativeButton(android.R.string.cancel, null)
                             .show();
@@ -515,13 +509,11 @@ final class ModsScreen {
             app.saveConfig();
             main.post(() -> {
                 app.downloads().dismiss();
-                String missing = plan.unavailable.isEmpty() ? "" : "\n\n" + plan.unavailable.size()
-                        + " files could not be downloaded here (author allows website downloads only): "
-                        + String.join(", ", plan.unavailable.subList(0, Math.min(5, plan.unavailable.size())));
+                String missing = plan.unavailable.isEmpty() ? "" : "\n\n" + a.getString(R.string.modpack_missing_files,
+                        plan.unavailable.size(), String.join(", ", plan.unavailable.subList(0, Math.min(5, plan.unavailable.size()))));
                 new MaterialAlertDialogBuilder(a)
-                        .setTitle(p.title + " is ready")
-                        .setMessage("New instance \"" + inst.name + "\" is selected. Press PLAY to install Minecraft "
-                                + inst.minecraftVersion + ", Fabric and Vivecraft and start it." + missing)
+                        .setTitle(a.getString(R.string.modpack_ready_title, p.title))
+                        .setMessage(a.getString(R.string.modpack_ready_body, inst.name, inst.minecraftVersion) + missing)
                         .setPositiveButton(android.R.string.ok, (d, w) -> onModpackReady.run())
                         .show();
             });

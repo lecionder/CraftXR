@@ -39,21 +39,21 @@ final class SkinDialog {
         Runnable lookup = () -> {
             String n = name.getText().toString().trim();
             if (!SkinLookup.validName(n)) {
-                status.setText("Enter a Minecraft name (letters, digits, _).");
+                status.setText(R.string.skin_enter_name);
                 return;
             }
-            status.setText("Looking up " + n + "…");
+            status.setText(a.getString(R.string.skin_looking_up, n));
             io.execute(() -> {
                 try {
                     SkinLookup.Skin s = SkinLookup.byName(http, n);
                     if (s == null) {
-                        main.post(() -> status.setText("No custom skin found for " + n + "."));
+                        main.post(() -> status.setText(a.getString(R.string.skin_none_for, n)));
                         return;
                     }
                     render(a, main, s.url, s.slim, s.name + (s.slim ? " · slim arms" : ""), cacheDir, scale, front, back, status);
                 } catch (IOException | RuntimeException e) {
                     Log.w(TAG, "Skin lookup failed", e);
-                    main.post(() -> status.setText("Lookup failed: " + e.getMessage()));
+                    main.post(() -> status.setText(a.getString(R.string.skin_lookup_failed, e.getMessage())));
                 }
             });
         };
@@ -65,13 +65,13 @@ final class SkinDialog {
         });
 
         if (account != null && account.skinUrl != null) {
-            status.setText("Loading " + account.name + "'s skin…");
-            io.execute(() -> render(a, main, account.skinUrl, account.skinSlim, account.name + " · your skin",
+            status.setText(a.getString(R.string.skin_loading, account.name));
+            io.execute(() -> render(a, main, account.skinUrl, account.skinSlim, a.getString(R.string.skin_yours, account.name),
                     cacheDir, scale, front, back, status));
         } else {
             status.setText(account == null
-                    ? "Not signed in: offline play uses a default skin. Look up any player's skin below."
-                    : account.name + " uses a default skin.");
+                    ? a.getString(R.string.skin_signed_out)
+                    : a.getString(R.string.skin_default, account.name));
         }
 
         new MaterialAlertDialogBuilder(a)
@@ -87,7 +87,7 @@ final class SkinDialog {
         try {
             Bitmap skin = SkinFace.skin(url, cacheDir);
             if (skin == null) {
-                main.post(() -> status.setText("This skin can't be shown."));
+                main.post(() -> status.setText(R.string.skin_cannot_show));
                 return;
             }
             Bitmap f = SkinRender.body(skin, slim, false, scale);
@@ -100,7 +100,7 @@ final class SkinDialog {
             });
         } catch (IOException e) {
             Log.w(TAG, "Skin download failed", e);
-            main.post(() -> status.setText("Skin download failed: " + e.getMessage()));
+            main.post(() -> status.setText(a.getString(R.string.skin_download_failed, e.getMessage())));
         }
     }
 }

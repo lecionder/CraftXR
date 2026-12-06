@@ -200,6 +200,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     @Override
     protected void onResume() {
         super.onResume();
+        SettingsScreen.syncLanguage(app); // Minecraft gets the launcher's language
         refreshInstances(); // settings (default memory) may have changed
         main.removeCallbacks(gameWatch);
         main.post(gameWatch);
@@ -393,7 +394,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         if (i == null) {
             selectedName.setText("");
             selectedVersion.setText("—");
-            installInfo.setText("Create an instance to play.");
+            installInfo.setText(R.string.create_instance_to_play);
             playButton.setEnabled(false);
             setStatus(getString(R.string.status_no_instance), R.color.cx_text_faint);
             ((TextView) findViewById(R.id.lastPlayed)).setText(R.string.never);
@@ -406,11 +407,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         selectedVersion.setText(i.minecraftVersion);
         String installText;
         switch (st.status) {
-            case INSTALLED: installText = "Game files installed and verified"; break;
-            case METADATA: installText = "Version metadata verified · game files pending sign-in"; break;
-            case PARTIAL: installText = "Installation incomplete"; break;
-            default: installText = app.accounts().current() == null ? "Not installed - sign in, then press PLAY"
-                    : "Not installed - press PLAY to install"; break;
+            case INSTALLED: installText = getString(R.string.install_state_installed); break;
+            case METADATA: installText = getString(R.string.install_state_metadata); break;
+            case PARTIAL: installText = getString(R.string.status_incomplete); break;
+            default: installText = getString(app.accounts().current() == null ? R.string.install_state_sign_in
+                    : R.string.install_state_press_play); break;
         }
         boolean running = snap.running;
         // Three short lines: the PLAY button must stay fully visible in the 1024x640 panel.
@@ -502,7 +503,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         int target = 0;
         for (int k = 0; k < PANES.length; k++) if (PANES[k] == pane) target = k;
         if (target == MODS && selectedInstance() == null) {
-            snack("Create an instance first.");
+            snack(R.string.create_instance_first);
             return;
         }
         Sidebar.highlight(this, NAV[target]);
@@ -605,7 +606,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             String[] parts = raw[k].split("\\|", 3);
             String date = parts.length > 2 ? parts[2] : "";
             try {
-                date = new java.text.SimpleDateFormat("MMM d, yyyy", Locale.US)
+                date = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
                         .format(new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date));
             } catch (java.text.ParseException ignored) {
                 // keep as written
@@ -751,9 +752,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     private void confirmStopGame() {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Stop Minecraft?")
-                .setMessage("The game is closed right away. Minecraft saves the world every few minutes; anything since"
-                        + " its last autosave is lost. To keep everything, use Save and Quit to Title inside the game.")
+                .setTitle(R.string.stop_title)
+                .setMessage(R.string.stop_body)
                 .setPositiveButton(R.string.stop_game, (d, w) -> {
                     gamePending = false; // a stop is not a crash: no "game ended" dialog
                     GameProcess.stop(this);
@@ -767,7 +767,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     // ---- Version manifest -----------------------------------------------------------------
 
     private void loadManifest(boolean force) {
-        manifestStatus.setText("Checking Mojang version list…");
+        manifestStatus.setText(R.string.manifest_checking);
         ManifestRepository repo = new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json"));
         io.execute(() -> {
             try {
@@ -775,11 +775,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 main.post(() -> {
                     manifest = r.manifest;
                     manifestStatus.setText(r.warning != null ? r.warning
-                            : "Mojang latest release: " + r.manifest.latest.release + (r.fromCache ? " (cached)" : ""));
+                            : getString(r.fromCache ? R.string.manifest_latest_cached : R.string.manifest_latest, r.manifest.latest.release));
                 });
             } catch (Exception e) {
                 Log.w(TAG, "Version list unavailable", e);
-                main.post(() -> manifestStatus.setText("Version list unavailable: " + UserError.from(e).title));
+                main.post(() -> manifestStatus.setText(getString(R.string.manifest_unavailable, UserError.from(e).title)));
             }
         });
     }
@@ -818,7 +818,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
      */
     private void prepare(Instance inst) {
         if (manifest == null) {
-            setProgress("Loading version list…", -1);
+            setProgress(getString(R.string.loading_version_list), -1);
             ManifestRepository repo = new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json"));
             io.execute(() -> {
                 try {
@@ -848,7 +848,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             return;
         }
         try {
-            app.downloads().start("Preparing Minecraft " + inst.minecraftVersion,
+            app.downloads().start(getString(R.string.preparing_minecraft, inst.minecraftVersion),
                     Collections.singletonList(VersionMetadata.task(app.paths(), entry)),
                     () -> onPrepared(inst, entry));
             updateSelection();
@@ -922,7 +922,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         boolean needRuntime = rt != null && !runtimes().isInstalled(rt);
         if (needRuntime) tasks.add(runtimes().downloadTask(rt));
         try {
-            app.downloads().start("Installing Minecraft " + inst.minecraftVersion, tasks, () -> io.execute(() -> {
+            app.downloads().start(getString(R.string.installing_minecraft, inst.minecraftVersion), tasks, () -> io.execute(() -> {
                 try {
                     if (needRuntime) runtimes().install(rt);
                     planner.finish(inst, plan);

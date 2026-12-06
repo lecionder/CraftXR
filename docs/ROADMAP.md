@@ -173,6 +173,18 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   Builds + unit-tested
 - 🟡 Skin preview: tap the avatar → front/back of the signed-in skin, or look up any player's skin by name
   (Mojang's public profile API). Builds + unit-tested
+- 🟡 One-window launcher: Mods and Settings are panes (no activity switch, which delayed or hid the page
+  transitions on Horizon OS). Installed and started on the headset; transitions to be confirmed by the owner
+- 🟡 Quick play: tap a world in My Worlds → Minecraft opens straight into it (`--quickPlaySingleplayer`).
+  Builds + unit-tested
+- 🟡 Instance settings: own memory, performance profile and render distance per instance. Builds + unit-tested
+- 🟡 Settings → Storage: usage per folder, Clear cache. Builds + unit-tested
+- 🟡 News from `news.json` in the repository (bundled fallback) and a notice when a newer GitHub release exists
+  (link only, nothing installed automatically). Builds + unit-tested; live once news.json is pushed
+- 🟡 Crash help: known causes from the game logs (Fabric dependency/conflict/mixin, duplicates, memory, graphics,
+  storage, damaged files) with a one-tap fix. Builds + unit-tested
+- 🟡 Turkish UI (Settings → Language; also sets Minecraft's language). Launcher started in Turkish on the headset;
+  core error texts (UserError) and developer/diagnostic screens are still English
 - ⬜ Verify supported-version list against Vivecraft releases
 
 ## Milestone 6 — Flatscreen → VR transition

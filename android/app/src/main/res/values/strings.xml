@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CraftXR</string>
+    <string name="app_name" translatable="false">CraftXR</string>
     <string name="tagline">Minecraft Java Edition in VR</string>
     <string name="play">PLAY</string>
     <string name="settings">Settings</string>
@@ -99,8 +99,8 @@
     <string name="game_failed_title">Minecraft could not start</string>
     <string name="game_failed_body">The game stopped with code %1$d.\n\n%2$s\n\nThe log has the details.</string>
     <string name="content_title">Mods &amp; packs</string>
-    <string name="source_modrinth">Modrinth</string>
-    <string name="source_curseforge">CurseForge</string>
+    <string name="source_modrinth" translatable="false">Modrinth</string>
+    <string name="source_curseforge" translatable="false">CurseForge</string>
     <string name="type_mods">Mods</string>
     <string name="type_modpacks">Modpacks</string>
     <string name="type_resource_packs">Resource packs</string>
@@ -194,4 +194,70 @@
     <string name="crash_find_mod">Find %1$s</string>
     <string name="crash_disable_mod">Disable %1$s</string>
     <string name="crash_mod_disabled">%1$s disabled (renamed to .jar.disabled)</string>
+    <string name="create_instance_to_play">Create an instance to play.</string>
+    <string name="create_instance_first">Create an instance first.</string>
+    <string name="install_state_installed">Game files installed and verified</string>
+    <string name="install_state_metadata">Version metadata verified · game files pending sign-in</string>
+    <string name="install_state_sign_in">Not installed - sign in, then press PLAY</string>
+    <string name="install_state_press_play">Not installed - press PLAY to install</string>
+    <string name="stop_title">Stop Minecraft?</string>
+    <string name="stop_body">The game is closed right away. Minecraft saves the world every few minutes; anything since its last autosave is lost. To keep everything, use Save and Quit to Title inside the game.</string>
+    <string name="manifest_checking">Checking Mojang version list…</string>
+    <string name="manifest_latest">Mojang latest release: %1$s</string>
+    <string name="manifest_latest_cached">Mojang latest release: %1$s (cached)</string>
+    <string name="manifest_unavailable">Version list unavailable: %1$s</string>
+    <string name="loading_version_list">Loading version list…</string>
+    <string name="preparing_minecraft">Preparing Minecraft %1$s</string>
+    <string name="installing_minecraft">Installing Minecraft %1$s</string>
+    <string name="cf_key_title">CurseForge needs an API key</string>
+    <string name="cf_key_body">CurseForge only lets apps use its API with a key. This build has none, so only Modrinth is available. Developers: get a key at console.curseforge.com and set craftxr.curseforgeApiKey in android/secrets.properties.</string>
+    <string name="mods_adds_to">Adds to %1$s · Minecraft %2$s · Fabric</string>
+    <string name="mods_searching">Searching %1$s…</string>
+    <string name="mods_loading_more">Loading more…</string>
+    <string name="mods_nothing_found">Nothing found for Minecraft %1$s.</string>
+    <string name="mods_modpack_hint">Modpacks create a new instance (Fabric, supported Minecraft versions).</string>
+    <string name="mods_results">%1$d results · %2$s</string>
+    <string name="mods_search_failed">Search failed: %1$s</string>
+    <string name="mods_from_modpack">From modpack %1$s</string>
+    <string name="mods_nothing_added">Nothing added through the browser yet.</string>
+    <string name="mods_added_count">%1$d added · CraftXR’s own Vivecraft/Sodium are managed separately</string>
+    <string name="mods_checking_updates">Checking for updates…</string>
+    <string name="mods_up_to_date">Everything is up to date.</string>
+    <string name="mods_up_to_date_except">Up to date, except: %1$s (could not check or download here)</string>
+    <plurals name="mods_updates_available">
+        <item quantity="one">%1$d update available</item>
+        <item quantity="other">%1$d updates available</item>
+    </plurals>
+    <string name="mods_not_updatable">Not updatable here: %1$s</string>
+    <string name="mods_update_all">Update all</string>
+    <string name="mods_updating">Updating…</string>
+    <string name="mods_website_only_title">%1$s can’t be downloaded here</string>
+    <string name="mods_website_only_body">The author only allows downloads from the website (%1$s). CraftXR respects that and does not fetch it another way.</string>
+    <string name="mods_affected">Affected: %1$s</string>
+    <string name="mods_remove_title">Remove %1$s?</string>
+    <string name="mods_remove_body">Deletes its file from %1$s. Other mods that need it may stop working.</string>
+    <string name="modpack_install_title">Install modpack %1$s?</string>
+    <string name="modpack_install_body">Creates a new instance “%1$s” (Minecraft %2$s, version %3$s). CraftXR adds Vivecraft for VR unless the pack has it. Large packs can be slow on the headset.</string>
+    <string name="modpack_missing_files">%1$d files could not be downloaded here (author allows website downloads only): %2$s</string>
+    <string name="modpack_ready_title">%1$s is ready</string>
+    <string name="modpack_ready_body">New instance “%1$s” is selected. Press PLAY to install Minecraft %2$s, Fabric and Vivecraft and start it.</string>
+    <string name="skin_enter_name">Enter a Minecraft name (letters, digits, _).</string>
+    <string name="skin_looking_up">Looking up %1$s…</string>
+    <string name="skin_none_for">No custom skin found for %1$s.</string>
+    <string name="skin_lookup_failed">Lookup failed: %1$s</string>
+    <string name="skin_loading">Loading %1$s’s skin…</string>
+    <string name="skin_yours">%1$s · your skin</string>
+    <string name="skin_signed_out">Not signed in: offline play uses a default skin. Look up any player’s skin below.</string>
+    <string name="skin_default">%1$s uses a default skin.</string>
+    <string name="skin_cannot_show">This skin can’t be shown.</string>
+    <string name="skin_download_failed">Skin download failed: %1$s</string>
+    <string name="about_device">Device: %1$s</string>
+    <string name="about_head_tracking">Head tracking: %1$s</string>
+    <string name="about_data">Data: %1$s</string>
+    <string name="about_disclaimer">CraftXR is not affiliated with Mojang Studios or Microsoft. Minecraft game files are downloaded from Mojang only for accounts that own the game.</string>
+    <string name="language">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_turkish" translatable="false">Türkçe</string>
+    <string name="language_desc">Also sets Minecraft’s language when the game starts.</string>
 </resources>

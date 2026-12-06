@@ -80,4 +80,14 @@ public class GameTuningTest {
         PerfProfile.apply(c, PerfProfile.BATTERY);
         assertEquals(25, PerfProfile.xrLevel(c));
     }
+
+    @Test
+    public void languageFollowsTheLauncherOnlyWhenPicked() {
+        LauncherConfig c = new LauncherConfig();
+        org.junit.Assert.assertFalse(GameTuning.options(c).containsKey("lang"));
+        c.language = "tr";
+        org.junit.Assert.assertEquals("tr_tr", GameTuning.options(c).get("lang"));
+        c.language = "en";
+        org.junit.Assert.assertEquals("en_us", GameTuning.options(c).get("lang"));
+    }
 }

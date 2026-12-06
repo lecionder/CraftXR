@@ -45,6 +45,7 @@ final class SettingsScreen {
         });
 
         findViewById(R.id.clearCacheButton).setOnClickListener(v -> confirmClearCache(app));
+        bindLanguage(app, c);
         bindPerformance(app, c);
         bindComfort(app, c);
 
@@ -55,12 +56,39 @@ final class SettingsScreen {
         File log = app.logFile();
         ((TextView) findViewById(R.id.aboutText)).setText(
                 "CraftXR " + BuildConfig.VERSION_NAME + " (milestone " + BuildConfig.MILESTONE + ")\n"
-                        + "Device: " + XrDevice.describe() + "\n"
-                        + "Head tracking: " + XrDevice.hasHeadTracking(a) + "\n"
+                        + getString(R.string.about_device, XrDevice.describe()) + "\n"
+                        + getString(R.string.about_head_tracking, String.valueOf(XrDevice.hasHeadTracking(a))) + "\n"
                         + (log != null ? getString(R.string.open_logs, log.getAbsolutePath()) + "\n" : "")
-                        + "Data: " + app.paths().external.getAbsolutePath() + "\n\n"
-                        + "CraftXR is not affiliated with Mojang Studios or Microsoft. "
-                        + "Minecraft game files are downloaded from Mojang only for accounts that own the game.");
+                        + getString(R.string.about_data, app.paths().external.getAbsolutePath()) + "\n\n"
+                        + getString(R.string.about_disclaimer));
+    }
+
+    /** The app language can also be changed in Android's settings: the saved choice follows it. */
+    static void syncLanguage(CraftXRApp app) {
+        LauncherConfig c = app.config();
+        androidx.core.os.LocaleListCompat locales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
+        String current = locales.isEmpty() || locales.get(0) == null ? "" : locales.get(0).getLanguage();
+        if (!current.equals(c.language) && (current.isEmpty() || current.equals("en") || current.equals("tr"))) {
+            c.language = current;
+            app.saveConfig();
+        }
+    }
+
+    /** Launcher language (per-app locale; the activity is recreated) and Minecraft's language at the next start. */
+    private void bindLanguage(CraftXRApp app, LauncherConfig c) {
+        MaterialButtonToggleGroup group = findViewById(R.id.languageGroup);
+        syncLanguage(app);
+        group.check("tr".equals(c.language) ? R.id.langTurkish : "en".equals(c.language) ? R.id.langEnglish : R.id.langSystem);
+        group.addOnButtonCheckedListener((g, id, checked) -> {
+            if (!checked) return;
+            String lang = id == R.id.langTurkish ? "tr" : id == R.id.langEnglish ? "en" : "";
+            if (lang.equals(c.language)) return;
+            c.language = lang;
+            app.saveConfig();
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(lang.isEmpty()
+                    ? androidx.core.os.LocaleListCompat.getEmptyLocaleList()
+                    : androidx.core.os.LocaleListCompat.forLanguageTags(lang));
+        });
     }
 
     /** Called each time the pane is shown: measures storage in the background. */

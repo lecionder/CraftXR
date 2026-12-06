@@ -71,6 +71,9 @@ public final class LauncherConfig {
     /** Developer (debug builds): player name for the offline test with game files imported from the PC. */
     public String devOfflineName = "Steve";
 
+    /** Launcher (and Minecraft) language: "" = system, "en" or "tr". */
+    public String language = "";
+
     /** Developer: verbose logging. */
     public boolean verboseLogging = false;
 
@@ -95,6 +98,7 @@ public final class LauncherConfig {
         boolean turnOk = false;
         for (int t : TURN_STEPS) turnOk |= t == turnDegrees;
         if (!turnOk) turnDegrees = 45;
+        if (!"en".equals(language) && !"tr".equals(language)) language = "";
         if (devOfflineName == null || !devOfflineName.matches("[A-Za-z0-9_]{3,16}")) devOfflineName = "Steve";
         if (selectedVersion == null || selectedVersion.isEmpty()) selectedVersion = "1.21.1";
         return this;

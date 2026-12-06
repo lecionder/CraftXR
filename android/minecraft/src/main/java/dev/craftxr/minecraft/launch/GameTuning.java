@@ -53,6 +53,9 @@ public final class GameTuning {
         m.put("renderDistance", String.valueOf(c.renderDistance));
         m.put("simulationDistance", String.valueOf(c.simulationDistance));
         m.put("particles", c.reducedParticles ? "1" : "0"); // 0 all, 1 decreased, 2 minimal
+        // A language picked in the launcher also applies in game; "system" leaves Minecraft's own choice alone.
+        if ("tr".equals(c.language)) m.put("lang", "tr_tr");
+        else if ("en".equals(c.language)) m.put("lang", "en_us");
         return m;
     }
 
