@@ -213,6 +213,13 @@ public class InstallPlannerTest {
             assertFalse("no Mojang download in local import: " + t.url,
                     t.url.contains("mojang.com") || t.url.contains("minecraft.net"));
         }
+        // Open-source libraries may come from Maven Central; Mojang's own (brigadier) must be local.
+        boolean lwjglFromCentral = false;
+        for (DownloadTask t : p.tasks) {
+            if (t.url.equals("https://repo1.maven.org/maven2/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar")) lwjglFromCentral = true;
+            assertFalse(t.url.contains("brigadier"));
+        }
+        assertTrue(lwjglFromCentral);
         assertEquals(2, p.mods.size()); // Vivecraft + required dependency, still downloaded
         int vanillaFiles = 0;
         for (DownloadTask t : p.localFiles) if (t.dest.getPath().replace('\\', '/').endsWith("versions/1.21.1/1.21.1.jar")) vanillaFiles++;

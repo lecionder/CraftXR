@@ -44,7 +44,19 @@ Add-File "versions/$Version/$Version.jar" $v.downloads.client.sha1 $v.downloads.
 foreach ($lib in $v.libraries) {
     $a = $lib.downloads.artifact
     if (-not $a) { continue }
-    if ($lib.name -match 'natives-(windows|macos|osx)') { continue }  # desktop natives: useless on Android
+    if ($lib.name -match ':natives-') { continue }  # desktop natives: CraftXR ships its own Android builds
+    # Mojang rules evaluated as "linux", like the app's LibraryRules (last matching rule wins).
+    if ($lib.rules) {
+        $allowed = $false
+        foreach ($r in $lib.rules) {
+            if (-not $r.os -or $r.os.name -eq 'linux') { $allowed = ($r.action -eq 'allow') }
+        }
+        if (-not $allowed) { continue }
+    }
+    # Open-source libraries missing on this PC (e.g. Linux-only netty epoll jars) are fetched by the app from
+    # Maven Central; only Mojang's own libraries are required here.
+    $mojang = $lib.name -match '^(com\.mojang|net\.minecraft)[.:]'
+    if (-not $mojang -and -not (Test-Path (Join-Path $MinecraftDir "libraries/$($a.path)"))) { continue }
     Add-File "libraries/$($a.path)" $a.sha1 $a.size
 }
 if ($v.logging.client.file) { Add-File "assets/log_configs/$($v.logging.client.file.id)" $v.logging.client.file.sha1 $v.logging.client.file.size }
@@ -85,8 +97,17 @@ foreach ($f in $files) {
     catch { Copy-Item (Join-Path $MinecraftDir $f.Rel) $dst }
 }
 $remote = '/sdcard/Android/data/dev.craftxr/files/minecraft'
-& $adb shell mkdir -p $remote
-if ($LASTEXITCODE -ne 0) { throw 'adb: cannot create the target folder (is the headset connected and CraftXR installed?)' }
+# adb may not create folders in the app's storage (Android 11+): the debug app creates the tree, then we push.
+& $adb shell rm -f "$remote/.dev-import-ready" | Out-Null
+& $adb shell am start -n dev.craftxr/.launcher.LauncherActivity --ez dev_prepare_import true | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'adb: cannot start CraftXR (is the headset connected and the debug build installed?)' }
+$ok = $false
+for ($i = 0; $i -lt 60; $i++) {
+    Start-Sleep -Seconds 1
+    & $adb shell test -f "$remote/.dev-import-ready"
+    if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+}
+if (-not $ok) { throw 'CraftXR did not prepare the import folders (select a 1.21.1 instance; see logcat CraftXR/Launcher)' }
 foreach ($top in @('versions', 'libraries', 'assets')) {
     Write-Host "Pushing $top ..."
     & $adb push --sync (Join-Path $stage $top) "$remote/"

@@ -92,7 +92,14 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   owner's own PC install of a version (only the files its JSON lists) to the headset; the debug-only
   `dev_play_offline` intent verifies every Mojang file (`InstallPlanner.planLocalImport`, no Mojang downloads),
   installs Fabric + Vivecraft, and launches with an offline singleplayer session
-- ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install: waiting for Mojang's app ID approval)
+- ✅ **Ran on Quest 3S (2026-12-06, offline dev session with files imported from the owner's PC):** Minecraft 1.21.1 +
+  Fabric 0.20.1 + upstream Vivecraft (+ Sodium) boots in `:game`: LWJGL 3.3.3 / MobileGlues GL 4.0 / OpenAL sound
+  engine; with `vrEnabled` Vivecraft's OpenVR backend starts through OpenComposite → OpenXR session FOCUSED,
+  1680×1760 swapchains, both Touch controllers (oculus/touch_controller profile). Fixes found on the device: the
+  placeholder regex needed `\}` for Android's ICU regex; the process must `chdir` into the instance folder
+- ⬜ JNA (OSHI system info, narrator) loads a glibc native: needs an Android `libjnidispatch.so` (non-fatal today)
+- ⬜ Default `vrEnabled=true` (written by the launcher into `config/vivecraft-client-config.json`)
+- ⬜ Boot to the title screen with a signed-in account (needs a signed-in install: waiting for Mojang's app ID approval)
 - ⬜ LWJGL 3.3.3 for 1.20.x instances (swap Mojang's 3.3.1/3.3.2 jars at install time) or drop 1.20.x from the list
 
 ## Milestone 5 — Vivecraft & OpenXR (in progress)
@@ -122,12 +129,13 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   so OpenComposite's GLES copy sees the game's eye images. **Confirmed visually** with the Quest's own screenshot:
   the OpenVR stage fills the view with the probe's green. OpenComposite picks the highest refresh rate (HUD:
   120 Hz display, ~105 fps reached). `adb screencap` shows immersive layers as black, so use the Quest capture
+- Patch `0002-capture-egl-context-on-first-submit`: upstream Vivecraft has no EGL hook, so OpenComposite asks the glue
+  to capture the current EGL context on the first Submit (render thread) — no Vivecraft fork needed
 - Patch `0001-unsupported-interface-not-fatal`: LWJGL 3.3.3's `OpenVR.create()` asks for every interface
   (IVRHeadsetView_001, IVROverlay_027, …); the fork aborted on unknown ones, now it returns InterfaceNotFound
 - ⬜ Refresh rate: OpenComposite requests 120 Hz; make it follow the launcher's setting (default 90 Hz) for
   Minecraft's frame budget. One run with an unfocused session showed WaitGetPoses unthrottled (~8600 loops in 4 s)
-- ⬜ Pick the Vivecraft jar: upstream (Modrinth) has no EGL hook, while QuestCraft's 1.21.1 fork calls
-  `VLoader.setEGLGlobal()` and needs the `VR_MODEL` environment variable
+- ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases
 

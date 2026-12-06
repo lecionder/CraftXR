@@ -346,3 +346,13 @@ Java_dev_craftxr_launcher_JvmBridge_nativeRun(JNIEnv *env, jclass clazz, jstring
     free_array(L.args, L.nargs);
     return result;
 }
+
+JNIEXPORT jint JNICALL
+Java_dev_craftxr_launcher_JvmBridge_nativeChdir(JNIEnv *env, jclass clazz, jstring dir) {
+    (void) clazz;
+    const char *d = (*env)->GetStringUTFChars(env, dir, NULL);
+    int rc = chdir(d) == 0 ? 0 : errno;
+    log_fmt(rc ? ANDROID_LOG_ERROR : ANDROID_LOG_INFO, "chdir(%s) -> %s", d, rc ? strerror(rc) : "ok");
+    (*env)->ReleaseStringUTFChars(env, dir, d);
+    return rc;
+}

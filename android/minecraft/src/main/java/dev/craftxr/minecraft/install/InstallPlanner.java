@@ -154,7 +154,11 @@ public final class InstallPlanner {
             if (!LibraryRules.include(lib) || lib.downloads == null || lib.downloads.artifact == null) continue;
             VersionJson.Download a = lib.downloads.artifact;
             String path = a.path != null ? a.path : Maven.path(lib.name);
-            if (addMojang(plan, seenDest, localMojang, new DownloadTask(a.url, new File(home, "libraries/" + path), a.sha1, a.size, shortName(lib.name)))) {
+            // Local import: open-source libraries (netty, LWJGL, Guava, …) may be absent on the owner's PC (e.g. the
+            // Linux-only netty epoll jars on Windows); those come from Maven Central, checked against Mojang's SHA-1.
+            boolean local = localMojang && isMojangLibrary(lib.name);
+            String url = localMojang && !local ? MAVEN_CENTRAL + path : a.url;
+            if (addMojang(plan, seenDest, local, new DownloadTask(url, new File(home, "libraries/" + path), a.sha1, a.size, shortName(lib.name)))) {
                 plan.libraries++;
             }
         }
@@ -247,6 +251,14 @@ public final class InstallPlanner {
     }
 
     // ---- helpers ---------------------------------------------------------------------------
+
+    static final String MAVEN_CENTRAL = "https://repo1.maven.org/maven2/";
+
+    /** Libraries published by Mojang itself (never downloaded without an account). */
+    static boolean isMojangLibrary(String mavenName) {
+        return mavenName != null && (mavenName.startsWith("com.mojang:") || mavenName.startsWith("com.mojang.")
+                || mavenName.startsWith("net.minecraft:") || mavenName.startsWith("net.minecraft."));
+    }
 
     private static boolean addMojang(Plan plan, Set<String> seen, boolean local, DownloadTask t) {
         if (!local) return add(plan, seen, t);

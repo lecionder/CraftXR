@@ -251,6 +251,8 @@ public final class GameActivity extends Activity {
             }
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
+            int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
+            if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
             File logFile = app.logFile();
             String[] err = new String[1];
             code = JvmBridge.nativeRun(home.getPath(), libPath, plan.jvmArgs.toArray(new String[0]), plan.mainClass,

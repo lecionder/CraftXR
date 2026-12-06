@@ -1,0 +1,27 @@
+diff --git a/DrvOpenXR/XrBackend.cpp b/DrvOpenXR/XrBackend.cpp
+index 11d9a23..ee9a974 100644
+--- a/DrvOpenXR/XrBackend.cpp
++++ b/DrvOpenXR/XrBackend.cpp
+@@ -40,6 +40,11 @@
+ #include <ranges>
+ #include <type_traits>
+ 
++// CraftXR host glue (android/native/opencomposite/craftxr_openvr_glue.cpp)
++#ifdef ANDROID
++extern "C" int craftxr_openvr_bind_current_egl(void);
++#endif
++
+ using namespace vr;
+ 
+ std::unique_ptr<TemporaryGraphics> XrBackend::temporaryGraphics = nullptr;
+@@ -328,6 +333,10 @@ void XrBackend::CheckOrInitCompositors(const vr::Texture_t* tex)
+ 			XrGraphicsRequirementsOpenGLESKHR graphicsRequirements{ XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR };
+ 			OOVR_FAILED_XR_ABORT(xr_ext->xrGetOpenGLESGraphicsRequirementsKHR(xr_instance, xr_system, &graphicsRequirements));
+ 
++			// CraftXR: apps that do not hand over their EGL context (upstream Vivecraft has no setEGLGlobal hook)
++			// get it captured here: this runs on the app's render thread with its GL context current.
++			if (!pojav_environ->OpenComposite_Android_GLES_Binding_Info)
++				craftxr_openvr_bind_current_egl();
+ 			if (!pojav_environ->OpenComposite_Android_GLES_Binding_Info)
+ 				OOVR_ABORT("App is trying to use GLES, but OpenComposite_Android_GLES_Binding_Info global is not set.\n"
+ 				           "Please ensure this is set by the application.");

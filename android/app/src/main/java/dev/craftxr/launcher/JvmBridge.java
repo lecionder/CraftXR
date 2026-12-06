@@ -28,4 +28,11 @@ final class JvmBridge {
      * ({@code glOk}, {@code glVersion}, {@code glRenderer}, {@code glError}, ...).
      */
     static native String nativeGlProbe(String mobileGluesDir);
+
+    /**
+     * chdir() for the whole process. Minecraft resolves config/, logs/, saves/ … against the working
+     * directory, so the game process must be in the instance folder before the JVM starts.
+     * @return 0 on success, otherwise errno
+     */
+    static native int nativeChdir(String dir);
 }

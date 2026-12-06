@@ -36,7 +36,7 @@ public final class LaunchPlanner {
     /** LWJGL version of the natives in the APK (tools/build-lwjgl.ps1). */
     public static final String NATIVE_LWJGL = "3.3.3";
     public static final String LAUNCHER_NAME = "CraftXR";
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([a-zA-Z0-9_]+)}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([a-zA-Z0-9_]+)\\}"); // "}" escaped: Android's ICU regex requires it
 
     /** Who is playing. The access token is a secret: it only ever appears in {@link LaunchPlan#gameArgs}. */
     public static final class Session {

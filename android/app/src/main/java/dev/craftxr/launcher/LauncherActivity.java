@@ -40,7 +40,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -648,8 +647,48 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         handleDevIntent(intent);
     }
 
+    static final String EXTRA_DEV_PREPARE_IMPORT = "dev_prepare_import";
+    static final String DEV_IMPORT_READY = ".dev-import-ready";
+
+    /**
+     * adb cannot create folders inside the app's external storage (Android 11+), but it can write files into
+     * folders the app made. So the app creates the folder tree the import needs, then signals the script.
+     */
+    private void prepareDevImport(Instance inst) {
+        InstallPlanner planner = new InstallPlanner(app.paths(), app.http(), new FabricMeta(app.http()), new Modrinth(app.http()));
+        io.execute(() -> {
+            File ready = new File(app.paths().minecraftHome(), DEV_IMPORT_READY);
+            //noinspection ResultOfMethodCallIgnored
+            ready.delete();
+            try {
+                VersionManifest m = manifest != null ? manifest
+                        : new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json")).load(false).manifest;
+                VersionManifest.Entry entry = m.find(inst.minecraftVersion);
+                if (entry == null) throw new IOException("Mojang does not list " + inst.minecraftVersion);
+                InstallPlanner.Plan plan = planner.planLocalImport(inst, entry, app.config().performanceMods);
+                java.util.Set<File> dirs = new java.util.HashSet<>();
+                for (DownloadTask t : plan.localFiles) dirs.add(t.dest.getParentFile());
+                for (DownloadTask t : plan.tasks) dirs.add(t.dest.getParentFile());
+                for (File d : dirs) {
+                    if (d != null && !d.isDirectory() && !d.mkdirs()) throw new IOException("Cannot create " + d);
+                }
+                java.nio.file.Files.write(ready.toPath(), String.valueOf(dirs.size()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                Log.i(TAG, "DEV: created " + dirs.size() + " folders for the import of " + inst.minecraftVersion);
+            } catch (Exception e) {
+                Log.e(TAG, "DEV: import preparation failed", e);
+                main.post(() -> ErrorDialogs.show(this, e, null));
+            }
+        });
+    }
+
     private void handleDevIntent(Intent intent) {
         if (!BuildConfig.DEBUG || intent == null) return;
+        if (intent.getBooleanExtra(EXTRA_DEV_PREPARE_IMPORT, false)) {
+            intent.removeExtra(EXTRA_DEV_PREPARE_IMPORT);
+            Instance sel = selectedInstance();
+            if (sel != null) prepareDevImport(sel);
+            return;
+        }
         String name = intent.getStringExtra(EXTRA_DEV_PLAY_OFFLINE);
         intent.removeExtra(EXTRA_DEV_PLAY_OFFLINE);
         if (name == null || !name.matches("[A-Za-z0-9_]{3,16}")) return;
