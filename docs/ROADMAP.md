@@ -91,8 +91,19 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install: waiting for Mojang's app ID approval)
 - ⬜ LWJGL 3.3.3 for 1.20.x instances (swap Mojang's 3.3.1/3.3.2 jars at install time) or drop 1.20.x from the list
 
-## Milestone 5 — Vivecraft & OpenXR
-- ⬜ OpenXR loader packaging; pass `JavaVM*`/activity to Vivecraft (XR_KHR_android_create_instance)
+## Milestone 5 — Vivecraft & OpenXR (in progress)
+- ✅ Khronos OpenXR loader for Android 1.1.65 (Maven Central AAR, prefab) packaged; `libcraftxr_xr.so` links it
+- ✅ **Ran on Quest 3S (2026-12-06):** native OpenXR self-test in `:game` (first stage of the developer runtime
+  test): loader init with the app's JavaVM/activity → "Oculus 210.164.0" runtime, "Meta Quest 3S" system →
+  GLES session on an EGL ES 3 context → session `FOCUSED` in 0.34 s → two 1680×1760 SRGB8_ALPHA8 swapchains →
+  287 frames (purple → blue) in 4 s (≈72 fps measured, runtime reports 90 Hz) → clean `STOPPING` exit. The JVM
+  test then passes in the same process (the XR session is destroyed first: one session per process)
+- ✅ Research: upstream Vivecraft (LGPL-3.0) has **no OpenXR backend**, only OpenVR (`MCOpenVR` via LWJGL
+  openvr). QuestCraft runs that OpenVR path on Quest through `libopenvr_api.so` built from its fork of
+  OpenComposite (OpenVR→OpenXR, **GPL-3.0**), fed with JavaVM/activity/EGL handles by host glue; its Vivecraft
+  fork adds one hook (`VLoader.setEGLGlobal()`). Decision needed: OpenComposite (GPL-3.0) or an original shim
+- ⬜ OpenVR→OpenXR layer for Vivecraft + host glue (JavaVM, activity, EGL display/config/context of the real
+  GLES context under MobileGlues); `liblwjgl_openvr.so` for Android
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases
 

@@ -111,7 +111,9 @@ Revisit if Vivecraft's OpenXR backend turns out to need an externally created se
    client ID is not acceptable. User action required before M3 can be completed end-to-end.
 2. **GL translation layer.** LightThinWrapper (PolyForm Shield) is excluded; MobileGlues passes the basic
    GL 3.2 core test on Quest 3S. Still unproven: Minecraft's full shader set, Sodium, and frame time in VR.
-3. **Vivecraft OpenXR on Android.** Needs an Android-aware OpenXR instance creation path; QuestCraft
-   maintains a fork. License and upstream status to be checked in M5.
+3. **Vivecraft on OpenXR.** Checked in M5: upstream Vivecraft only speaks OpenVR. QuestCraft bridges it with a
+   GPL-3.0 OpenComposite fork (OpenVR implemented on OpenXR) plus host glue. CraftXR's own OpenXR path (loader,
+   instance, GLES session, swapchains, frame loop) is verified on Quest 3S by the native self-test; the
+   OpenVR→OpenXR layer is the open decision (GPL-3.0 OpenComposite vs an original shim).
 4. **JRE distribution.** ARM64 Android JRE zips must be downloaded at first run (GPL-2.0+CE: provide
    source offer / link).

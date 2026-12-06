@@ -684,6 +684,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         boolean ok = o.has("ok") && o.get("ok").getAsBoolean();
         StringBuilder sb = new StringBuilder();
         String[][] rows = {
+                {"xrRuntime", "OpenXR runtime"}, {"xrSystem", "Headset"}, {"xrEyeSize", "Eye resolution"},
+                {"xrRefreshHz", "Refresh rate (Hz)"}, {"xrFramesRendered", "XR frames rendered"}, {"xrFps", "XR frame rate"},
+                {"xrMaxState", "XR session reached"}, {"xrCleanExit", "XR clean exit"}, {"xrError", "XR error"},
                 {"java.vm.name", "VM"}, {"java.version", "Version"}, {"os.arch", "Arch"},
                 {"processors", "CPU cores"}, {"maxHeapMb", "Max heap (MB)"}, {"threads", "Threads"},
                 {"sha256", "SHA-256"}, {"zlib", "zlib"}, {"files", "Files"}, {"https", "HTTPS"},

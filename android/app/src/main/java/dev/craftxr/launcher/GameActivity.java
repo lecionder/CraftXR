@@ -98,6 +98,7 @@ public final class GameActivity extends Activity {
         //noinspection ResultOfMethodCallIgnored
         result.delete();
         long t0 = System.currentTimeMillis();
+        String xr = runXrProbe();
         String gl = runGlProbe(paths);
         int code;
         String error = null;
@@ -159,7 +160,7 @@ public final class GameActivity extends Activity {
             code = -100;
             error = e.toString();
         }
-        writeResult(result, code, error, gl, System.currentTimeMillis() - t0);
+        writeResult(result, code, error, new String[]{xr, gl}, System.currentTimeMillis() - t0);
     }
 
     private File copyAsset(String asset, File dir) throws IOException {
@@ -258,6 +259,18 @@ public final class GameActivity extends Activity {
         }
     }
 
+    /** OpenXR session + a few frames into the headset (M5). Runs first, with no JVM or GL layer loaded. */
+    private String runXrProbe() {
+        try {
+            String json = XrProbe.nativeRun(this, 4);
+            Log.i(TAG, "XR probe: " + json);
+            return json;
+        } catch (Throwable e) {
+            Log.e(TAG, "XR probe failed", e);
+            return "{\"xrOk\":false,\"xrError\":\"" + e.getClass().getSimpleName() + "\"}";
+        }
+    }
+
     /** Desktop GL through MobileGlues; runs before the JVM so a GL crash is easy to attribute. */
     private String runGlProbe(CraftXRPaths paths) {
         File mgDir = new File(paths.external, "mobileglues");
@@ -276,7 +289,7 @@ public final class GameActivity extends Activity {
     }
 
     /** Adds the native exit code (and boot error) to what the probe wrote, or creates the file. */
-    private static void writeResult(File result, int code, String error, String glJson, long wallMs) {
+    private static void writeResult(File result, int code, String error, String[] stageJson, long wallMs) {
         Gson gson = new Gson();
         JsonObject o = null;
         try {
@@ -291,15 +304,19 @@ public final class GameActivity extends Activity {
             o.addProperty("ok", false);
         }
         if (code != 0) o.addProperty("ok", false);
-        try {
-            JsonObject gl = gson.fromJson(glJson, JsonObject.class);
-            if (gl != null) {
-                for (String k : gl.keySet()) o.add(k, gl.get(k));
-                if (!gl.has("glOk") || !gl.get("glOk").getAsBoolean()) o.addProperty("ok", false);
+        for (String json : stageJson) {
+            try {
+                JsonObject stage = gson.fromJson(json, JsonObject.class);
+                if (stage == null) continue;
+                for (String k : stage.keySet()) o.add(k, stage.get(k));
+                // Each native stage reports <prefix>Ok (glOk, xrOk); any false fails the whole test.
+                for (String k : stage.keySet()) {
+                    if (k.endsWith("Ok") && !stage.get(k).getAsBoolean()) o.addProperty("ok", false);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Unreadable stage result: " + json, e);
+                o.addProperty("ok", false);
             }
-        } catch (Exception e) {
-            Log.w(TAG, "Unreadable GL probe result: " + glJson, e);
-            o.addProperty("ok", false);
         }
         o.addProperty("exitCode", code);
         if (error != null) o.addProperty("bootError", error);
