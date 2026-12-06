@@ -41,6 +41,21 @@ public final class PerfProfile {
         return CUSTOM;
     }
 
+    /**
+     * Settings for one instance: {@code base} with the instance's own preset ({@code profile}: battery, balanced or
+     * quality; null or custom keeps the launcher's values) and render distance (null keeps it). {@code base} is not
+     * changed.
+     */
+    public static LauncherConfig forInstance(LauncherConfig base, String profile, Integer renderDistance) {
+        LauncherConfig c = base.copy();
+        if (profile != null && !CUSTOM.equals(profile)) apply(c, profile);
+        if (renderDistance != null) {
+            c.renderDistance = renderDistance;
+            c.simulationDistance = Math.min(c.simulationDistance, Math.max(5, renderDistance));
+        }
+        return c.sanitize();
+    }
+
     /** XR_EXT_performance_settings level for the CPU and GPU domains. */
     public static int xrLevel(LauncherConfig c) {
         return c.highCpuGpu ? 50 : 25; // SUSTAINED_HIGH : SUSTAINED_LOW

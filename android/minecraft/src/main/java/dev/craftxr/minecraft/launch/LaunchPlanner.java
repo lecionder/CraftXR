@@ -61,6 +61,8 @@ public final class LaunchPlanner {
         public int memoryMb = 2048;
         public String launcherVersion = "0";
         public int width;           // 0 = Minecraft's default
+        /** Singleplayer world folder to open directly (Minecraft 1.20+ Quick Play); null = title screen. */
+        public String quickPlayWorld;
         public int height;
     }
 
@@ -205,6 +207,10 @@ public final class LaunchPlanner {
         if (env.width > 0 && env.height > 0) {
             Collections.addAll(plan.gameArgs, "--width", String.valueOf(env.width), "--height", String.valueOf(env.height));
         }
+        if (env.quickPlayWorld != null) {
+            if (!isWorldFolderName(env.quickPlayWorld)) throw new LaunchException("Invalid world name: " + env.quickPlayWorld);
+            Collections.addAll(plan.gameArgs, "--quickPlaySingleplayer", env.quickPlayWorld);
+        }
         plan.secrets.add(session.accessToken);
         return plan;
     }
@@ -280,6 +286,12 @@ public final class LaunchPlanner {
             if (v != null) out.add(v);
         }
         return out;
+    }
+
+    /** A plain folder name under saves/ (no path separators, not "." or "..", not an option). */
+    public static boolean isWorldFolderName(String s) {
+        return s != null && !s.isEmpty() && s.length() <= 255 && !s.equals(".") && !s.equals("..")
+                && !s.startsWith("-") && s.indexOf('/') < 0 && s.indexOf('\\') < 0 && s.indexOf('\0') < 0;
     }
 
     /** Game args come as "--flag value" pairs; a pair whose value is unknown or empty is dropped whole. */

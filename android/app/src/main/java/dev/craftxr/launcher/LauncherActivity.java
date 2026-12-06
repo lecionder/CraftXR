@@ -156,7 +156,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             else app.downloads().dismiss();
         });
         downloadRetry.setOnClickListener(v -> retryDownloads());
-        playButton.setOnClickListener(v -> onPlay());
+        playButton.setOnClickListener(v -> {
+            pendingQuickPlay = null;
+            onPlay();
+        });
 
         connectivity = getSystemService(ConnectivityManager.class);
         animateIn();
@@ -315,12 +318,12 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private void showInstanceMenu(Instance i, View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
         m.getMenu().add(0, 1, 0, R.string.rename);
-        m.getMenu().add(0, 2, 1, R.string.change_memory);
+        m.getMenu().add(0, 2, 1, R.string.instance_settings);
         m.getMenu().add(0, 3, 2, R.string.delete);
         m.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1: InstanceDialogs.rename(this, store, i, x -> refreshInstances()); return true;
-                case 2: InstanceDialogs.memory(this, store, i, app.config().memoryMb, x -> refreshInstances()); return true;
+                case 2: InstanceDialogs.settings(this, store, i, app.config(), x -> refreshInstances()); return true;
                 case 3: InstanceDialogs.delete(this, store, i, x -> {
                     if (store.list().isEmpty()) {
                         try {
@@ -381,7 +384,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private void applySelection(Instance i, Snapshot snap) {
-        LauncherConfig c = app.config();
+        LauncherConfig c = i != null ? effectiveConfig(i) : app.config();
         showWorlds(i, snap);
         gameRunning = snap.running;
         if (i == null) {
@@ -629,12 +632,33 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             Bitmap b = n < snap.icons.length ? snap.icons[n] : null;
             if (b != null) icon.setImageBitmap(b);
             else icon.setImageResource(R.drawable.ic_world);
+            row.setOnClickListener(v -> askQuickPlay(i, w.folder));
             list.addView(row);
         }
         TextView label = findViewById(R.id.worldsLabel);
         label.setText(worlds.size() > MAX_WORLDS
                 ? getString(R.string.worlds) + "  ·  " + worlds.size() : getString(R.string.worlds));
         findViewById(R.id.worldsEmpty).setVisibility(i != null && worlds.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** World to open directly on the next launch (set by tapping a world; PLAY itself clears it). */
+    private String pendingQuickPlay;
+
+    /** My Worlds: tapping a world starts Minecraft straight into it. */
+    private void askQuickPlay(Instance i, String world) {
+        if (gameRunning) {
+            snack(getString(R.string.quick_play_running));
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.quick_play_title, world))
+                .setMessage(getString(R.string.quick_play_body, i.name, i.minecraftVersion))
+                .setPositiveButton(R.string.play, (d, w) -> {
+                    pendingQuickPlay = world;
+                    onPlay();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
     }
 
     /** While the panel is visible: notice the game starting or ending (it runs in another process). */
@@ -1135,8 +1159,13 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         launchGameProcess(inst, mode, null);
     }
 
+    /** Launcher settings with this instance's own profile and render distance applied (a copy). */
+    private LauncherConfig effectiveConfig(Instance inst) {
+        return PerfProfile.forInstance(app.config(), inst.perfProfileOverride, inst.renderDistanceOverride);
+    }
+
     private void launchGameProcess(Instance inst, String mode, String devOfflineName) {
-        LauncherConfig c = app.config();
+        LauncherConfig c = effectiveConfig(inst);
         LaunchContract.Request req = new LaunchContract.Request();
         req.mode = mode;
         req.minecraftVersion = inst.minecraftVersion;
@@ -1150,6 +1179,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.gameOptions = GameTuning.options(c);
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
+        req.quickPlayWorld = pendingQuickPlay;
+        pendingQuickPlay = null;
         try {
             store.markPlayed(inst.id);
         } catch (IOException e) {

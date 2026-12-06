@@ -96,17 +96,47 @@ final class InstanceDialogs {
         d.show();
     }
 
-    static void memory(Activity a, InstanceStore store, Instance instance, int defaultMemoryMb, Done done) {
+    /** Memory, performance profile and render distance of one instance; unset values follow Settings. */
+    static void settings(Activity a, InstanceStore store, Instance instance, dev.craftxr.core.LauncherConfig launcher, Done done) {
         View v = LayoutInflater.from(a).inflate(R.layout.dialog_instance, null);
         v.findViewById(R.id.nameLayout).setVisibility(View.GONE);
         v.findViewById(R.id.versionSection).setVisibility(View.GONE);
-        MemoryBinding mem = MemoryBinding.bind(v, instance.memoryMbOverride, defaultMemoryMb);
+        v.findViewById(R.id.perfSection).setVisibility(View.VISIBLE);
+        MemoryBinding mem = MemoryBinding.bind(v, instance.memoryMbOverride, launcher.memoryMb);
+
+        com.google.android.material.button.MaterialButtonToggleGroup profiles = v.findViewById(R.id.instProfileGroup);
+        String p = instance.perfProfileOverride;
+        profiles.check(dev.craftxr.core.PerfProfile.BATTERY.equals(p) ? R.id.instProfileBattery
+                : dev.craftxr.core.PerfProfile.BALANCED.equals(p) ? R.id.instProfileBalanced
+                : dev.craftxr.core.PerfProfile.QUALITY.equals(p) ? R.id.instProfileQuality : R.id.instProfileDefault);
+
+        MaterialSwitch rdToggle = v.findViewById(R.id.customRenderSwitch);
+        Slider rd = v.findViewById(R.id.instRenderSlider);
+        TextView rdLabel = v.findViewById(R.id.renderValue);
+        rd.setValue(instance.renderDistanceOverride != null ? instance.renderDistanceOverride : launcher.renderDistance);
+        rdToggle.setChecked(instance.renderDistanceOverride != null);
+        Runnable refresh = () -> {
+            boolean on = rdToggle.isChecked();
+            rd.setEnabled(on);
+            rd.setAlpha(on ? 1f : 0.4f);
+            rdLabel.setText(on ? a.getString(R.string.chunks, (int) rd.getValue())
+                    : a.getString(R.string.uses_default_render_distance, launcher.renderDistance));
+        };
+        rdToggle.setOnCheckedChangeListener((b, c) -> refresh.run());
+        rd.addOnChangeListener((s, val, user) -> refresh.run());
+        refresh.run();
+
         new MaterialAlertDialogBuilder(a)
-                .setTitle(R.string.instance_memory)
+                .setTitle(a.getString(R.string.instance_settings_title, instance.name))
                 .setView(v)
                 .setPositiveButton(R.string.save, (dd, w) -> {
+                    int id = profiles.getCheckedButtonId();
+                    String profile = id == R.id.instProfileBattery ? dev.craftxr.core.PerfProfile.BATTERY
+                            : id == R.id.instProfileBalanced ? dev.craftxr.core.PerfProfile.BALANCED
+                            : id == R.id.instProfileQuality ? dev.craftxr.core.PerfProfile.QUALITY : null;
                     try {
                         store.setMemoryOverride(instance.id, mem.value());
+                        store.setPerformanceOverride(instance.id, profile, rdToggle.isChecked() ? (int) rd.getValue() : null);
                         done.onDone(instance);
                     } catch (IOException | IllegalArgumentException e) {
                         ErrorDialogs.show(a, e, null);

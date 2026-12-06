@@ -8,6 +8,10 @@ public final class Instance {
     public String loader = "fabric";
     /** Null = use the launcher-wide memory setting. */
     public Integer memoryMbOverride;
+    /** Null = launcher-wide performance profile; else battery / balanced / quality (PerfProfile ids). */
+    public String perfProfileOverride;
+    /** Null = launcher-wide render distance (chunks). */
+    public Integer renderDistanceOverride;
     public long createdAt;
     public long lastPlayedAt;
 

@@ -87,4 +87,17 @@ public class InstanceStoreTest {
             fail("wrong exception " + e);
         }
     }
+
+    @Test public void performanceOverridePersistsAndIsValidated() throws Exception {
+        InstanceStore s = store();
+        Instance a = s.create("Perf", "1.21.1", null);
+        s.setPerformanceOverride(a.id, "battery", 4);
+        Instance b = store().get(a.id);
+        assertEquals("battery", b.perfProfileOverride);
+        assertEquals(Integer.valueOf(4), b.renderDistanceOverride);
+        assertThrows(() -> s.setPerformanceOverride(a.id, "turbo", null));
+        assertThrows(() -> s.setPerformanceOverride(a.id, null, 40));
+        s.setPerformanceOverride(a.id, null, null);
+        assertNull(store().get(a.id).perfProfileOverride);
+    }
 }

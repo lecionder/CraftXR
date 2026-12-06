@@ -225,6 +225,11 @@ public final class GameActivity extends Activity {
             env.errorFile = new File(paths.logDir(), "game/hs_err_pid%p.log");
             env.memoryMb = Math.max(1024, req.memoryMb);
             env.launcherVersion = BuildConfig.VERSION_NAME;
+            if (req.quickPlayWorld != null && LaunchPlanner.isWorldFolderName(req.quickPlayWorld)
+                    && new File(env.gameDir, "saves/" + req.quickPlayWorld + "/level.dat").isFile()) {
+                env.quickPlayWorld = req.quickPlayWorld; // opens straight into this world
+                Log.i(TAG, "Quick play: " + req.quickPlayWorld);
+            }
             if (!env.tmpDir.isDirectory() && !env.tmpDir.mkdirs()) throw new IOException("Cannot create " + env.tmpDir);
             LaunchPlanner.Session session = new LaunchPlanner.Session();
             if (devOffline) {

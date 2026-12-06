@@ -47,4 +47,18 @@ public class ConfigStoreTest {
         assertEquals(2048, c.memoryMb);
         assertTrue(new File(f.getPath() + ".corrupt").exists());
     }
+
+    @Test public void instanceOverridesWorkOnACopy() {
+        LauncherConfig base = new LauncherConfig();
+        PerfProfile.apply(base, PerfProfile.QUALITY);
+        LauncherConfig c = PerfProfile.forInstance(base, PerfProfile.BATTERY, 4);
+        assertEquals(72, c.refreshRateHz);
+        assertEquals(4, c.renderDistance);
+        assertEquals(5, c.simulationDistance);
+        assertEquals(PerfProfile.QUALITY, base.perfProfile);
+        assertEquals(10, base.renderDistance);
+        LauncherConfig same = PerfProfile.forInstance(base, null, null);
+        assertEquals(base.renderDistance, same.renderDistance);
+        assertEquals(base.refreshRateHz, same.refreshRateHz);
+    }
 }

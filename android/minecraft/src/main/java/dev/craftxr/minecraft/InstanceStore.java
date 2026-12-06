@@ -83,6 +83,21 @@ public final class InstanceStore {
         save();
     }
 
+    /** Per-instance performance: {@code profile} battery/balanced/quality or null, render distance 2-16 or null. */
+    public synchronized void setPerformanceOverride(String id, String profile, Integer renderDistance) throws IOException {
+        Instance i = require(id);
+        if (profile != null && !dev.craftxr.core.PerfProfile.BATTERY.equals(profile)
+                && !dev.craftxr.core.PerfProfile.BALANCED.equals(profile) && !dev.craftxr.core.PerfProfile.QUALITY.equals(profile)) {
+            throw new IllegalArgumentException("Unknown performance profile");
+        }
+        if (renderDistance != null && (renderDistance < 2 || renderDistance > 16)) {
+            throw new IllegalArgumentException("Render distance out of range");
+        }
+        i.perfProfileOverride = profile;
+        i.renderDistanceOverride = renderDistance;
+        save();
+    }
+
     public synchronized void markPlayed(String id) throws IOException {
         require(id).lastPlayedAt = System.currentTimeMillis();
         save();

@@ -33,6 +33,8 @@ public final class LaunchContract {
         public java.util.Map<String, String> vivecraft;
         /** Minecraft options.txt values the launcher manages. */
         public java.util.Map<String, String> gameOptions;
+        /** Singleplayer world (folder name in the instance's saves/) to open directly; null = title screen. */
+        public String quickPlayWorld;
         /** True for the M1/M6 transition test: open the immersive activity without a JVM. */
         public boolean transitionTestOnly;
         /**

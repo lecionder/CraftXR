@@ -74,6 +74,12 @@ public final class LauncherConfig {
     /** Developer: verbose logging. */
     public boolean verboseLogging = false;
 
+    /** An independent copy (per-instance overrides are applied to a copy, never to the saved settings). */
+    public LauncherConfig copy() {
+        com.google.gson.Gson gson = new com.google.gson.Gson();
+        return gson.fromJson(gson.toJson(this), LauncherConfig.class).sanitize();
+    }
+
     /** Clamp values coming from disk or UI to supported ranges. */
     public LauncherConfig sanitize() {
         if (memoryMb < 1024) memoryMb = 1024;

@@ -249,4 +249,22 @@ public class LaunchPlannerTest {
         for (String s : l) if (s.startsWith(prefix)) n++;
         return n;
     }
+
+    @Test
+    public void quickPlayOpensTheWorldAndRejectsPaths() throws Exception {
+        install(vanilla("3.3.3"));
+        env.quickPlayWorld = "My World";
+        List<String> g = plan().gameArgs;
+        assertEquals("My World", g.get(g.indexOf("--quickPlaySingleplayer") + 1));
+        assertEquals(1, count(g, "--quickPlaySingleplayer"));
+        for (String bad : new String[]{"../x", "a/b", "..", "-demo", ""}) {
+            env.quickPlayWorld = bad;
+            try {
+                plan();
+                fail("accepted " + bad);
+            } catch (LaunchPlanner.LaunchException expected) {
+                // ok
+            }
+        }
+    }
 }
