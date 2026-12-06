@@ -23,6 +23,9 @@
         android:allowNativeHeapPointerTagging="false">
 
         <meta-data android:name="com.oculus.supportedDevices" android:value="quest3|quest3s" />
+        <!-- VR splash (assets/vr_splash.png, tools/VrSplash.java): Horizon OS shows it while the :game process boots,
+             until Vivecraft renders its first frame (the ~20 s of JVM + Fabric start were empty before). -->
+        <meta-data android:name="com.oculus.ossplash" android:value="true" />
 
         <!--
           (1) Flatscreen launcher: a genuine 2D Horizon OS panel (MAIN + LAUNCHER, no VR category).
