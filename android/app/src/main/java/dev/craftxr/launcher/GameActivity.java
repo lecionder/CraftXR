@@ -7,20 +7,39 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.WindowManager;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.craftxr.core.CraftXRPaths;
 import dev.craftxr.core.LaunchContract;
 import dev.craftxr.core.Log;
+import dev.craftxr.core.runtime.JavaRuntime;
+import dev.craftxr.core.runtime.JavaRuntimes;
+import dev.craftxr.core.runtime.RuntimeInstaller;
 
 /**
  * Immersive activity (VR intent category, ":game" process).
  *
- * Milestone 1: proves the 2D -> immersive -> 2D handoff only. It validates the launch
- * request, holds briefly, then finishes so Horizon OS brings the launcher panel back.
- * Milestone 4/5 replace the body with: start JVM -> Fabric -> Vivecraft (which creates
- * the OpenXR session against this activity) -> on JVM exit, finish + kill this process.
+ * Modes (see {@link LaunchContract}):
+ * - transition: proves the 2D -> immersive -> 2D handoff (M1).
+ * - jvm-probe: boots the downloaded JRE through libcraftxr.so and runs the self-test program,
+ *   writes the result for the launcher, then returns to the panel (M4).
+ * - game: Minecraft + Fabric + Vivecraft (M5+; not integrated yet).
+ * When this activity finishes its process is killed, so all JVM/GL state is discarded.
  */
 public final class GameActivity extends Activity {
     public static final String ACTION_PLAY = "dev.craftxr.action.PLAY";
     private static final String TAG = "GameActivity";
+    private static final String PROBE_ASSET = "probe.jar";
+    private static final String PROBE_MAIN = "dev.craftxr.probe.Probe";
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -36,14 +55,99 @@ public final class GameActivity extends Activity {
             returnToLauncher();
             return;
         }
+        String mode = LaunchContract.modeOf(req);
         Log.i(TAG, "Immersive activity up (pid " + android.os.Process.myPid() + ") for Minecraft "
-                + req.minecraftVersion + ", test=" + req.transitionTestOnly);
+                + req.minecraftVersion + ", mode=" + mode);
 
-        if (req.transitionTestOnly) {
-            handler.postDelayed(this::returnToLauncher, 4000);
-        } else {
-            Log.w(TAG, "Game runtime not integrated yet (Milestone 4/5)");
-            returnToLauncher();
+        switch (mode) {
+            case LaunchContract.MODE_TRANSITION:
+                handler.postDelayed(this::returnToLauncher, 4000);
+                break;
+            case LaunchContract.MODE_JVM_PROBE:
+                Thread t = new Thread(() -> {
+                    runProbe(req);
+                    handler.post(this::returnToLauncher);
+                }, "craftxr-jvm-probe");
+                t.start();
+                break;
+            default:
+                Log.w(TAG, "Game runtime not integrated yet (Milestone 5)");
+                returnToLauncher();
+        }
+    }
+
+    /** Runs on a background thread; always leaves a result file for the launcher. */
+    private void runProbe(LaunchContract.Request req) {
+        CraftXRPaths paths = CraftXRApp.get().paths();
+        File result = paths.jvmProbeResult();
+        //noinspection ResultOfMethodCallIgnored
+        result.delete();
+        long t0 = System.currentTimeMillis();
+        int code;
+        String error = null;
+        try {
+            JavaRuntime rt = JavaRuntimes.JRE_21;
+            RuntimeInstaller installer = new RuntimeInstaller(paths.runtimesDir());
+            if (!installer.isInstalled(rt)) throw new IOException(rt + " is not installed");
+            File home = installer.dir(rt);
+            File jar = new File(getCacheDir(), "probe/" + PROBE_ASSET);
+            try (InputStream in = getAssets().open(PROBE_ASSET)) {
+                RuntimeInstaller.copy(in, jar);
+            }
+            File tmp = new File(getCacheDir(), "jvm-tmp");
+            if (!tmp.isDirectory() && !tmp.mkdirs()) throw new IOException("Cannot create " + tmp);
+            File logFile = CraftXRApp.get().logFile();
+
+            String libPath = home + "/lib:" + home + "/lib/server:" + getApplicationInfo().nativeLibraryDir;
+            List<String> opts = new ArrayList<>();
+            opts.add("-Djava.home=" + home);
+            opts.add("-Djava.class.path=" + jar);
+            opts.add("-Djava.io.tmpdir=" + tmp);
+            opts.add("-Duser.home=" + getFilesDir());
+            opts.add("-Dfile.encoding=UTF-8");
+            opts.add("-Xms128M");
+            opts.add("-Xmx" + Math.max(256, Math.min(req.memoryMb, 2048)) + "M");
+            opts.add("-XX:ErrorFile=" + new File(paths.logDir(), "game/hs_err_pid%p.log"));
+            Log.i(TAG, "Booting " + rt + " from " + home + " with " + opts);
+
+            String[] err = new String[1];
+            code = JvmBridge.nativeRun(home.getPath(), libPath, opts.toArray(new String[0]), PROBE_MAIN,
+                    new String[]{result.getPath(), "net"}, logFile == null ? null : logFile.getPath(), err);
+            error = err[0];
+            Log.i(TAG, "JVM probe returned " + code + (error != null ? " (" + error + ")" : ""));
+        } catch (Throwable e) {
+            Log.e(TAG, "JVM probe could not start", e);
+            code = -100;
+            error = e.toString();
+        }
+        writeResult(result, code, error, System.currentTimeMillis() - t0);
+    }
+
+    /** Adds the native exit code (and boot error) to what the probe wrote, or creates the file. */
+    private static void writeResult(File result, int code, String error, long wallMs) {
+        Gson gson = new Gson();
+        JsonObject o = null;
+        try {
+            if (result.isFile()) {
+                o = gson.fromJson(new String(Files.readAllBytes(result.toPath()), StandardCharsets.UTF_8), JsonObject.class);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Unreadable probe result", e);
+        }
+        if (o == null) {
+            o = new JsonObject();
+            o.addProperty("ok", false);
+        }
+        if (code != 0) o.addProperty("ok", false);
+        o.addProperty("exitCode", code);
+        if (error != null) o.addProperty("bootError", error);
+        o.addProperty("wallMs", wallMs);
+        try {
+            File parent = result.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
+            Files.write(result.toPath(), gson.toJson(o).getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            Log.e(TAG, "Cannot write probe result", e);
         }
     }
 

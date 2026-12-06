@@ -35,5 +35,7 @@ public final class CraftXRPaths {
     public File instanceDir(String name) { return new File(instancesDir(), name); }
     public File runtimesDir() { return new File(internal, "runtimes"); }
     public File cacheFile(String name) { return new File(external, "cache/" + name); }
+    /** Result of the last JVM self-test run in the game process (M4). */
+    public File jvmProbeResult() { return new File(external, "logs/game/jvm-probe.json"); }
     public File instancesIndex() { return new File(external, "config/instances.json"); }
 }

@@ -9,7 +9,7 @@ cloned read-only into `upstream/` (git-ignored) for architectural reference.
 | [QCXR-XR-Wrapper](https://github.com/QuestCraftPlusPlus/QCXR-XR-Wrapper) | LGPL-3.0 (LICENSE file; README badge says GPL-3.0 — treat as the stricter until clarified) | Reference only (Unity VR launcher UI) | Same as above; do not copy UI/branding |
 | PojavLauncher (via Pojlib) | LGPL-3.0 | Not used yet | As above |
 | LightThinWrapper (`libltw.so` in Pojlib) | PolyForm Shield 1.0 | **Excluded** — forbids use in competing products | Do not ship |
-| OpenJDK ARM64 builds | GPL-2.0 + Classpath Exception | Downloaded at runtime (M4) | Source offer/link in About |
+| OpenJDK 21 ARM64 Android build ([QuestCraftPlusPlus/android-openjdk-build-multiarch](https://github.com/QuestCraftPlusPlus/android-openjdk-build-multiarch), release `jre22-6.0.0`) | GPL-2.0 + Classpath Exception | Downloaded at runtime into app-private storage (M4); not bundled | Source link in About (`JavaRuntime.sourceUrl`) |
 | LWJGL 3 | BSD-3-Clause | M4 | Include notice |
 | Mesa / gl4es (candidate) | MIT | M4 | Include notice |
 | Vivecraft | (verify in M5) | Downloaded at runtime from Modrinth's CDN into the instance | Per its license |

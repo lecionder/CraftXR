@@ -11,7 +11,16 @@ public final class LaunchContract {
     public static final String EXTRA_REQUEST = "dev.craftxr.extra.LAUNCH_REQUEST";
     private static final Gson GSON = new Gson();
 
+    /** Opens the immersive activity and returns (M1 handoff test). */
+    public static final String MODE_TRANSITION = "transition";
+    /** Boots the downloaded JRE in the game process and runs the self-test program (M4). */
+    public static final String MODE_JVM_PROBE = "jvm-probe";
+    /** Starts Minecraft (M5+). */
+    public static final String MODE_GAME = "game";
+
     public static final class Request {
+        /** One of the MODE_* constants; null is treated as {@link #MODE_TRANSITION} or game per transitionTestOnly. */
+        public String mode;
         public String minecraftVersion;
         public String instanceId;
         public String instanceName;
@@ -31,5 +40,10 @@ public final class LaunchContract {
         Request r = GSON.fromJson(json, Request.class);
         if (r == null || r.minecraftVersion == null) throw new IllegalArgumentException("Invalid launch request");
         return r;
+    }
+
+    public static String modeOf(Request r) {
+        if (r.mode != null) return r.mode;
+        return r.transitionTestOnly ? MODE_TRANSITION : MODE_GAME;
     }
 }

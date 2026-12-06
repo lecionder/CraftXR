@@ -1,5 +1,18 @@
 package dev.craftxr.launcher;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.craftxr.core.download.DownloadTask;
+import dev.craftxr.core.runtime.JavaRuntime;
+import dev.craftxr.core.runtime.JavaRuntimes;
+import dev.craftxr.core.runtime.RuntimeInstaller;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.Manifest;
@@ -172,6 +185,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         super.onResume();
         refreshInstances(); // settings (default memory) may have changed
         startGlow();
+        showProbeResultIfAny();
     }
 
     @Override
@@ -356,7 +370,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             return;
         }
         if (app.config().devImmersiveTest) {
-            launchTransitionTest(inst);
+            launchJvmProbe(inst);
             return;
         }
         prepare(inst);
@@ -450,19 +464,31 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         if (isFinishing()) return;
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.install_title, inst.minecraftVersion))
-                .setMessage(getString(R.string.install_body, plan.summary(), Format.bytes(plan.knownBytes), plan.tasks.size()))
+                .setMessage(getString(R.string.install_body, plan.summary(), Format.bytes(plan.knownBytes + runtimeBytes(plan)),
+                        plan.tasks.size() + (runtimeBytes(plan) > 0 ? 1 : 0)))
                 .setPositiveButton(R.string.install, (d, w) -> startInstall(inst, planner, plan))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** Download size of the Java runtime this plan still needs (0 if installed). */
+    private long runtimeBytes(InstallPlanner.Plan plan) {
+        JavaRuntime rt = JavaRuntimes.forRequirement(plan.javaMajor);
+        return rt != null && !runtimes().isInstalled(rt) ? rt.size : 0;
     }
 
     private void startInstall(Instance inst, InstallPlanner planner, InstallPlanner.Plan plan) {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1); // optional: progress notification
         }
+        JavaRuntime rt = JavaRuntimes.forRequirement(plan.javaMajor);
+        List<DownloadTask> tasks = new ArrayList<>(plan.tasks);
+        boolean needRuntime = rt != null && !runtimes().isInstalled(rt);
+        if (needRuntime) tasks.add(runtimes().downloadTask(rt));
         try {
-            app.downloads().start("Installing Minecraft " + inst.minecraftVersion, plan.tasks, () -> io.execute(() -> {
+            app.downloads().start("Installing Minecraft " + inst.minecraftVersion, tasks, () -> io.execute(() -> {
                 try {
+                    if (needRuntime) runtimes().install(rt);
                     planner.finish(inst, plan);
                     main.post(() -> onInstalled(inst, plan));
                 } catch (IOException e) {
@@ -509,23 +535,87 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         }
     }
 
-    private void launchTransitionTest(Instance inst) {
+    // ---- Java runtime self-test (developer mode) ------------------------------------------
+
+    private RuntimeInstaller runtimes() {
+        return new RuntimeInstaller(app.paths().runtimesDir());
+    }
+
+    /** PLAY in developer mode: make sure the JRE is installed, then boot it in the game process. */
+    private void launchJvmProbe(Instance inst) {
+        JavaRuntime rt = JavaRuntimes.JRE_21;
+        RuntimeInstaller ri = runtimes();
+        if (ri.isInstalled(rt)) {
+            launchGameProcess(inst, LaunchContract.MODE_JVM_PROBE);
+            return;
+        }
+        if (ri.archive(rt).isFile()) { // downloaded earlier but not unpacked
+            unpackRuntime(rt, () -> launchJvmProbe(inst));
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.runtime_download_title, rt.major))
+                .setMessage(getString(R.string.runtime_download_body, rt.major, Format.bytes(rt.size)))
+                .setPositiveButton(R.string.download, (d, w) -> {
+                    try {
+                        app.downloads().start("Java " + rt.major + " runtime", Collections.singletonList(ri.downloadTask(rt)),
+                                () -> unpackRuntime(rt, () -> launchJvmProbe(inst)));
+                        updateSelection();
+                    } catch (DownloadException e) {
+                        ErrorDialogs.show(this, e, () -> launchJvmProbe(inst));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void unpackRuntime(JavaRuntime rt, Runnable then) {
+        app.downloads().dismiss();
+        setProgress(getString(R.string.runtime_unpacking, rt.major), -1);
+        playButton.setEnabled(false);
+        io.execute(() -> {
+            try {
+                runtimes().install(rt);
+                Log.i(TAG, rt + " installed");
+                main.post(() -> {
+                    hideIdleProgress();
+                    updateSelection();
+                    then.run();
+                });
+            } catch (IOException e) {
+                Log.e(TAG, "Runtime unpack failed", e);
+                main.post(() -> {
+                    hideIdleProgress();
+                    updateSelection();
+                    ErrorDialogs.show(this, e, () -> unpackRuntime(rt, then));
+                });
+            }
+        });
+    }
+
+    private boolean probePending;
+
+    private void launchGameProcess(Instance inst, String mode) {
         LauncherConfig c = app.config();
         LaunchContract.Request req = new LaunchContract.Request();
+        req.mode = mode;
         req.minecraftVersion = inst.minecraftVersion;
         req.instanceId = inst.id;
         req.instanceName = inst.name;
         req.memoryMb = inst.effectiveMemoryMb(c.memoryMb);
         req.renderScale = c.renderScale;
         req.refreshRateHz = c.refreshRateHz;
-        req.transitionTestOnly = true;
+        req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         try {
             store.markPlayed(inst.id);
         } catch (IOException e) {
             Log.w(TAG, "markPlayed failed", e);
         }
-        setProgress("Preparing immersive session…", 1000);
-        Log.i(TAG, "Starting immersive transition test for " + inst.id + " (" + req.minecraftVersion + ")");
+        //noinspection ResultOfMethodCallIgnored
+        app.paths().jvmProbeResult().delete();
+        probePending = LaunchContract.MODE_JVM_PROBE.equals(mode);
+        setProgress(getString(R.string.starting_java), 1000);
+        Log.i(TAG, "Starting game process (" + mode + ") for " + inst.id + " (" + req.minecraftVersion + ")");
         Intent i = new Intent(this, GameActivity.class)
                 .setAction(GameActivity.ACTION_PLAY)
                 .putExtra(LaunchContract.EXTRA_REQUEST, LaunchContract.encode(req))
@@ -534,6 +624,41 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             hideIdleProgress();
             startActivity(i);
         }, 350);
+    }
+
+    /** Called on resume: shows what the JVM self-test reported (or that it never finished). */
+    private void showProbeResultIfAny() {
+        if (!probePending) return;
+        File f = app.paths().jvmProbeResult();
+        if (!f.isFile()) return; // still running, or the game process has not ended yet
+        probePending = false;
+        JsonObject o;
+        try {
+            o = new Gson().fromJson(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), JsonObject.class);
+        } catch (Exception e) {
+            ErrorDialogs.show(this, e, null);
+            return;
+        }
+        boolean ok = o.has("ok") && o.get("ok").getAsBoolean();
+        StringBuilder sb = new StringBuilder();
+        String[][] rows = {
+                {"java.vm.name", "VM"}, {"java.version", "Version"}, {"os.arch", "Arch"},
+                {"processors", "CPU cores"}, {"maxHeapMb", "Max heap (MB)"}, {"threads", "Threads"},
+                {"sha256", "SHA-256"}, {"zlib", "zlib"}, {"files", "Files"}, {"https", "HTTPS"},
+                {"failures", "Failed checks"}, {"bootError", "Boot error"}, {"exitCode", "Exit code"},
+                {"elapsedMs", "Probe time (ms)"}, {"wallMs", "Total time (ms)"}};
+        for (String[] r : rows) {
+            if (!o.has(r[0]) || o.get(r[0]).isJsonNull()) continue;
+            String v = o.get(r[0]).getAsString();
+            if (v.isEmpty()) continue;
+            sb.append(r[1]).append(": ").append(v).append('\n');
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(ok ? R.string.jvm_probe_ok : R.string.jvm_probe_failed)
+                .setMessage(sb.toString().trim())
+                .setPositiveButton(R.string.ok, null)
+                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)))
+                .show();
     }
 
     // ---- Download progress ----------------------------------------------------------------

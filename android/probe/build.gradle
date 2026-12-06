@@ -1,0 +1,13 @@
+// Tiny program run inside the downloaded JRE on the headset to prove the JVM boots (M4).
+// Packaged into the app's assets as probe.jar; it is not an Android library.
+plugins { id 'java' }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+jar {
+    archiveFileName = 'probe.jar'
+    manifest { attributes 'Main-Class': 'dev.craftxr.probe.Probe' }
+}

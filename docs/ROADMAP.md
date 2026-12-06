@@ -51,9 +51,13 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ⬜ Not yet seen on device: sign-in dialog with code/QR, install confirmation, download notification
 - ⬜ End-to-end on Quest: sign-in, full install (~650–850 MB per version), resume after reboot
 
-## Milestone 4 — Java runtime
-- ⬜ ARM64 JRE 17/21 download & extraction into `filesDir/runtimes`
-- ⬜ `libcraftxr.so`: env setup, dlopen JRE, `JNI_CreateJavaVM` in `:game`
+## Milestone 4 — Java runtime (in progress)
+- ✅ Pinned ARM64 JRE 21 (QuestCraft++ `jre22-6.0.0/JRE-21.zip`, SHA-1 + size) → `runtimes/jre-21`,
+  zip-slip-safe unpack, marker tied to the archive hash; also added to the signed-in install batch (6 tests)
+- 🟡 `libcraftxr.so` (ndk-build, NDK r23b): linker path, dlopen libjvm, `JNI_CreateJavaVM` on an 8 MB-stack
+  thread, stdout/stderr + HotSpot vfprintf/exit/abort hooks → logcat `CraftXR/JVM` and the game log
+- 🟡 Developer "Java runtime test": PLAY · TEST downloads the JRE, boots it in `:game`, runs `probe.jar`
+  (threads, SHA-256, zlib, files, HTTPS to Mojang) and shows the result on the panel — **not yet run on Quest**
 - ⬜ Android-patched LWJGL 3.3.x + GLFW shim (EGL surface, input)
 - ⬜ GL→GLES translation layer spike (gl4es vs Mesa) — boot to title screen on headset
 

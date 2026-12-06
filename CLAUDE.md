@@ -52,6 +52,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
 
 - APK: `android/app/build/outputs/apk/debug/app-debug.apk`
 - Unit tests: `core` and `minecraft` (pure-Java classes; keep Android APIs out of tested code).
+- Native code: `app/src/main/jni` (ndk-build). `tools/gradle.ps1` points Gradle at a junction
+  `android/.toolchain/ndk-r23b` because ndk-build.cmd breaks on the space in "Program Files".
 - Install on headset: `adb install -r <apk>` with the `adb.exe` in Unity's `SDK/platform-tools`.
 - "Exception while marshalling … package.xml. Probably the SDK is read-only" warnings are harmless
   (the SDK lives under Program Files).

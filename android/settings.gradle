@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "CraftXR"
-include ':app', ':core', ':minecraft', ':vr'
+include ':app', ':core', ':minecraft', ':vr', ':probe'

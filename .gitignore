@@ -27,3 +27,4 @@ captures/
 
 # Secrets
 secrets.properties
+/android/.toolchain/

@@ -18,10 +18,10 @@ android {
         applicationId 'dev.craftxr'
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdk
-        versionCode 3
-        versionName '0.3.0-m3'
+        versionCode 4
+        versionName '0.4.0-m4'
         ndk { abiFilters 'arm64-v8a' } // Quest 3S is ARM64 only
-        buildConfigField 'String', 'MILESTONE', '"M3"'
+        buildConfigField 'String', 'MILESTONE', '"M4"'
         buildConfigField 'String', 'MSA_CLIENT_ID', "\"${msaClientId}\""
     }
 
@@ -31,11 +31,25 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
         }
     }
+    ndkVersion '23.1.7779620'
+    externalNativeBuild {
+        ndkBuild { path 'src/main/jni/Android.mk' } // libcraftxr.so: JVM bootstrap for the :game process
+    }
+    sourceSets {
+        main { assets.srcDirs += "$buildDir/generated/probeAssets" }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11
         targetCompatibility JavaVersion.VERSION_11
     }
 }
+
+// The JVM probe (android/probe) runs inside the downloaded JRE; ship its jar as an asset.
+def copyProbeJar = tasks.register('copyProbeJar', Copy) {
+    from(project(':probe').tasks.named('jar'))
+    into("$buildDir/generated/probeAssets")
+}
+tasks.named('preBuild').configure { dependsOn copyProbeJar }
 
 dependencies {
     implementation project(':core')

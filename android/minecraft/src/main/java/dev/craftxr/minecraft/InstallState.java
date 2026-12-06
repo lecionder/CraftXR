@@ -4,6 +4,10 @@ import dev.craftxr.core.CraftXRPaths;
 
 import java.io.File;
 
+import dev.craftxr.core.runtime.JavaRuntime;
+import dev.craftxr.core.runtime.JavaRuntimes;
+import dev.craftxr.core.runtime.RuntimeInstaller;
+
 /**
  * What is installed for a Minecraft version. Inspects the directory layout; M3 adds hash
  * verification of libraries/assets and the Fabric/Vivecraft mod set.
@@ -32,7 +36,8 @@ public final class InstallState {
         else if (versionDir.isDirectory()) s = Status.PARTIAL;
         else s = Status.NOT_INSTALLED;
         int java = SupportedVersions.requiredJava(version);
-        boolean jre = new File(paths.runtimesDir(), "jre-" + java + "/release").isFile();
+        JavaRuntime rt = JavaRuntimes.forRequirement(java);
+        boolean jre = rt != null && new RuntimeInstaller(paths.runtimesDir()).isInstalled(rt);
         return new InstallState(version, s, jre);
     }
 

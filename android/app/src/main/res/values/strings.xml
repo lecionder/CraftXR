@@ -18,8 +18,8 @@
     <string name="perf_mods">Performance mods (Sodium)</string>
     <string name="perf_mods_desc">Installs performance mods alongside Fabric + Vivecraft.</string>
     <string name="developer">Developer</string>
-    <string name="dev_immersive">Immersive transition test</string>
-    <string name="dev_immersive_desc">PLAY opens the immersive activity without starting Minecraft, then returns to this panel.</string>
+    <string name="dev_immersive">Java runtime test</string>
+    <string name="dev_immersive_desc">PLAY switches to immersive mode, boots the Java runtime with a self-test program (no Minecraft yet), then returns here with the result.</string>
     <string name="verbose_logging">Verbose logging</string>
     <string name="open_logs">Log file: %1$s</string>
     <string name="general">Game</string>
@@ -83,4 +83,11 @@
     <string name="install">Install</string>
     <string name="installed_title">Minecraft %1$s is installed</string>
     <string name="installed_body">Game files, Fabric %2$s and %3$d mods (Vivecraft included) are installed and verified.\n\nStill to come before you can play in VR:\n• Java %1$d runtime for ARM64 (M4)\n• Vivecraft OpenXR startup (M5)</string>
+    <string name="download">Download</string>
+    <string name="runtime_download_title">Download Java %1$d?</string>
+    <string name="runtime_download_body">The self-test needs the Java %1$d runtime for ARM64 (OpenJDK, GPL-2.0 with Classpath Exception). It is downloaded once (%2$s) and kept in the app\'s private storage.</string>
+    <string name="runtime_unpacking">Unpacking Java %1$d runtime…</string>
+    <string name="starting_java">Starting Java in immersive mode…</string>
+    <string name="jvm_probe_ok">Java runtime works</string>
+    <string name="jvm_probe_failed">Java runtime test failed</string>
 </resources>
