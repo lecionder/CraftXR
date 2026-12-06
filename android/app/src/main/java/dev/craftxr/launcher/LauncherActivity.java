@@ -147,6 +147,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
         downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> onPlay());
+        findViewById(R.id.stopButton).setOnClickListener(v -> confirmStopGame());
         findViewById(R.id.contentButton).setOnClickListener(v -> {
             Instance sel = selectedInstance();
             if (sel == null) return;
@@ -172,6 +173,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     @Override
     protected void onStop() {
+        main.removeCallbacks(gameWatch); // keeps watching while a paused panel is still visible
         app.downloads().removeObserver(this);
         app.accounts().removeObserver(this);
         if (netCallback != null) {
@@ -189,6 +191,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     protected void onResume() {
         super.onResume();
         refreshInstances(); // settings (default memory) may have changed
+        main.removeCallbacks(gameWatch);
+        main.post(gameWatch);
         startGlow();
         showProbeResultIfAny();
         showGameResultIfAny();
@@ -342,8 +346,43 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 + "\nJava " + java + " runtime: " + (st.javaRuntimePresent ? "installed" : "not installed")
                 + "\nMemory " + i.effectiveMemoryMb(c.memoryMb) + " MB · " + c.refreshRateHz + " Hz · render ×"
                 + String.format(Locale.US, "%.2f", c.renderScale));
-        playButton.setEnabled(!app.downloads().isBusy());
-        playButton.setText(c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+        boolean running = GameProcess.isRunning(this);
+        playButton.setEnabled(running || !app.downloads().isBusy());
+        playButton.setText(running ? getString(R.string.resume)
+                : c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+        findViewById(R.id.runningChip).setVisibility(running ? View.VISIBLE : View.GONE);
+        findViewById(R.id.stopButton).setVisibility(running ? View.VISIBLE : View.GONE);
+    }
+
+    /** While the panel is visible: notice the game starting or ending (it runs in another process). */
+    private final Runnable gameWatch = new Runnable() {
+        private boolean wasRunning;
+
+        @Override
+        public void run() {
+            boolean running = GameProcess.isRunning(LauncherActivity.this);
+            if (running != wasRunning) {
+                wasRunning = running;
+                updateSelection();
+                if (!running) showGameResultIfAny();
+            }
+            main.postDelayed(this, 2000);
+        }
+    };
+
+    private void confirmStopGame() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Stop Minecraft?")
+                .setMessage("The game is closed right away. Minecraft saves the world every few minutes; anything since"
+                        + " its last autosave is lost. To keep everything, use Save and Quit to Title inside the game.")
+                .setPositiveButton(R.string.stop_game, (d, w) -> {
+                    gamePending = false; // a stop is not a crash: no "game ended" dialog
+                    GameProcess.stop(this);
+                    Log.i(TAG, "Game stopped from the launcher");
+                    main.postDelayed(this::updateSelection, 600);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     // ---- Version manifest -----------------------------------------------------------------
@@ -369,6 +408,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     // ---- Play -------------------------------------------------------------------------
 
     private void onPlay() {
+        if (GameProcess.isRunning(this)) {
+            if (!GameProcess.resume(this)) snack("Minecraft is running; put the headset on to return to it");
+            return;
+        }
         Instance inst = selectedInstance();
         if (inst == null) return;
         if (app.downloads().isBusy()) {

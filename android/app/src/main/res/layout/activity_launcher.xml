@@ -344,6 +344,23 @@
                         android:text="@string/cancel" />
                 </LinearLayout>
 
+                <TextView
+                    android:id="@+id/runningChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_chip"
+                    android:drawablePadding="8dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingStart="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="5dp"
+                    android:text="@string/game_running"
+                    android:textColor="@color/cx_ok"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="72dp"
@@ -371,6 +388,19 @@
                         android:textColor="@color/cx_text"
                         android:textSize="20sp" />
                 </FrameLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/stopButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/stop_game"
+                    android:textColor="@color/cx_err"
+                    android:visibility="gone"
+                    app:strokeColor="@color/cx_err" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

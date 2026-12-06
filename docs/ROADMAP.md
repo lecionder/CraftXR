@@ -152,6 +152,11 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   remove; modpacks (.mrpack, CurseForge zip) become a new instance (Fabric + supported versions only). CraftXR's own
   Vivecraft/Sodium are skipped when the pack brings them. Search + install confirmed in the headset (owner, 2026-12-06)
 - ⬜ Content browser: updates for installed content, pack's own Fabric loader version, shader packs (Iris on GLES?)
+- ✅ Meta button no longer crashes the game: with the system menu open the controllers are inactive and
+  OpenComposite's `GetOriginTrackedDeviceInfo` returned InvalidHandle, which Vivecraft turns into a crash. Patch
+  `0006` reports "no device" instead
+- ✅ Launcher while the game runs: "Minecraft is running" chip, PLAY becomes RESUME (moves the game task to the
+  front), Stop game (kills the :game process after a warning about unsaved progress)
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases

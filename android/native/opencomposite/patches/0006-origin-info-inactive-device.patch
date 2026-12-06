@@ -1,0 +1,21 @@
+diff --git a/OpenOVR/Reimpl/BaseInput.cpp b/OpenOVR/Reimpl/BaseInput.cpp
+index 48bb97c..4ae737d 100644
+--- a/OpenOVR/Reimpl/BaseInput.cpp
++++ b/OpenOVR/Reimpl/BaseInput.cpp
+@@ -1986,8 +1986,14 @@ EVRInputError BaseInput::GetOriginTrackedDeviceInfo(VRInputValueHandle_t origin,
+ 
+ 	ITrackedDevice* dev = ivhToDev(origin);
+ 
+-	if (!dev)
+-		return vr::VRInputError_InvalidHandle;
++	if (!dev) {
++		// CraftXR: a valid origin whose device is not active right now (e.g. the controllers are idle while the
++		// system menu has focus). Returning an error made Vivecraft crash the game; report "no device" instead,
++		// which apps (and SteamVR) treat as a disconnected controller.
++		info->trackedDeviceIndex = vr::k_unTrackedDeviceIndexInvalid;
++		info->devicePath = origin;
++		return VRInputError_None;
++	}
+ 
+ 	info->trackedDeviceIndex = dev->DeviceIndex();
+ 	info->devicePath = origin;
