@@ -25,7 +25,6 @@
     <string name="general">Game</string>
     <string name="instances">Instances</string>
     <string name="new_instance">+ New</string>
-    <string name="selected">Selected</string>
     <string name="details">Details</string>
     <string name="retry">Retry</string>
     <string name="retry_failed">Retry failed</string>
@@ -68,7 +67,6 @@
     <string name="sign_out_confirm">Sign out of %1$s? Installed game files stay on the headset.</string>
     <string name="sign_in_step1">1. On your phone or PC, open</string>
     <string name="sign_in_step2">2. Enter this code and sign in with the Microsoft account that owns Minecraft: Java Edition</string>
-    <string name="sign_in_scan">Or scan with your phone</string>
     <string name="sign_in_requesting">Requesting a code from Microsoft…</string>
     <string name="sign_in_waiting">Waiting for you to approve the sign-in…</string>
     <string name="open_browser">Open in Quest browser</string>
@@ -93,7 +91,6 @@
     <string name="game_failed_title">Minecraft could not start</string>
     <string name="game_failed_body">The game stopped with code %1$d.\n\n%2$s\n\nThe log has the details.</string>
     <string name="content_title">Mods &amp; packs</string>
-    <string name="content_button">Mods &amp; packs</string>
     <string name="source_modrinth">Modrinth</string>
     <string name="source_curseforge">CurseForge</string>
     <string name="type_mods">Mods</string>
@@ -105,7 +102,6 @@
     <string name="installed">Installed</string>
     <string name="remove">Remove</string>
     <string name="website_only">Website only</string>
-    <string name="game_running">● Minecraft is running</string>
     <string name="stop_game">Stop game</string>
     <string name="stop_game_caps">STOP GAME</string>
     <string name="worlds">WORLDS</string>
@@ -141,4 +137,25 @@
     <string name="skin_lookup">Look up</string>
     <string name="skin_lookup_hint">Player name</string>
     <string name="skin_open">Show skin</string>
+    <string name="brand_craft" translatable="false">Craft</string>
+    <string name="brand_xr" translatable="false">XR</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_mods">Mods</string>
+    <string name="nav_versions">Versions</string>
+    <string name="nav_worlds">My Worlds</string>
+    <string name="choose_instance">Choose instance</string>
+    <string name="manage_instances">Manage instances…</string>
+    <string name="last_played">Last played</string>
+    <string name="never">Never</string>
+    <string name="latest_news">Latest News</string>
+    <string name="view_more">View more</string>
+    <string name="whats_new">What’s new in CraftXR</string>
+    <string name="game_running_hint">Press STOP GAME to close it.</string>
+    <string name="status_ready">Ready to play</string>
+    <string name="status_running">Minecraft is running</string>
+    <string name="status_not_installed">Not installed</string>
+    <string name="status_incomplete">Installation incomplete</string>
+    <string name="status_offline_test">Ready (offline test)</string>
+    <string name="status_no_instance">No instance</string>
+    <string name="account_pane_note">Sign in with the Microsoft account that owns Minecraft: Java Edition. CraftXR keeps the sign-in encrypted on this headset only.</string>
 </resources>

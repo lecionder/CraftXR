@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Latest News" on the launcher: CraftXR's own release notes, newest first (title|body|yyyy-MM-dd). -->
+<resources>
+    <string-array name="news" translatable="false">
+        <item>New look|A fresh home screen with sidebar navigation, your worlds and account in one place.|2026-12-06</item>
+        <item>Performance profiles and VR comfort|Battery, Balanced or Quality in one tap. Turning, seated play, vignette and left-handed mode in Settings.|2026-12-06</item>
+        <item>Mod updates and skins|Check for updates in Mods → Installed. Open Account to see your skin from the front and back.|2026-12-06</item>
+        <item>Mods, modpacks and resource packs|Browse and install from Modrinth and CurseForge, right in the headset.|2026-12-06</item>
+        <item>Welcome to CraftXR!|Step into your Minecraft world in VR.|2026-12-06</item>
+    </string-array>
+</resources>

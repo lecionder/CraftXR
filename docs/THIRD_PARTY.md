@@ -29,7 +29,6 @@ cloned read-only into `upstream/` (git-ignored) for architectural reference.
 | ↳ flat_hash_map | BSL-1.0 | Header-only, in libmobileglues.so | Include notice |
 | Vivecraft | LGPL-3.0 | Downloaded at runtime from Modrinth's CDN into the instance (not in the APK) | Per its license |
 | Sodium (optional) | Polyform Shield / per release (verify) | Downloaded at runtime from Modrinth if "Performance mods" is on | Not redistributed by CraftXR |
-| ZXing core | Apache-2.0 | Build dependency (sign-in QR code) | Notice in About |
 | Fabric loader | Apache-2.0 | Downloaded at runtime | Notice |
 | AndroidX / Material Components / Gson | Apache-2.0 | Build dependencies | Notice in About (M2) |
 

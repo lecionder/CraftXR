@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CraftXR's own background artwork: soft purple ribbons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="1000dp" android:height="625dp"
+    android:viewportWidth="1000" android:viewportHeight="625">
+    <path android:fillColor="#1F8B5CF6"
+        android:pathData="M330,0 C420,120 600,170 760,110 C860,72 930,20 1000,0 Z" />
+    <path android:fillColor="#2E7C3AED"
+        android:pathData="M520,0 C600,90 760,120 880,60 C930,35 970,12 1000,0 Z" />
+    <path android:fillColor="#3D8B5CF6"
+        android:pathData="M1000,120 C900,150 820,260 690,300 C820,330 930,250 1000,215 Z" />
+    <path android:fillColor="#246D28D9"
+        android:pathData="M1000,300 C920,330 860,430 760,470 C880,480 950,420 1000,380 Z" />
+    <path android:fillColor="#1A7C3AED"
+        android:pathData="M0,625 V500 C110,520 210,580 330,625 Z" />
+    <path android:strokeColor="#668B5CF6" android:strokeWidth="2" android:fillColor="#00000000"
+        android:pathData="M440,0 C520,110 700,150 840,90 C910,60 960,30 1000,15" />
+    <path android:strokeColor="#408B5CF6" android:strokeWidth="1.5" android:fillColor="#00000000"
+        android:pathData="M1000,170 C910,200 830,300 700,330" />
+</vector>

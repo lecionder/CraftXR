@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#0B0816" /></item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="700dp"
+                android:centerX="0.95" android:centerY="0.05"
+                android:startColor="#552E1A6E" android:endColor="#000B0816" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="600dp"
+                android:centerX="0.0" android:centerY="1.0"
+                android:startColor="#33271060" android:endColor="#000B0816" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/bg_waves" />
+</layer-list>

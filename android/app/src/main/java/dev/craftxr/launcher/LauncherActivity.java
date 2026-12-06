@@ -117,10 +117,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         playGlow = findViewById(R.id.playGlow);
 
         ((TextView) findViewById(R.id.buildChip)).setText("v" + BuildConfig.VERSION_NAME);
-        ((TextView) findViewById(R.id.footer)).setText(
-                "Device: " + XrDevice.describe()
-                        + (XrDevice.immersiveSupported(this) ? "  ·  Immersive ready" : "  ·  Immersive unavailable on this device")
-                        + "  ·  Not affiliated with Mojang or Microsoft");
+        ((TextView) findViewById(R.id.footer)).setText(XrDevice.describe()
+                + (XrDevice.immersiveSupported(this) ? "" : "  ·  Immersive unavailable on this device")
+                + "  ·  Not affiliated with Mojang or Microsoft");
+        bindNavigation();
+        showNews();
 
         RecyclerView list = findViewById(R.id.instanceList);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -135,7 +136,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
         list.setAdapter(adapter);
 
-        findViewById(R.id.settingsButton).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.refreshButton).setOnClickListener(v -> loadManifest(true));
         findViewById(R.id.newInstanceButton).setOnClickListener(v ->
                 InstanceDialogs.create(this, store, app.config().memoryMb, i -> {
@@ -144,8 +144,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     refreshInstances();
                 }));
         findViewById(R.id.signInButton).setOnClickListener(v -> onAccountButton());
-        findViewById(R.id.avatarFrame).setOnClickListener(v -> SkinDialog.show(this, app.accounts().current(), app.http(),
-                app.paths().cacheFile("skins"), io));
+        View.OnClickListener skin = v -> SkinDialog.show(this, app.accounts().current(), app.http(),
+                app.paths().cacheFile("skins"), io);
+        findViewById(R.id.avatarFrame).setOnClickListener(skin);
+        findViewById(R.id.skinButton).setOnClickListener(skin);
         findViewById(R.id.downloadDetails).setOnClickListener(v -> startActivity(new Intent(this, DownloadsActivity.class)));
         downloadCancel.setOnClickListener(v -> {
             if (app.downloads().isBusy()) app.downloads().cancel();
@@ -153,11 +155,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
         downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> onPlay());
-        findViewById(R.id.contentButton).setOnClickListener(v -> {
-            Instance sel = selectedInstance();
-            if (sel == null) return;
-            startActivity(new Intent(this, ContentActivity.class).putExtra(ContentActivity.EXTRA_INSTANCE, sel.id));
-        });
 
         connectivity = getSystemService(ConnectivityManager.class);
         animateIn();
@@ -243,6 +240,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         TextView avatar = findViewById(R.id.avatar);
         ImageView avatarImage = findViewById(R.id.avatarImage);
         Button btn = findViewById(R.id.signInButton);
+        ((TextView) findViewById(R.id.statusAccountName)).setText(a == null ? getString(R.string.not_signed_in) : a.name);
         if (a == null) {
             name.setText(R.string.not_signed_in);
             detail.setText(R.string.account_required);
@@ -336,6 +334,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             selectedVersion.setText("—");
             installInfo.setText("Create an instance to play.");
             playButton.setEnabled(false);
+            setStatus(getString(R.string.status_no_instance), R.color.cx_text_faint);
+            ((TextView) findViewById(R.id.lastPlayed)).setText(R.string.never);
             return;
         }
         SupportedVersions.Supported s = SupportedVersions.find(i.minecraftVersion);
@@ -360,6 +360,15 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 + " Hz · " + c.renderDistance + " chunks");
         installInfo.setVisibility(running ? View.GONE : View.VISIBLE);
         findViewById(R.id.runningChip).setVisibility(running ? View.VISIBLE : View.GONE);
+        boolean devReady = BuildConfig.DEBUG && app.accounts().current() == null && hasDevImport(i);
+        if (running) setStatus(getString(R.string.status_running), R.color.cx_ok);
+        else if (st.status == InstallState.Status.INSTALLED) setStatus(getString(R.string.status_ready), R.color.cx_purple);
+        else if (devReady) setStatus(getString(R.string.status_offline_test), R.color.cx_purple);
+        else if (st.status == InstallState.Status.PARTIAL) setStatus(getString(R.string.status_incomplete), R.color.cx_warn);
+        else setStatus(getString(R.string.status_not_installed), R.color.cx_warn);
+        ((TextView) findViewById(R.id.lastPlayed)).setText(i.lastPlayedAt > 0
+                ? Worlds.ago(i.lastPlayedAt, System.currentTimeMillis()) : getString(R.string.never));
+        ((com.google.android.material.button.MaterialButton) playButton).setIconResource(running ? R.drawable.ic_stop : R.drawable.ic_play);
         playButton.setEnabled(running || !app.downloads().isBusy());
         playButton.setBackgroundResource(running ? R.drawable.bg_stop : R.drawable.bg_play);
         playButton.setText(running ? getString(R.string.stop_game_caps)
@@ -375,7 +384,118 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         }
     }
 
-    private static final int MAX_WORLDS = 4;
+    private static final int MAX_WORLDS = 40;
+
+    private void setStatus(String text, int colorRes) {
+        int color = androidx.core.content.ContextCompat.getColor(this, colorRes);
+        TextView t = findViewById(R.id.statusText);
+        t.setText(text);
+        t.setTextColor(colorRes == R.color.cx_purple ? androidx.core.content.ContextCompat.getColor(this, R.color.cx_purple_light) : color);
+        findViewById(R.id.statusDot).getBackground().mutate().setTint(color);
+    }
+
+    // ---- Navigation -----------------------------------------------------------------------
+
+    private static final int[] NAV = {R.id.navHome, R.id.navAccount, R.id.navVersions, R.id.navWorlds};
+    private static final int[] PANES = {R.id.paneHome, R.id.paneAccount, R.id.paneVersions, R.id.paneWorlds};
+
+    private void bindNavigation() {
+        for (int k = 0; k < NAV.length; k++) {
+            int pane = PANES[k];
+            findViewById(NAV[k]).setOnClickListener(v -> showPane(pane));
+        }
+        findViewById(R.id.navMods).setOnClickListener(v -> {
+            Instance sel = selectedInstance();
+            if (sel == null) return;
+            startActivity(new Intent(this, ContentActivity.class).putExtra(ContentActivity.EXTRA_INSTANCE, sel.id));
+        });
+        findViewById(R.id.navSettings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
+        findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
+        findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
+        showPane(R.id.paneHome);
+    }
+
+    private void showPane(int pane) {
+        for (int k = 0; k < PANES.length; k++) {
+            boolean on = PANES[k] == pane;
+            View p = findViewById(PANES[k]);
+            if (on && p.getVisibility() != View.VISIBLE) {
+                p.setAlpha(0f);
+                p.animate().alpha(1f).setDuration(180).start();
+            }
+            p.setVisibility(on ? View.VISIBLE : View.GONE);
+            findViewById(NAV[k]).setSelected(on);
+            ((TextView) findViewById(NAV[k])).setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(
+                    androidx.core.content.ContextCompat.getColor(this, on ? R.color.cx_text : R.color.cx_text_dim)));
+        }
+    }
+
+    /** Quick switch between instances from the home card; the last entry opens the Versions pane. */
+    private void showInstancePicker(View anchor) {
+        PopupMenu m = new PopupMenu(this, anchor);
+        List<Instance> all = new ArrayList<>(store.list());
+        for (int k = 0; k < all.size(); k++) {
+            Instance i = all.get(k);
+            m.getMenu().add(0, k, k, i.name + "  ·  " + i.minecraftVersion);
+        }
+        m.getMenu().add(1, -1, all.size(), R.string.manage_instances);
+        m.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() < 0) {
+                showPane(R.id.paneVersions);
+                return true;
+            }
+            app.config().selectedInstanceId = all.get(item.getItemId()).id;
+            app.saveConfig();
+            refreshInstances();
+            return true;
+        });
+        m.show();
+    }
+
+    // ---- News -----------------------------------------------------------------------------
+
+    /** CraftXR's own release notes (res/values/news.xml), "title|body|yyyy-MM-dd", newest first. */
+    private String[][] news() {
+        String[] raw = getResources().getStringArray(R.array.news);
+        String[][] out = new String[raw.length][];
+        for (int k = 0; k < raw.length; k++) {
+            String[] parts = raw[k].split("\\|", 3);
+            String date = parts.length > 2 ? parts[2] : "";
+            try {
+                date = new java.text.SimpleDateFormat("MMM d, yyyy", Locale.US)
+                        .format(new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date));
+            } catch (java.text.ParseException ignored) {
+                // keep as written
+            }
+            out[k] = new String[]{parts[0], parts.length > 1 ? parts[1] : "", date};
+        }
+        return out;
+    }
+
+    private void showNews() {
+        String[][] n = news();
+        if (n.length == 0) {
+            findViewById(R.id.newsCard).setVisibility(View.GONE);
+            return;
+        }
+        ((TextView) findViewById(R.id.newsTitle)).setText(n[0][0]);
+        ((TextView) findViewById(R.id.newsBody)).setText(n[0][1]);
+        ((TextView) findViewById(R.id.newsDate)).setText(n[0][2]);
+    }
+
+    private void showAllNews() {
+        StringBuilder sb = new StringBuilder();
+        for (String[] item : news()) {
+            if (sb.length() > 0) sb.append("\n\n");
+            sb.append(item[0]).append("  ·  ").append(item[2]).append('\n').append(item[1]);
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.whats_new)
+                .setMessage(sb)
+                .setPositiveButton(R.string.close, null)
+                .show();
+    }
 
     /** The selected instance's singleplayer worlds, most recently played first. */
     private void showWorlds(Instance i) {
@@ -1120,7 +1240,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     // ---- Motion -------------------------------------------------------------------------
 
     private void animateIn() {
-        int[] ids = {R.id.versionsCard, R.id.accountCard};
+        int[] ids = {R.id.playCard, R.id.statusCard, R.id.newsCard};
         for (int k = 0; k < ids.length; k++) {
             View v = findViewById(ids[k]);
             v.setAlpha(0f);
