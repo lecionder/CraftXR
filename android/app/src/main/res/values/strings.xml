@@ -181,4 +181,17 @@
     <string name="update_title">CraftXR %1$s is available</string>
     <string name="update_body">You have %1$s. The release page has the new APK and what changed.</string>
     <string name="update_open">Open release page</string>
+    <string name="crash_help_header">What may help:</string>
+    <string name="crash_missing_dep">Mod “%1$s” needs “%2$s”, which is not installed. Add it in Mods, or remove %1$s.</string>
+    <string name="crash_incompatible">Mod “%1$s” does not work together with “%2$s”. Disable one of them.</string>
+    <string name="crash_mixin">Mod “%1$s” failed to load into this Minecraft version. Disable it or look for an update.</string>
+    <string name="crash_duplicate">The same mod is installed twice. Remove the older copy in Mods → Installed.</string>
+    <string name="crash_oom">Java ran out of memory. Give this instance more memory, or use fewer mods.</string>
+    <string name="crash_killed">The headset closed the game to free memory. Lower this instance’s memory or render distance.</string>
+    <string name="crash_graphics">A graphics error stopped the game. Try the Battery profile, a lower render scale, or remove shader packs.</string>
+    <string name="crash_disk">The headset is out of storage. Free space or clear CraftXR’s cache in Settings → Storage.</string>
+    <string name="crash_corrupt">A game file is damaged. Press PLAY again: CraftXR checks the files and downloads broken ones again.</string>
+    <string name="crash_find_mod">Find %1$s</string>
+    <string name="crash_disable_mod">Disable %1$s</string>
+    <string name="crash_mod_disabled">%1$s disabled (renamed to .jar.disabled)</string>
 </resources>

@@ -53,6 +53,7 @@ import dev.craftxr.core.LaunchContract;
 import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.PerfProfile;
 import dev.craftxr.minecraft.feed.LauncherFeed;
+import dev.craftxr.minecraft.launch.CrashAdvisor;
 import dev.craftxr.minecraft.launch.GameTuning;
 import dev.craftxr.core.Log;
 import dev.craftxr.core.download.DownloadBatch;
@@ -1337,12 +1338,115 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         String error = o.has("error") ? o.get("error").getAsString() : null;
         String body = code == -200 && error != null ? error
                 : getString(R.string.game_failed_body, code, error != null ? error : "-");
-        new MaterialAlertDialogBuilder(this)
+        Instance inst = o.has("instanceId") ? store.get(o.get("instanceId").getAsString()) : null;
+        // Look through the game's logs for a known cause (off the UI thread), then show the result with advice.
+        disk.execute(() -> {
+            List<CrashAdvisor.Advice> advice = java.util.Collections.emptyList();
+            java.util.Map<String, File> modFiles = java.util.Collections.emptyMap();
+            if (inst != null) {
+                File dir = store.dirOf(inst);
+                StringBuilder text = new StringBuilder(error != null ? error : "").append('\n');
+                text.append(CrashAdvisor.tail(new File(dir, "logs/latest.log"), 256 * 1024)).append('\n');
+                File crash = newestCrashReport(new File(dir, "crash-reports"));
+                if (crash != null) text.append(CrashAdvisor.tail(crash, 128 * 1024)).append('\n');
+                text.append(CrashAdvisor.tail(new File(app.paths().logDir(), "game/latest.log"), 128 * 1024));
+                advice = CrashAdvisor.analyze(text.toString(), code);
+                modFiles = CrashAdvisor.modFiles(new File(dir, "mods"));
+            }
+            List<CrashAdvisor.Advice> found = advice;
+            java.util.Map<String, File> mods = modFiles;
+            main.post(() -> {
+                if (!isDestroyed()) showGameFailure(body, inst, found, mods);
+            });
+        });
+    }
+
+    /** Newest crash report written in the last 30 minutes, if any. */
+    private static File newestCrashReport(File dir) {
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".txt"));
+        File best = null;
+        if (files != null) for (File f : files) if (best == null || f.lastModified() > best.lastModified()) best = f;
+        return best != null && System.currentTimeMillis() - best.lastModified() < 30 * 60_000L ? best : null;
+    }
+
+    private void showGameFailure(String body, Instance inst, List<CrashAdvisor.Advice> advice, java.util.Map<String, File> mods) {
+        StringBuilder msg = new StringBuilder(body);
+        Runnable action = null;
+        String actionLabel = null;
+        if (!advice.isEmpty()) msg.append("\n\n").append(getString(R.string.crash_help_header));
+        for (CrashAdvisor.Advice a : advice) {
+            File jar = a.modId != null ? mods.get(a.modId) : null;
+            String line;
+            Runnable act = null;
+            String label = null;
+            switch (a.kind) {
+                case MISSING_DEPENDENCY:
+                    line = getString(R.string.crash_missing_dep, a.modId, a.other);
+                    String dep = a.other;
+                    act = () -> searchMods(dep);
+                    label = getString(R.string.crash_find_mod, dep);
+                    break;
+                case INCOMPATIBLE_MOD:
+                    line = getString(R.string.crash_incompatible, a.modId, a.other);
+                    break;
+                case MIXIN_FAILURE:
+                    line = getString(R.string.crash_mixin, a.modId);
+                    break;
+                case DUPLICATE_MOD: line = getString(R.string.crash_duplicate); break;
+                case OUT_OF_MEMORY: line = getString(R.string.crash_oom); break;
+                case KILLED: line = getString(R.string.crash_killed); break;
+                case GRAPHICS: line = getString(R.string.crash_graphics); break;
+                case DISK_FULL:
+                    line = getString(R.string.crash_disk);
+                    act = () -> showPane(R.id.paneSettings);
+                    label = getString(R.string.settings);
+                    break;
+                default: line = getString(R.string.crash_corrupt); break;
+            }
+            if (jar != null && (a.kind == CrashAdvisor.Kind.INCOMPATIBLE_MOD || a.kind == CrashAdvisor.Kind.MIXIN_FAILURE)) {
+                act = () -> disableMod(jar);
+                label = getString(R.string.crash_disable_mod, a.modId);
+            }
+            if (inst != null && act == null && (a.kind == CrashAdvisor.Kind.OUT_OF_MEMORY || a.kind == CrashAdvisor.Kind.KILLED
+                    || a.kind == CrashAdvisor.Kind.GRAPHICS)) {
+                act = () -> InstanceDialogs.settings(this, store, inst, app.config(), x -> refreshInstances());
+                label = getString(R.string.instance_settings);
+            }
+            msg.append("\n• ").append(line);
+            if (action == null && act != null) {
+                action = act;
+                actionLabel = label;
+            }
+        }
+        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.game_failed_title)
-                .setMessage(body)
-                .setPositiveButton(R.string.ok, null)
-                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)))
-                .show();
+                .setMessage(msg)
+                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)));
+        if (action != null) {
+            Runnable run = action;
+            b.setPositiveButton(actionLabel, (d, w) -> run.run()).setNegativeButton(R.string.close, null);
+        } else {
+            b.setPositiveButton(R.string.ok, null);
+        }
+        b.show();
+    }
+
+    /** Crash help: the mod is renamed to *.jar.disabled (Fabric skips it; renaming it back restores it). */
+    private void disableMod(File jar) {
+        disk.execute(() -> {
+            try {
+                CrashAdvisor.disable(jar);
+                main.post(() -> snack(getString(R.string.crash_mod_disabled, jar.getName())));
+            } catch (IOException e) {
+                main.post(() -> ErrorDialogs.show(this, e, null));
+            }
+        });
+    }
+
+    /** Opens Mods with a search, e.g. for a missing dependency. */
+    private void searchMods(String query) {
+        showPane(R.id.paneMods);
+        if (mods != null) mods.searchFor(query);
     }
 
     // ---- Download progress ----------------------------------------------------------------

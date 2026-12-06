@@ -147,6 +147,13 @@ final class ModsScreen {
         if (changed || adapter.getItemCount() == 0) search(true);
     }
 
+    /** Mods tab of the browser, searching for {@code query} (e.g. a missing dependency). */
+    void searchFor(String query) {
+        ((MaterialButtonToggleGroup) findViewById(R.id.typeGroup)).check(R.id.typeMods);
+        searchField.setText(query);
+        search(true);
+    }
+
     void destroy() {
         io.shutdownNow();
         icons.shutdown();
