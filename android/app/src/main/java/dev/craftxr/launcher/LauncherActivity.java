@@ -1135,6 +1135,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
         @Override
         public void onServiceDisconnected(android.content.ComponentName name) {
+            unbindGame(); // the game process ended: never wait for it to come back
         }
     };
 
@@ -1363,8 +1364,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             // Minecraft boots behind this panel (GameService) with a loading screen; VR opens when it is ready.
             String encoded = LaunchContract.encode(req);
             GameService.start(this, encoded);
+            // No BIND_AUTO_CREATE: that would make Android re-create the service (and an empty :game process that
+            // looks like a running game) after the game is closed from the Quest menu.
             gameBound = bindService(new Intent(this, GameService.class), gameConnection,
-                    android.content.Context.BIND_AUTO_CREATE | android.content.Context.BIND_IMPORTANT);
+                    android.content.Context.BIND_IMPORTANT);
             loading.show(inst.name + "  ·  Minecraft " + inst.minecraftVersion,
                     new File(store.dirOf(inst), "logs/latest.log"));
             main.removeCallbacks(gameWatch);

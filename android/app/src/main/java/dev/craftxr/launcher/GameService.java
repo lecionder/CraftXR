@@ -55,6 +55,20 @@ public final class GameService extends Service {
     }
 
     @Override
+    public void onCreate() {
+        super.onCreate();
+        // Created without a launch request (e.g. Android restarting it after the game was closed): end this
+        // process instead of leaving an empty one the launcher would take for a running game.
+        main.postDelayed(() -> {
+            if (!running) {
+                Log.w(TAG, "Started without a game to run; ending the process");
+                stopSelf();
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }
+        }, 3000);
+    }
+
+    @Override
     public IBinder onBind(Intent intent) {
         return new Binder(); // binding only raises the process priority
     }
