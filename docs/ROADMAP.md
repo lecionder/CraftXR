@@ -133,8 +133,11 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   to capture the current EGL context on the first Submit (render thread) — no Vivecraft fork needed
 - Patch `0001-unsupported-interface-not-fatal`: LWJGL 3.3.3's `OpenVR.create()` asks for every interface
   (IVRHeadsetView_001, IVROverlay_027, …); the fork aborted on unknown ones, now it returns InterfaceNotFound
-- ⬜ Refresh rate: OpenComposite requests 120 Hz; make it follow the launcher's setting (default 90 Hz) for
-  Minecraft's frame budget. One run with an unfocused session showed WaitGetPoses unthrottled (~8600 loops in 4 s)
+- ✅ Stereo (patch `0004`): Quest 3S changes each eye's FOV after startup (lens/IPD position) while Vivecraft caches
+  its projection; frames are now submitted with the FOV the projection was built from. Eyes fuse in the headset
+  (owner-confirmed 2026-12-06). Patch `0003` logs view FOV/IPD (first frames, then every 1000)
+- ✅ Refresh rate follows the launcher setting (default 90 Hz; ~72 fps in the 1.21.1 main menu). Still open: one
+  run with an unfocused session showed WaitGetPoses unthrottled (~8600 loops in 4 s)
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases
