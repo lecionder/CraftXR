@@ -206,6 +206,28 @@ public class InstallPlannerTest {
         }
     }
 
+    @Test public void localImportNeverDownloadsMojangFiles() throws Exception {
+        Fixture f = fixture(false);
+        InstallPlanner.Plan p = f.planner.planLocalImport(f.instance, f.entry, false);
+        for (DownloadTask t : p.tasks) {
+            assertFalse("no Mojang download in local import: " + t.url,
+                    t.url.contains("mojang.com") || t.url.contains("minecraft.net"));
+        }
+        assertEquals(2, p.mods.size()); // Vivecraft + required dependency, still downloaded
+        int vanillaFiles = 0;
+        for (DownloadTask t : p.localFiles) if (t.dest.getPath().replace('\\', '/').endsWith("versions/1.21.1/1.21.1.jar")) vanillaFiles++;
+        assertEquals(1, vanillaFiles);
+        assertEquals("everything is missing before the import", p.localFiles.size(), InstallPlanner.missingLocalFiles(p).size());
+
+        // A copied file with the right content passes; a wrong one does not.
+        DownloadTask asset = null;
+        for (DownloadTask t : p.localFiles) if (t.dest.getPath().contains("objects")) { asset = t; break; }
+        assertNotNull(asset);
+        assertTrue(asset.dest.getParentFile().mkdirs() || asset.dest.getParentFile().isDirectory());
+        java.nio.file.Files.write(asset.dest.toPath(), new byte[(int) Math.max(asset.expectedSize, 1)]);
+        assertTrue("wrong content is reported", InstallPlanner.missingLocalFiles(p).contains(asset));
+    }
+
     @Test(expected = IllegalStateException.class)
     public void refusesWithoutAccount() throws Exception {
         Fixture f = fixture(false);

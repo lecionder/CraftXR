@@ -192,8 +192,9 @@ public final class GameActivity extends Activity {
         int code;
         String error = null;
         try {
-            Account account = app.accounts().current();
-            if (account == null || !account.mcTokenValid(System.currentTimeMillis())) {
+            boolean devOffline = BuildConfig.DEBUG && req.devOfflineName != null;
+            Account account = devOffline ? null : app.accounts().current();
+            if (!devOffline && (account == null || !account.mcTokenValid(System.currentTimeMillis()))) {
                 throw new LaunchPlanner.LaunchException("Your Minecraft session expired. Sign in again from the launcher.");
             }
             InstallPlanner.InstanceMarker marker = InstallPlanner.readMarker(
@@ -224,9 +225,19 @@ public final class GameActivity extends Activity {
             env.launcherVersion = BuildConfig.VERSION_NAME;
             if (!env.tmpDir.isDirectory() && !env.tmpDir.mkdirs()) throw new IOException("Cannot create " + env.tmpDir);
             LaunchPlanner.Session session = new LaunchPlanner.Session();
-            session.playerName = account.name;
-            session.uuid = account.dashedUuid();
-            session.accessToken = account.mcAccessToken;
+            if (devOffline) {
+                // Debug-only offline session (singleplayer): name-derived UUID as vanilla uses offline, no token.
+                Log.w(TAG, "DEV: offline session as " + req.devOfflineName);
+                session.playerName = req.devOfflineName;
+                session.uuid = java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + req.devOfflineName)
+                        .getBytes(StandardCharsets.UTF_8)).toString();
+                session.accessToken = "0";
+                session.userType = "legacy";
+            } else {
+                session.playerName = account.name;
+                session.uuid = account.dashedUuid();
+                session.accessToken = account.mcAccessToken;
+            }
 
             LaunchPlan plan = LaunchPlanner.plan(marker.fabricProfileId, session, env);
             if (!plan.missing.isEmpty()) {

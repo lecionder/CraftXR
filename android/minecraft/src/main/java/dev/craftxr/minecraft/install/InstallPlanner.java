@@ -31,7 +31,9 @@ import dev.craftxr.minecraft.auth.Account;
  * listings); every game file is a {@link DownloadTask} with a hash, handed to the DownloadManager.
  *
  * Mojang files are only planned for a signed-in account whose Minecraft profile exists
- * (i.e. that owns Java Edition).
+ * (i.e. that owns Java Edition). The one exception is {@link #planLocalImport}, a developer path for
+ * debug builds: the owner copies the game files from their own PC install (tools/dev-import-minecraft.ps1)
+ * and the planner only <em>verifies</em> them; it never downloads a Mojang file without an account.
  *
  * Layout (shared across instances, like the vanilla launcher):
  * <pre>
@@ -51,6 +53,8 @@ public final class InstallPlanner {
 
     public static final class Plan {
         public final List<DownloadTask> tasks = new ArrayList<>();
+        /** Local import only: Mojang files that must already be on the device (verified, never downloaded). */
+        public final List<DownloadTask> localFiles = new ArrayList<>();
         public VersionJson version;
         public String fabricProfileId;
         public String loaderVersion;
@@ -91,6 +95,42 @@ public final class InstallPlanner {
         if (account == null || account.uuid == null || account.mcAccessToken == null) {
             throw new IllegalStateException("Game files are only installed for a signed-in account that owns Minecraft");
         }
+        return build(instance, entry, performanceMods, false);
+    }
+
+    /**
+     * Developer path (debug builds): the Mojang files were copied from the owner's own PC install. They go
+     * into {@link Plan#localFiles} and must pass {@link #missingLocalFiles}; only metadata, Fabric and the
+     * mods are downloaded.
+     */
+    public Plan planLocalImport(Instance instance, VersionManifest.Entry entry, boolean performanceMods) throws IOException {
+        return build(instance, entry, performanceMods, true);
+    }
+
+    /** Local import: the Mojang files that are absent or do not match their size/SHA-1. */
+    public static List<DownloadTask> missingLocalFiles(Plan plan) throws IOException {
+        List<DownloadTask> missing = new ArrayList<>();
+        byte[] buf = new byte[1 << 16];
+        for (DownloadTask t : plan.localFiles) {
+            if (!t.dest.isFile() || (t.expectedSize > 0 && t.dest.length() != t.expectedSize)) {
+                missing.add(t);
+                continue;
+            }
+            if (t.sha1 == null) continue;
+            try (java.io.InputStream in = new java.io.FileInputStream(t.dest)) {
+                MessageDigest md = MessageDigest.getInstance("SHA-1");
+                for (int n; (n = in.read(buf)) > 0; ) md.update(buf, 0, n);
+                StringBuilder sb = new StringBuilder(40);
+                for (byte x : md.digest()) sb.append(String.format("%02x", x));
+                if (!sb.toString().equalsIgnoreCase(t.sha1)) missing.add(t);
+            } catch (java.security.NoSuchAlgorithmException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        return missing;
+    }
+
+    private Plan build(Instance instance, VersionManifest.Entry entry, boolean performanceMods, boolean localMojang) throws IOException {
         if (!entry.id.equals(instance.minecraftVersion)) throw new IllegalArgumentException("Manifest entry does not match instance");
         File home = paths.minecraftHome();
         Plan plan = new Plan();
@@ -106,7 +146,7 @@ public final class InstallPlanner {
         // 2. Client jar
         VersionJson.Download client = plan.version.client();
         if (client == null) throw new IOException("Version " + entry.id + " has no client download");
-        add(plan, seenDest, new DownloadTask(client.url, new File(home, "versions/" + entry.id + "/" + entry.id + ".jar"),
+        addMojang(plan, seenDest, localMojang, new DownloadTask(client.url, new File(home, "versions/" + entry.id + "/" + entry.id + ".jar"),
                 client.sha1, client.size, "Minecraft " + entry.id + " client"));
 
         // 3. Libraries (Java parts only; Android natives arrive with the runtime in M4)
@@ -114,7 +154,7 @@ public final class InstallPlanner {
             if (!LibraryRules.include(lib) || lib.downloads == null || lib.downloads.artifact == null) continue;
             VersionJson.Download a = lib.downloads.artifact;
             String path = a.path != null ? a.path : Maven.path(lib.name);
-            if (add(plan, seenDest, new DownloadTask(a.url, new File(home, "libraries/" + path), a.sha1, a.size, shortName(lib.name)))) {
+            if (addMojang(plan, seenDest, localMojang, new DownloadTask(a.url, new File(home, "libraries/" + path), a.sha1, a.size, shortName(lib.name)))) {
                 plan.libraries++;
             }
         }
@@ -122,7 +162,7 @@ public final class InstallPlanner {
         // 4. Logging config
         if (plan.version.logging != null && plan.version.logging.client != null && plan.version.logging.client.file != null) {
             VersionJson.LogFile lf = plan.version.logging.client.file;
-            add(plan, seenDest, new DownloadTask(lf.url, new File(home, "assets/log_configs/" + lf.id), lf.sha1, lf.size, lf.id));
+            addMojang(plan, seenDest, localMojang, new DownloadTask(lf.url, new File(home, "assets/log_configs/" + lf.id), lf.sha1, lf.size, lf.id));
         }
 
         // 5. Assets
@@ -135,7 +175,7 @@ public final class InstallPlanner {
             AssetIndex.Obj o = e.getValue();
             if (o.hash == null || o.hash.length() < 3 || !hashes.add(o.hash)) continue;
             String rel = AssetIndex.objectPath(o.hash);
-            add(plan, seenDest, new DownloadTask(AssetIndex.RESOURCES + rel, new File(home, "assets/objects/" + rel),
+            addMojang(plan, seenDest, localMojang, new DownloadTask(AssetIndex.RESOURCES + rel, new File(home, "assets/objects/" + rel),
                     o.hash, o.size, e.getKey()));
             plan.assets++;
         }
@@ -207,6 +247,13 @@ public final class InstallPlanner {
     }
 
     // ---- helpers ---------------------------------------------------------------------------
+
+    private static boolean addMojang(Plan plan, Set<String> seen, boolean local, DownloadTask t) {
+        if (!local) return add(plan, seen, t);
+        if (!seen.add(t.dest.getAbsolutePath())) return false;
+        plan.localFiles.add(t);
+        return true;
+    }
 
     private static boolean add(Plan plan, Set<String> seen, DownloadTask t) {
         if (!seen.add(t.dest.getAbsolutePath())) return false;

@@ -153,6 +153,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         animateIn();
         refreshInstances();
         loadManifest(false);
+        handleDevIntent(getIntent());
         showPendingCrashReport();
     }
 
@@ -634,7 +635,86 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private boolean probePending;
     private boolean gamePending;
 
+    // ---- Developer: offline test with game files imported from the owner's PC (debug builds only) --------
+    // adb shell am start -n dev.craftxr/.launcher.LauncherActivity --es dev_play_offline <PlayerName>
+    // Used by tools/dev-import-minecraft.ps1. Mojang files are only verified here, never downloaded.
+
+    static final String EXTRA_DEV_PLAY_OFFLINE = "dev_play_offline";
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleDevIntent(intent);
+    }
+
+    private void handleDevIntent(Intent intent) {
+        if (!BuildConfig.DEBUG || intent == null) return;
+        String name = intent.getStringExtra(EXTRA_DEV_PLAY_OFFLINE);
+        intent.removeExtra(EXTRA_DEV_PLAY_OFFLINE);
+        if (name == null || !name.matches("[A-Za-z0-9_]{3,16}")) return;
+        Instance inst = selectedInstance();
+        if (inst == null) return;
+        Log.w(TAG, "DEV: offline test of " + inst.minecraftVersion + " as " + name + " (imported game files)");
+        setProgress("DEV: verifying imported game files…", -1);
+        playButton.setEnabled(false);
+        boolean perf = app.config().performanceMods;
+        InstallPlanner planner = new InstallPlanner(app.paths(), app.http(), new FabricMeta(app.http()), new Modrinth(app.http()));
+        io.execute(() -> {
+            try {
+                VersionManifest m = manifest != null ? manifest
+                        : new ManifestRepository(app.paths().cacheFile("version_manifest_v2.json")).load(false).manifest;
+                VersionManifest.Entry entry = m.find(inst.minecraftVersion);
+                if (entry == null) throw new IOException("Mojang does not list " + inst.minecraftVersion);
+                InstallPlanner.Plan plan = planner.planLocalImport(inst, entry, perf);
+                List<DownloadTask> missing = InstallPlanner.missingLocalFiles(plan);
+                if (!missing.isEmpty()) {
+                    throw new IOException(missing.size() + " of " + plan.localFiles.size() + " imported game files are missing or"
+                            + " damaged (first: " + missing.get(0).dest + "). Run tools/dev-import-minecraft.ps1 again.");
+                }
+                Log.i(TAG, "DEV: " + plan.localFiles.size() + " imported Mojang files verified; " + plan.summary());
+                main.post(() -> devInstallAndPlay(inst, planner, plan, name));
+            } catch (Exception e) {
+                main.post(() -> {
+                    hideIdleProgress();
+                    updateSelection();
+                    ErrorDialogs.show(this, e, null);
+                });
+            }
+        });
+    }
+
+    /** Downloads only Fabric, the mods and (if needed) the Java runtime, writes the markers, then launches offline. */
+    private void devInstallAndPlay(Instance inst, InstallPlanner planner, InstallPlanner.Plan plan, String name) {
+        JavaRuntime rt = JavaRuntimes.forRequirement(plan.javaMajor);
+        List<DownloadTask> tasks = new ArrayList<>(plan.tasks);
+        boolean needRuntime = rt != null && !runtimes().isInstalled(rt);
+        if (needRuntime) tasks.add(runtimes().downloadTask(rt));
+        try {
+            app.downloads().start("DEV: Fabric + mods for " + inst.minecraftVersion, tasks, () -> io.execute(() -> {
+                try {
+                    if (needRuntime) runtimes().install(rt);
+                    planner.finish(inst, plan);
+                    main.post(() -> {
+                        refreshInstances();
+                        app.downloads().dismiss();
+                        launchGameProcess(inst, LaunchContract.MODE_GAME, name);
+                    });
+                } catch (IOException e) {
+                    main.post(() -> ErrorDialogs.show(this, e, null));
+                }
+            }));
+            updateSelection();
+        } catch (DownloadException e) {
+            ErrorDialogs.show(this, e, null);
+        }
+    }
+
     private void launchGameProcess(Instance inst, String mode) {
+        launchGameProcess(inst, mode, null);
+    }
+
+    private void launchGameProcess(Instance inst, String mode, String devOfflineName) {
         LauncherConfig c = app.config();
         LaunchContract.Request req = new LaunchContract.Request();
         req.mode = mode;
@@ -645,6 +725,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.renderScale = c.renderScale;
         req.refreshRateHz = c.refreshRateHz;
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
+        req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
         try {
             store.markPlayed(inst.id);
         } catch (IOException e) {

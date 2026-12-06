@@ -88,6 +88,10 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   redacted in logs). Refuses Minecraft versions whose LWJGL is not 3.3.3 (1.20.x) with a clear message.
   `GameActivity` game mode reads the encrypted account in `:game` (no token in the intent); PLAY on an installed
   instance refreshes the session and launches; a failed start is explained on the panel
+- 🟡 Developer test path while sign-in waits (builds + unit-tested): `tools/dev-import-minecraft.ps1` pushes the
+  owner's own PC install of a version (only the files its JSON lists) to the headset; the debug-only
+  `dev_play_offline` intent verifies every Mojang file (`InstallPlanner.planLocalImport`, no Mojang downloads),
+  installs Fabric + Vivecraft, and launches with an offline singleplayer session
 - ⬜ Boot to the Minecraft title screen on the headset (needs a signed-in install: waiting for Mojang's app ID approval)
 - ⬜ LWJGL 3.3.3 for 1.20.x instances (swap Mojang's 3.3.1/3.3.2 jars at install time) or drop 1.20.x from the list
 

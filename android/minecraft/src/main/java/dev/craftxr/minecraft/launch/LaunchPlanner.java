@@ -45,6 +45,8 @@ public final class LaunchPlanner {
         public String accessToken;
         public String xuid;         // optional
         public String clientId;     // optional
+        /** "msa" for a Microsoft account; "legacy" for a debug-build offline session (singleplayer only). */
+        public String userType = "msa";
     }
 
     /** Where things are on the device and how the JVM should be sized. */
@@ -146,7 +148,7 @@ public final class LaunchPlanner {
         vars.put("auth_session", session.accessToken);
         vars.put("auth_xuid", session.xuid);
         vars.put("clientid", session.clientId);
-        vars.put("user_type", "msa");
+        vars.put("user_type", session.userType != null ? session.userType : "msa");
         vars.put("user_properties", "{}");
 
         // ---- JVM options

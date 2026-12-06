@@ -89,6 +89,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
   Android's unit-test classpath.
 - HTTP APIs go through `core.net.Transport` (fake it in tests with minecraft's `FakeTransport`).
 - Game files only via `InstallPlanner` for a signed-in owner; metadata may be fetched anonymously.
+  Sole exception (owner-approved 2026-12-06): `tools/dev-import-minecraft.ps1` copies the owner's own PC install to the
+  headset and the **debug-only** `dev_play_offline` path verifies (never downloads) Mojang files and launches an offline
+  singleplayer session. Keep it out of release builds and the UI; imported files never enter the repo/APK.
 - Live API check (metadata only): `tools/gradle.ps1 :minecraft:testDebugUnitTest -Pcraftxr.live=true --tests '*LiveApiCheck*'`
 - Lint: `tools/gradle.ps1 lintDebug` must report 0 errors (i18n warnings are tolerated for now).
 - UI: colors/dimens/styles in `res/values` (`cx_*` tokens, `CX.*` styles). Dark, purple→blue accents,
