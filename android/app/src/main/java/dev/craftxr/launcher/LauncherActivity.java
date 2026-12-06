@@ -194,10 +194,12 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         super.onResume();
         // Back from Mods/Settings with the system back button: the visible pane slides back in.
         int vis = visiblePaneIndex();
-        Sidebar.highlight(this, NAV[vis]);
         if (subscreenOpen) {
             subscreenOpen = false;
-            Sidebar.enter(findViewById(PANES[vis]), -1);
+            Sidebar.slideIndicator(this, Sidebar.lastScreen, NAV[vis]);
+            Sidebar.enter(findViewById(PANES[vis]), Sidebar.direction(Sidebar.lastScreen, NAV[vis]));
+        } else {
+            Sidebar.highlight(this, NAV[vis], false);
         }
         refreshInstances(); // settings (default memory) may have changed
         main.removeCallbacks(gameWatch);
@@ -418,7 +420,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
-        swapPane(0, Integer.MIN_VALUE);
+        swapPane(0, Integer.MIN_VALUE, true);
     }
 
     /** Coming back from Mods/Settings through the sidebar. */
@@ -433,7 +435,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             default: target = 0; break;
         }
         subscreenOpen = false;
-        swapPane(target, Sidebar.direction(intent.getIntExtra(Sidebar.EXTRA_FROM, R.id.navHome), NAV[target]));
+        int from = intent.getIntExtra(Sidebar.EXTRA_FROM, R.id.navHome);
+        swapPane(target, Sidebar.direction(from, NAV[target]), false);
+        Sidebar.slideIndicator(this, from, NAV[target]);
     }
 
     /** True while Mods or Settings (opened from here) is on top: the pane slides back in on return. */
@@ -447,7 +451,6 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     /** Mods / Settings: the current pane slides out, then the screen opens with the same sidebar. */
     private void openScreen(int navId) {
         int from = NAV[visiblePaneIndex()];
-        Sidebar.highlight(this, navId);
         Sidebar.exit(findViewById(PANES[visiblePaneIndex()]), Sidebar.direction(from, navId), () -> {
             subscreenOpen = true;
             if (navId == R.id.navMods) Sidebar.openMods(this, false, from);
@@ -467,16 +470,16 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         int dir = Sidebar.direction(NAV[cur], NAV[target]);
         int t = target;
         Sidebar.highlight(this, NAV[t]);
-        if (!Sidebar.exit(current, dir, () -> swapPane(t, dir))) Sidebar.highlight(this, NAV[cur]);
+        if (!Sidebar.exit(current, dir, () -> swapPane(t, dir, false))) Sidebar.highlight(this, NAV[cur]);
     }
 
     /** Without animation: the first pane at startup, or a pane chosen from another screen. */
-    private void swapPane(int target, int dir) {
+    private void swapPane(int target, int dir, boolean placeIndicator) {
         for (int k = 0; k < PANES.length; k++) {
             View p = findViewById(PANES[k]);
             p.setVisibility(k == target ? View.VISIBLE : View.GONE);
         }
-        Sidebar.highlight(this, NAV[target]);
+        if (placeIndicator) Sidebar.highlight(this, NAV[target], false);
         if (dir != Integer.MIN_VALUE) Sidebar.enter(findViewById(PANES[target]), dir);
     }
 

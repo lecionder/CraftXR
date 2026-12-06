@@ -41,36 +41,57 @@
         android:layout_marginBottom="10dp"
         android:background="@drawable/bg_divider" />
 
-    <TextView
-        android:id="@+id/navHome"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_home"
-        android:text="@string/nav_home" />
-    <TextView
-        android:id="@+id/navMods"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_mods"
-        android:text="@string/nav_mods" />
-    <TextView
-        android:id="@+id/navAccount"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_account"
-        android:text="@string/account" />
-    <TextView
-        android:id="@+id/navVersions"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_cube"
-        android:text="@string/nav_versions" />
-    <TextView
-        android:id="@+id/navWorlds"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_worlds"
-        android:text="@string/nav_worlds" />
-    <TextView
-        android:id="@+id/navSettings"
-        style="@style/CX.NavItem"
-        android:drawableStart="@drawable/ic_nav_settings"
-        android:text="@string/settings" />
+    <!-- One purple indicator slides behind the items (Sidebar.highlight). -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <View
+            android:id="@+id/navIndicator"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_gravity="top"
+            android:alpha="0"
+            android:background="@drawable/bg_nav_indicator" />
+
+        <LinearLayout
+            android:id="@+id/navItems"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/navHome"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_home"
+                android:text="@string/nav_home" />
+            <TextView
+                android:id="@+id/navMods"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_mods"
+                android:text="@string/nav_mods" />
+            <TextView
+                android:id="@+id/navAccount"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_account"
+                android:text="@string/account" />
+            <TextView
+                android:id="@+id/navVersions"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_cube"
+                android:text="@string/nav_versions" />
+            <TextView
+                android:id="@+id/navWorlds"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_worlds"
+                android:text="@string/nav_worlds" />
+            <TextView
+                android:id="@+id/navSettings"
+                style="@style/CX.NavItem"
+                android:drawableStart="@drawable/ic_nav_settings"
+                android:text="@string/settings" />
+        </LinearLayout>
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"

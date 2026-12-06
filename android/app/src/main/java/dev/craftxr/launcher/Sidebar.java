@@ -6,6 +6,7 @@ import android.content.res.ColorStateList;
 import android.view.View;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
@@ -36,8 +37,21 @@ final class Sidebar {
 
     private Sidebar() {}
 
-    /** Marks {@code navId} as the current item. */
+    /** Last Mods/Settings screen shown, so the launcher can slide the indicator back from it. */
+    static int lastScreen = R.id.navHome;
+
+    /** Marks {@code navId} as the current item; the purple indicator slides to it. */
     static void highlight(Activity a, int navId) {
+        highlight(a, navId, true);
+    }
+
+    static void highlight(Activity a, int navId, boolean animate) {
+        markSelected(a, navId);
+        moveIndicator(a, navId, animate);
+    }
+
+    /** Text and icon colours of the items, without moving the indicator. */
+    private static void markSelected(Activity a, int navId) {
         for (int id : ITEMS) {
             TextView t = a.findViewById(id);
             boolean on = id == navId;
@@ -45,6 +59,50 @@ final class Sidebar {
             t.setCompoundDrawableTintList(ColorStateList.valueOf(
                     ContextCompat.getColor(a, on ? R.color.cx_text : R.color.cx_text_dim)));
         }
+    }
+
+    /** Puts the indicator on {@code fromNav}, then slides it to {@code toNav} (a screen opened from another item). */
+    static void slideIndicator(Activity a, int fromNav, int toNav) {
+        markSelected(a, toNav);
+        whenLaidOut(a.findViewById(toNav), () -> {
+            moveIndicator(a, fromNav, false);
+            moveIndicator(a, toNav, true);
+        });
+    }
+
+    private static void moveIndicator(Activity a, int navId, boolean animate) {
+        View indicator = a.findViewById(R.id.navIndicator);
+        View item = a.findViewById(navId);
+        if (!item.isLaidOut()) {
+            whenLaidOut(item, () -> moveIndicator(a, navId, false));
+            return;
+        }
+        float y = item.getTop();
+        indicator.animate().cancel();
+        if (!animate || indicator.getAlpha() == 0f) {
+            indicator.setTranslationY(y);
+            indicator.setScaleX(1f);
+            indicator.setAlpha(1f);
+            return;
+        }
+        // Slide with a small overshoot, narrowing a little while it travels.
+        indicator.setScaleX(0.96f);
+        indicator.animate().translationY(y).scaleX(1f).setDuration(340)
+                .setInterpolator(new OvershootInterpolator(1.2f)).start();
+    }
+
+    private static void whenLaidOut(View v, Runnable r) {
+        if (v.isLaidOut()) {
+            r.run();
+            return;
+        }
+        v.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int l, int t, int rr, int b, int ol, int ot, int or, int ob) {
+                view.removeOnLayoutChangeListener(this);
+                view.post(r);
+            }
+        });
     }
 
     static void setVersion(Activity a) {
@@ -93,13 +151,15 @@ final class Sidebar {
     /** Mods/Settings: animate this screen's page in, from the direction of the item the user came from. */
     static void enterScreen(Activity a, int current) {
         int from = a.getIntent().getIntExtra(EXTRA_FROM, R.id.navHome);
+        lastScreen = current;
+        slideIndicator(a, from, current);
         enter(a.findViewById(R.id.screenContent), direction(from, current));
     }
 
     /** For Mods and Settings: every item leaves this screen for its destination. */
     static void bind(Activity a, int current) {
         setVersion(a);
-        highlight(a, current);
+        markSelected(a, current);
         if (a instanceof ComponentActivity) {
             ((ComponentActivity) a).getOnBackPressedDispatcher().addCallback((ComponentActivity) a, new OnBackPressedCallback(true) {
                 @Override
@@ -114,12 +174,10 @@ final class Sidebar {
         bindPane(a, current, R.id.navWorlds, PANE_WORLDS);
         a.findViewById(R.id.navMods).setOnClickListener(v -> {
             if (current == R.id.navMods) return;
-            highlight(a, R.id.navMods);
             exit(a.findViewById(R.id.screenContent), direction(current, R.id.navMods), () -> openMods(a, true, current));
         });
         a.findViewById(R.id.navSettings).setOnClickListener(v -> {
             if (current == R.id.navSettings) return;
-            highlight(a, R.id.navSettings);
             exit(a.findViewById(R.id.screenContent), direction(current, R.id.navSettings), () -> openSettings(a, true, current));
         });
     }
@@ -127,7 +185,6 @@ final class Sidebar {
     private static void bindPane(Activity a, int current, int navId, String pane) {
         a.findViewById(navId).setOnClickListener(v -> {
             if (current == navId) return;
-            highlight(a, navId);
             exit(a.findViewById(R.id.screenContent), direction(current, navId), () -> {
                 a.startActivity(new Intent(a, LauncherActivity.class).putExtra(EXTRA_PANE, pane).putExtra(EXTRA_FROM, current)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
