@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Latest News" on the launcher: CraftXR's own release notes, newest first (title|body|yyyy-MM-dd). -->
+<!-- "Latest News": bundled fallback for news.json in the repository (fetched at start), newest first (title|body|yyyy-MM-dd). -->
 <resources>
     <string-array name="news" translatable="false">
+        <item>Jump straight into a world|Tap a world in My Worlds and Minecraft opens right inside it.|2026-12-06</item>
+        <item>Settings per instance|Each instance can have its own performance profile, render distance and memory.|2026-12-06</item>
         <item>New look|A fresh home screen with sidebar navigation, your worlds and account in one place.|2026-12-06</item>
         <item>Performance profiles and VR comfort|Battery, Balanced or Quality in one tap. Turning, seated play, vignette and left-handed mode in Settings.|2026-12-06</item>
         <item>Mod updates and skins|Check for updates in Mods → Installed. Open Account to see your skin from the front and back.|2026-12-06</item>

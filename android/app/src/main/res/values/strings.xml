@@ -178,4 +178,7 @@
     <string name="clear_cache_title">Clear the cache?</string>
     <string name="clear_cache_body">Removes %1$s of temporary files: version lists, skins, icons and leftover modpack downloads. Worlds, instances and game files stay.</string>
     <string name="cache_cleared">Cache cleared</string>
+    <string name="update_title">CraftXR %1$s is available</string>
+    <string name="update_body">You have %1$s. The release page has the new APK and what changed.</string>
+    <string name="update_open">Open release page</string>
 </resources>

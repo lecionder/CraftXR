@@ -52,6 +52,7 @@ import dev.craftxr.core.CrashReporter;
 import dev.craftxr.core.LaunchContract;
 import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.PerfProfile;
+import dev.craftxr.minecraft.feed.LauncherFeed;
 import dev.craftxr.minecraft.launch.GameTuning;
 import dev.craftxr.core.Log;
 import dev.craftxr.core.download.DownloadBatch;
@@ -165,6 +166,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         animateIn();
         refreshInstances();
         loadManifest(false);
+        fetchFeed();
         handleDevIntent(getIntent());
         showPendingCrashReport();
     }
@@ -580,6 +582,23 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     /** CraftXR's own release notes (res/values/news.xml), "title|body|yyyy-MM-dd", newest first. */
     private String[][] news() {
         String[] raw = getResources().getStringArray(R.array.news);
+        // Newer news from the repository (news.json, fetched by fetchFeed) replaces the bundled list.
+        File cached = app.paths().cacheFile("news.json");
+        if (cached.isFile()) {
+            try {
+                List<LauncherFeed.Item> items = LauncherFeed.parseNews(new String(
+                        java.nio.file.Files.readAllBytes(cached.toPath()), java.nio.charset.StandardCharsets.UTF_8));
+                if (!items.isEmpty()) {
+                    raw = new String[items.size()];
+                    for (int k = 0; k < raw.length; k++) {
+                        LauncherFeed.Item it = items.get(k);
+                        raw[k] = it.title.replace('|', '/') + "|" + it.body.replace('|', '/') + "|" + it.date;
+                    }
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Cached news unreadable", e);
+            }
+        }
         String[][] out = new String[raw.length][];
         for (int k = 0; k < raw.length; k++) {
             String[] parts = raw[k].split("\\|", 3);
@@ -593,6 +612,52 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             out[k] = new String[]{parts[0], parts.length > 1 ? parts[1] : "", date};
         }
         return out;
+    }
+
+    /** News from the repository and the newest launcher release; both optional (offline = bundled news). */
+    private void fetchFeed() {
+        io.execute(() -> {
+            try {
+                String json = LauncherFeed.fetchNewsJson(app.http());
+                File f = app.paths().cacheFile("news.json");
+                //noinspection ResultOfMethodCallIgnored
+                f.getParentFile().mkdirs();
+                java.nio.file.Files.write(f.toPath(), json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                main.post(() -> {
+                    if (!isDestroyed()) showNews();
+                });
+            } catch (IOException | RuntimeException e) {
+                Log.i(TAG, "News not updated: " + e.getMessage());
+            }
+            try {
+                LauncherFeed.Release r = LauncherFeed.newerRelease(app.http(), BuildConfig.VERSION_NAME);
+                if (r != null) main.post(() -> {
+                    if (!isDestroyed()) offerUpdate(r);
+                });
+            } catch (IOException | RuntimeException e) {
+                Log.i(TAG, "Update check skipped: " + e.getMessage());
+            }
+        });
+    }
+
+    /** A newer CraftXR release: tell once per version and link to its page (nothing is installed from here). */
+    private void offerUpdate(LauncherFeed.Release r) {
+        android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (r.version.equals(prefs.getString("updateSeen", null))) return;
+        prefs.edit().putString("updateSeen", r.version).apply();
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.update_title, r.version))
+                .setMessage(getString(R.string.update_body, BuildConfig.VERSION_NAME)
+                        + (r.notes.isEmpty() ? "" : "\n\n" + r.notes))
+                .setPositiveButton(R.string.update_open, (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(r.pageUrl)));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        snack(R.string.no_browser);
+                    }
+                })
+                .setNegativeButton(R.string.not_now, null)
+                .show();
     }
 
     private void showNews() {

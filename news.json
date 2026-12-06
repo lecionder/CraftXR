@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "title": "Jump straight into a world",
+      "body": "Tap a world in My Worlds and Minecraft opens right inside it.",
+      "date": "2026-12-06"
+    },
+    {
+      "title": "Settings per instance",
+      "body": "Each instance can have its own performance profile, render distance and memory.",
+      "date": "2026-12-06"
+    },
+    {
+      "title": "New look",
+      "body": "A fresh home screen with sidebar navigation, your worlds and account in one place.",
+      "date": "2026-12-06"
+    },
+    {
+      "title": "Performance profiles and VR comfort",
+      "body": "Battery, Balanced or Quality in one tap. Turning, seated play, vignette and left-handed mode in Settings.",
+      "date": "2026-12-06"
+    },
+    {
+      "title": "Mods, modpacks and resource packs",
+      "body": "Browse and install from Modrinth and CurseForge, right in the headset.",
+      "date": "2026-12-06"
+    }
+  ]
+}
