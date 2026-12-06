@@ -147,6 +147,11 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   `GetActionOrigins` and `GetActionBindingInfo` (also skips unconvertible paths)
 - ✅ Logs: each session's log moves to `logs/history` and `logs/game/history`; logs and crash reports older than 7 days
   are deleted (also Minecraft's archived logs and crash reports per instance). Diagnostics lists earlier sessions
+- ✅ Content browser ("Mods & packs"): Modrinth (and CurseForge with an API key) search for Fabric mods, modpacks
+  and resource packs of the selected instance; required dependencies; SHA-1-verified downloads; Installed tab with
+  remove; modpacks (.mrpack, CurseForge zip) become a new instance (Fabric + supported versions only). CraftXR's own
+  Vivecraft/Sodium are skipped when the pack brings them. Builds + unit-tested; headset test pending
+- ⬜ Content browser: updates for installed content, pack's own Fabric loader version, shader packs (Iris on GLES?)
 - ✅ Vivecraft jar: **upstream** (Modrinth) works thanks to patch 0002; QuestCraft's fork is not needed
 - ⬜ Vivecraft config defaults for Quest 3S (refresh rate, render scale, seated/standing)
 - ⬜ Verify supported-version list against Vivecraft releases

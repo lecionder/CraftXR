@@ -75,6 +75,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
 - Microsoft client ID: `android/secrets.properties` → `BuildConfig.MSA_CLIENT_ID` (see docs/MICROSOFT_AUTH.md).
   Never commit it, never hardcode another launcher's ID, never log tokens.
 - Account data: `filesDir/auth/account.bin`, encrypted via `KeystoreCipher`.
+- CurseForge API key (content browser): `android/secrets.properties` `craftxr.curseforgeApiKey` →
+  `BuildConfig.CURSEFORGE_API_KEY`. Never commit it. Without it the browser is Modrinth-only. Files whose author
+  forbids third-party downloads (`downloadUrl` null) are never fetched another way.
 
 ## Conventions
 

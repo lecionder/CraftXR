@@ -93,4 +93,17 @@
     <string name="starting_minecraft">Starting Minecraft…</string>
     <string name="game_failed_title">Minecraft could not start</string>
     <string name="game_failed_body">The game stopped with code %1$d.\n\n%2$s\n\nThe log has the details.</string>
+    <string name="content_title">Mods &amp; packs</string>
+    <string name="content_button">Mods &amp; packs</string>
+    <string name="source_modrinth">Modrinth</string>
+    <string name="source_curseforge">CurseForge</string>
+    <string name="type_mods">Mods</string>
+    <string name="type_modpacks">Modpacks</string>
+    <string name="type_resource_packs">Resource packs</string>
+    <string name="type_installed">Installed</string>
+    <string name="search_hint">Search…</string>
+    <string name="search">Search</string>
+    <string name="installed">Installed</string>
+    <string name="remove">Remove</string>
+    <string name="website_only">Website only</string>
 </resources>

@@ -147,6 +147,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
         downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> onPlay());
+        findViewById(R.id.contentButton).setOnClickListener(v -> {
+            Instance sel = selectedInstance();
+            if (sel == null) return;
+            startActivity(new Intent(this, ContentActivity.class).putExtra(ContentActivity.EXTRA_INSTANCE, sel.id));
+        });
 
         connectivity = getSystemService(ConnectivityManager.class);
         animateIn();

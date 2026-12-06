@@ -8,6 +8,11 @@ if (secretsFile.exists()) secretsFile.withInputStream { secrets.load(it) }
 def msaClientId = (project.findProperty('craftxr.msaClientId') ?: secrets.getProperty('craftxr.msaClientId')
         ?: System.getenv('CRAFTXR_MSA_CLIENT_ID') ?: '').toString().trim()
 if (!(msaClientId ==~ /^[0-9a-fA-F-]{0,36}$/)) throw new GradleException('craftxr.msaClientId must be an Azure application (client) ID GUID')
+// CurseForge API key for the content browser (console.curseforge.com). Never committed: android/secrets.properties
+// (craftxr.curseforgeApiKey=...), -Pcraftxr.curseforgeApiKey=..., or env CRAFTXR_CURSEFORGE_API_KEY. Empty = Modrinth only.
+def curseforgeApiKey = (project.findProperty('craftxr.curseforgeApiKey') ?: secrets.getProperty('craftxr.curseforgeApiKey')
+        ?: System.getenv('CRAFTXR_CURSEFORGE_API_KEY') ?: '').toString().trim()
+if (!(curseforgeApiKey ==~ /^[A-Za-z0-9$.\/_+=-]{0,128}$/)) throw new GradleException('craftxr.curseforgeApiKey has unexpected characters')
 
 android {
     namespace 'dev.craftxr.launcher'
@@ -23,6 +28,8 @@ android {
         ndk { abiFilters 'arm64-v8a' } // Quest 3S is ARM64 only
         buildConfigField 'String', 'MILESTONE', '"M4"'
         buildConfigField 'String', 'MSA_CLIENT_ID', "\"${msaClientId}\""
+        // The pattern above excludes quotes and backslashes, so the key is a valid Java string literal as is.
+        buildConfigField 'String', 'CURSEFORGE_API_KEY', "\"${curseforgeApiKey}\""
     }
 
     buildTypes {
