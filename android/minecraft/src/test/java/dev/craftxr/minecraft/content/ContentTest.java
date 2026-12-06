@@ -188,6 +188,21 @@ public class ContentTest {
         assertEquals(Collections.singletonList("ov/"), p.overrides);
     }
 
+    @Test
+    public void summaryCountsModsAndPacks() {
+        InstalledContent c = new InstalledContent();
+        assertEquals("", c.summary());
+        for (ContentType t : new ContentType[]{ContentType.MOD, ContentType.MOD, ContentType.RESOURCE_PACK}) {
+            InstalledContent.Entry e = new InstalledContent.Entry();
+            e.type = t;
+            c.entries.add(e);
+        }
+        assertEquals("2 mods · 1 resource pack", c.summary());
+        c.modpack = new InstalledContent.Modpack();
+        c.modpack.title = "Fabulously";
+        assertEquals("Fabulously · 2 mods · 1 resource pack", c.summary());
+    }
+
     private static void put(ZipOutputStream z, String name, String text) throws Exception {
         z.putNextEntry(new ZipEntry(name));
         z.write(text.getBytes(StandardCharsets.UTF_8));

@@ -62,6 +62,8 @@ import dev.craftxr.minecraft.ManifestRepository;
 import dev.craftxr.minecraft.SupportedVersions;
 import dev.craftxr.minecraft.VersionManifest;
 import dev.craftxr.minecraft.VersionMetadata;
+import dev.craftxr.minecraft.Worlds;
+import dev.craftxr.minecraft.content.InstalledContent;
 import dev.craftxr.minecraft.auth.Account;
 import dev.craftxr.minecraft.auth.AuthException;
 import dev.craftxr.minecraft.install.FabricMeta;
@@ -287,7 +289,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         List<Instance> all = new ArrayList<>(store.list());
         // Most recently played first, then newest.
         Collections.sort(all, (a, b) -> Long.compare(Math.max(b.lastPlayedAt, b.createdAt), Math.max(a.lastPlayedAt, a.createdAt)));
-        for (Instance i : all) rows.add(new InstanceAdapter.Row(i, InstallState.inspect(app.paths(), i.minecraftVersion)));
+        for (Instance i : all) {
+            rows.add(new InstanceAdapter.Row(i, InstallState.inspect(app.paths(), i.minecraftVersion),
+                    InstalledContent.read(store.dirOf(i)).summary()));
+        }
         Instance sel = selectedInstance();
         adapter.submit(rows, sel == null ? null : sel.id, app.config().memoryMb);
         updateSelection();
@@ -321,6 +326,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private void updateSelection() {
         LauncherConfig c = app.config();
         Instance i = selectedInstance();
+        showWorlds(i);
         if (i == null) {
             selectedName.setText("");
             selectedVersion.setText("—");
@@ -354,6 +360,33 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         playButton.setBackgroundResource(running ? R.drawable.bg_stop : R.drawable.bg_play);
         playButton.setText(running ? getString(R.string.stop_game_caps)
                 : c.devImmersiveTest ? "PLAY · TEST" : getString(R.string.play));
+    }
+
+    private static final int MAX_WORLDS = 4;
+
+    /** The selected instance's singleplayer worlds, most recently played first. */
+    private void showWorlds(Instance i) {
+        android.widget.LinearLayout list = findViewById(R.id.worldsList);
+        list.removeAllViews();
+        List<Worlds.World> worlds = i == null ? Collections.<Worlds.World>emptyList() : Worlds.list(store.dirOf(i));
+        long now = System.currentTimeMillis();
+        android.view.LayoutInflater inflater = getLayoutInflater();
+        for (int n = 0; n < Math.min(MAX_WORLDS, worlds.size()); n++) {
+            Worlds.World w = worlds.get(n);
+            View row = inflater.inflate(R.layout.item_world, list, false);
+            ((TextView) row.findViewById(R.id.worldName)).setText(w.folder);
+            ((TextView) row.findViewById(R.id.worldWhen)).setText(Worlds.ago(w.lastPlayed, now));
+            ImageView icon = row.findViewById(R.id.worldIcon);
+            Bitmap b = w.icon != null && w.icon.length() < 256 * 1024
+                    ? android.graphics.BitmapFactory.decodeFile(w.icon.getPath()) : null;
+            if (b != null) icon.setImageBitmap(b);
+            else icon.setImageResource(R.drawable.ic_world);
+            list.addView(row);
+        }
+        TextView label = findViewById(R.id.worldsLabel);
+        label.setText(worlds.size() > MAX_WORLDS
+                ? getString(R.string.worlds) + "  ·  " + worlds.size() : getString(R.string.worlds));
+        findViewById(R.id.worldsEmpty).setVisibility(i != null && worlds.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     /** While the panel is visible: notice the game starting or ending (it runs in another process). */

@@ -26,10 +26,13 @@ final class InstanceAdapter extends RecyclerView.Adapter<InstanceAdapter.Holder>
     static final class Row {
         final Instance instance;
         final InstallState install;
+        /** Added content ("3 mods · 1 resource pack"), or empty. */
+        final String content;
 
-        Row(Instance instance, InstallState install) {
+        Row(Instance instance, InstallState install, String content) {
             this.instance = instance;
             this.install = install;
+            this.content = content == null ? "" : content;
         }
     }
 
@@ -69,7 +72,7 @@ final class InstanceAdapter extends RecyclerView.Adapter<InstanceAdapter.Holder>
         h.name.setText(i.name);
         h.version.setText(i.minecraftVersion);
         String mem = i.memoryMbOverride != null ? i.memoryMbOverride + " MB (custom)" : defaultMemoryMb + " MB";
-        h.meta.setText(r.install.describe() + " · Fabric + Vivecraft · " + mem);
+        h.meta.setText(r.install.describe() + " · " + (r.content.isEmpty() ? "Fabric + Vivecraft" : r.content) + " · " + mem);
         int dot;
         switch (r.install.status) {
             case INSTALLED: dot = R.color.cx_ok; break;

@@ -109,4 +109,6 @@
     <string name="game_running">● Minecraft is running</string>
     <string name="stop_game">Stop game</string>
     <string name="stop_game_caps">STOP GAME</string>
+    <string name="worlds">WORLDS</string>
+    <string name="worlds_empty">No worlds yet. Create one in Minecraft: Singleplayer → Create New World.</string>
 </resources>

@@ -89,6 +89,20 @@ public final class InstalledContent {
         return out;
     }
 
+    /** Short summary for the instance list, e.g. "Pack · 3 mods · 1 resource pack"; empty when nothing was added. */
+    public String summary() {
+        int mods = 0, packs = 0;
+        for (Entry e : entries) {
+            if (e.type == ContentType.MOD) mods++;
+            else if (e.type == ContentType.RESOURCE_PACK) packs++;
+        }
+        StringBuilder sb = new StringBuilder();
+        if (modpack != null && modpack.title != null) sb.append(modpack.title);
+        if (mods > 0) sb.append(sb.length() > 0 ? " · " : "").append(mods).append(mods == 1 ? " mod" : " mods");
+        if (packs > 0) sb.append(sb.length() > 0 ? " · " : "").append(packs).append(packs == 1 ? " resource pack" : " resource packs");
+        return sb.toString();
+    }
+
     /**
      * Removes the entry and deletes its files (only inside the instance's mods/ and resourcepacks/ folders).
      * Dependencies nothing else needs are kept; the player can remove them separately.
