@@ -36,7 +36,11 @@ android {
         ndkBuild { path 'src/main/jni/Android.mk' } // libcraftxr.so: JVM bootstrap for the :game process
     }
     sourceSets {
-        main { assets.srcDirs += "$buildDir/generated/probeAssets" }
+        main {
+            assets.srcDirs += "$buildDir/generated/probeAssets"
+            // Prebuilt third-party .so files from tools/build-mobileglues.ps1 (git-ignored).
+            jniLibs.srcDirs += "$rootDir/native-out"
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_11

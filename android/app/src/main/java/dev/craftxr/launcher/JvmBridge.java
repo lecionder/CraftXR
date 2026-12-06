@@ -21,4 +21,11 @@ final class JvmBridge {
      */
     static native int nativeRun(String javaHome, String libraryPath, String[] vmOptions, String mainClass,
                                 String[] args, String logFile, String[] errorOut);
+
+    /**
+     * Loads MobileGlues, creates an OpenGL 3.2 core context on an offscreen surface, compiles
+     * GLSL 150 shaders, draws into a framebuffer and reads a pixel back. Returns flat JSON
+     * ({@code glOk}, {@code glVersion}, {@code glRenderer}, {@code glError}, ...).
+     */
+    static native String nativeGlProbe(String mobileGluesDir);
 }

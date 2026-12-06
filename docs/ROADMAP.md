@@ -62,7 +62,12 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   HTTPS 200 from Mojang; 1.5 s), result shown on the panel after returning from immersive
 - ⬜ Launch Fabric's Knot with the real Minecraft classpath (headless smoke test up to GL init)
 - ⬜ Android-patched LWJGL 3.3.x + GLFW shim (EGL surface, input)
-- ⬜ GL→GLES translation layer spike (gl4es vs Mesa) — boot to title screen on headset
+- ✅ GL layer chosen: **MobileGlues** (LGPL-2.1, GL 4.x on GLES 3.2), built from source with a project-local
+  NDK r27d + CMake + Ninja (`tools/fetch-toolchain.ps1`, `tools/build-mobileglues.ps1`)
+- ✅ **Ran on Quest 3S (2026-12-06):** in `:game`, MobileGlues gives an OpenGL 3.2 core context ("4.0.0
+  MobileGlues 2.0.1" on Adreno 740 / GLES 3.2); GLSL 150 core shaders compile (86 ms), texture FBO is
+  complete, drawn pixel reads back exactly (51,153,255,255), no GL errors
+- ⬜ Boot to the Minecraft title screen on the headset (needs LWJGL + GLFW shim, and a signed-in install)
 
 ## Milestone 5 — Vivecraft & OpenXR
 - ⬜ OpenXR loader packaging; pass `JavaVM*`/activity to Vivecraft (XR_KHR_android_create_instance)

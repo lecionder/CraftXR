@@ -92,7 +92,8 @@ See `CraftXRPaths`:
 | Game JRE | Java 21 (MC ≥ 1.20.5), Java 17 (1.18–1.20.4) | Mojang `javaVersion` requirement; ARM64 Android JRE builds (PojavLauncher/QuestCraft lineage, GPL-2.0+CE) |
 | LWJGL | 3.3.x Android-patched build (M4) | Must match what the target MC version expects |
 | OpenXR | Khronos `openxr_loader` 1.0.x for Android (Meta's runtime) | Vivecraft's OpenXR backend via LWJGL `org.lwjgl.openxr` |
-| Rendering | GLES 3.2 via a GL→GLES translation layer (M4 decision) | Minecraft needs desktop GL; candidates: gl4es (MIT), Mesa Zink/virgl (MIT). **Not** LightThinWrapper. |
+| Rendering | Desktop GL 3.2+ via **MobileGlues** (LGPL-2.1) on GLES 3.2 | Verified on Quest 3S (GL 3.2 core context, GLSL 150). gl4es stops at GL 2.1; Mesa Zink depends on the Adreno Vulkan driver. **Not** LightThinWrapper. |
+| Native toolchain (deps) | NDK r27d, CMake 4.5.1, Ninja 1.13.2 in `android/.toolchain` | Needed for MobileGlues (C++20). App's own JNI still builds with Unity's NDK r23b |
 
 ## 5. Unity's role (decision)
 
@@ -108,8 +109,8 @@ Revisit if Vivecraft's OpenXR backend turns out to need an externally created se
 1. **Microsoft sign-in client ID.** Calling `api.minecraftservices.com` requires an Azure app that
    Mojang has approved for Minecraft login. CraftXR needs its own registration — reusing QuestCraft's
    client ID is not acceptable. User action required before M3 can be completed end-to-end.
-2. **GL translation layer.** Most performant option on Quest (LightThinWrapper) is PolyForm Shield and
-   excluded; gl4es / Mesa need evaluation for MC 1.21 shaders (M4 spike).
+2. **GL translation layer.** LightThinWrapper (PolyForm Shield) is excluded; MobileGlues passes the basic
+   GL 3.2 core test on Quest 3S. Still unproven: Minecraft's full shader set, Sodium, and frame time in VR.
 3. **Vivecraft OpenXR on Android.** Needs an Android-aware OpenXR instance creation path; QuestCraft
    maintains a fork. License and upstream status to be checked in M5.
 4. **JRE distribution.** ARM64 Android JRE zips must be downloaded at first run (GPL-2.0+CE: provide

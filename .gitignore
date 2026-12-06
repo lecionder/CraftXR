@@ -28,3 +28,4 @@ captures/
 # Secrets
 secrets.properties
 /android/.toolchain/
+/android/native-out/

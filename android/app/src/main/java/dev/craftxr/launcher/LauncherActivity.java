@@ -645,6 +645,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 {"java.vm.name", "VM"}, {"java.version", "Version"}, {"os.arch", "Arch"},
                 {"processors", "CPU cores"}, {"maxHeapMb", "Max heap (MB)"}, {"threads", "Threads"},
                 {"sha256", "SHA-256"}, {"zlib", "zlib"}, {"files", "Files"}, {"https", "HTTPS"},
+                {"glVersion", "OpenGL"}, {"glRenderer", "GL renderer"}, {"glslVersion", "GLSL"},
+                {"glShaderMs", "GLSL 150 compile (ms)"}, {"glPixel", "Rendered pixel (RGBA)"},
+                {"glError", "GL error"}, {"glVertexLog", "Vertex shader log"}, {"glFragmentLog", "Fragment shader log"},
+                {"glLinkLog", "Link log"},
                 {"failures", "Failed checks"}, {"bootError", "Boot error"}, {"exitCode", "Exit code"},
                 {"elapsedMs", "Probe time (ms)"}, {"wallMs", "Total time (ms)"}};
         for (String[] r : rows) {

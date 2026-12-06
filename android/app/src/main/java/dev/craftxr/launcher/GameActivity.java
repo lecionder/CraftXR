@@ -83,6 +83,7 @@ public final class GameActivity extends Activity {
         //noinspection ResultOfMethodCallIgnored
         result.delete();
         long t0 = System.currentTimeMillis();
+        String gl = runGlProbe(paths);
         int code;
         String error = null;
         try {
@@ -120,11 +121,28 @@ public final class GameActivity extends Activity {
             code = -100;
             error = e.toString();
         }
-        writeResult(result, code, error, System.currentTimeMillis() - t0);
+        writeResult(result, code, error, gl, System.currentTimeMillis() - t0);
+    }
+
+    /** Desktop GL through MobileGlues; runs before the JVM so a GL crash is easy to attribute. */
+    private String runGlProbe(CraftXRPaths paths) {
+        File mgDir = new File(paths.external, "mobileglues");
+        if (!mgDir.isDirectory() && !mgDir.mkdirs()) Log.w(TAG, "Cannot create " + mgDir);
+        if (!new File(getApplicationInfo().nativeLibraryDir, "libmobileglues.so").isFile()) {
+            return "{\"glOk\":false,\"glError\":\"libmobileglues.so not bundled (run tools/build-mobileglues.ps1)\"}";
+        }
+        try {
+            String json = JvmBridge.nativeGlProbe(mgDir.getPath());
+            Log.i(TAG, "GL probe: " + json);
+            return json;
+        } catch (Throwable e) {
+            Log.e(TAG, "GL probe failed", e);
+            return "{\"glOk\":false,\"glError\":\"" + e.getClass().getSimpleName() + "\"}";
+        }
     }
 
     /** Adds the native exit code (and boot error) to what the probe wrote, or creates the file. */
-    private static void writeResult(File result, int code, String error, long wallMs) {
+    private static void writeResult(File result, int code, String error, String glJson, long wallMs) {
         Gson gson = new Gson();
         JsonObject o = null;
         try {
@@ -139,6 +157,16 @@ public final class GameActivity extends Activity {
             o.addProperty("ok", false);
         }
         if (code != 0) o.addProperty("ok", false);
+        try {
+            JsonObject gl = gson.fromJson(glJson, JsonObject.class);
+            if (gl != null) {
+                for (String k : gl.keySet()) o.add(k, gl.get(k));
+                if (!gl.has("glOk") || !gl.get("glOk").getAsBoolean()) o.addProperty("ok", false);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Unreadable GL probe result: " + glJson, e);
+            o.addProperty("ok", false);
+        }
         o.addProperty("exitCode", code);
         if (error != null) o.addProperty("bootError", error);
         o.addProperty("wallMs", wallMs);
