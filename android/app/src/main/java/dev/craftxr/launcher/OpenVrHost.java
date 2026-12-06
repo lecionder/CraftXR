@@ -24,11 +24,15 @@ final class OpenVrHost {
         return new File(activity.getApplicationInfo().nativeLibraryDir, LIBRARY).isFile();
     }
 
-    /** @return null on success, otherwise an error message. */
+    /**
+     * @param refreshRateHz display refresh rate to request (closest supported); 0 = runtime's highest
+     * @return null on success, otherwise an error message.
+     */
     @Nullable
-    static String init(Activity activity) {
-        return nativeInit(activity, new File(activity.getApplicationInfo().nativeLibraryDir, LIBRARY).getPath());
+    static String init(Activity activity, int refreshRateHz) {
+        return nativeInit(activity, new File(activity.getApplicationInfo().nativeLibraryDir, LIBRARY).getPath(),
+                refreshRateHz);
     }
 
-    private static native String nativeInit(Activity activity, String libPath);
+    private static native String nativeInit(Activity activity, String libPath, int refreshRateHz);
 }

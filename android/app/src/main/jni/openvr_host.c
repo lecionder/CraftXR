@@ -10,11 +10,13 @@
 #define TAG "CraftXR/OpenVR"
 
 typedef int (*set_android_fn)(JavaVM *vm, jobject activity);
+typedef void (*set_refresh_fn)(float hz);
 
 static jobject g_activity;  // kept for the life of the :game process (it ends with the game)
 
 JNIEXPORT jstring JNICALL
-Java_dev_craftxr_launcher_OpenVrHost_nativeInit(JNIEnv *env, jclass clazz, jobject activity, jstring libPath) {
+Java_dev_craftxr_launcher_OpenVrHost_nativeInit(JNIEnv *env, jclass clazz, jobject activity, jstring libPath,
+                                                 jint refreshHz) {
     (void) clazz;
     char msg[512];
     const char *path = (*env)->GetStringUTFChars(env, libPath, NULL);
@@ -37,6 +39,8 @@ Java_dev_craftxr_launcher_OpenVrHost_nativeInit(JNIEnv *env, jclass clazz, jobje
         snprintf(msg, sizeof msg, "craftxr_openvr_set_android returned %d", rc);
         return (*env)->NewStringUTF(env, msg);
     }
-    __android_log_print(ANDROID_LOG_INFO, TAG, "OpenComposite host info set");
+    set_refresh_fn set_refresh = (set_refresh_fn) dlsym(lib, "craftxr_openvr_set_refresh_rate");
+    if (set_refresh) set_refresh((float) refreshHz);
+    __android_log_print(ANDROID_LOG_INFO, TAG, "OpenComposite host info set (refresh %d Hz)", (int) refreshHz);
     return NULL;
 }

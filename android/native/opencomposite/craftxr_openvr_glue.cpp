@@ -46,6 +46,20 @@ EXPORT int craftxr_openvr_set_android(JavaVM *artVm, jobject activity)
 	return 0;
 }
 
+static float g_refreshRate = 0;
+
+// Display refresh rate the launcher asks for (Hz); OpenComposite picks the closest supported rate when the
+// session starts (patch 0004). 0 = runtime's highest.
+EXPORT void craftxr_openvr_set_refresh_rate(float hz)
+{
+	g_refreshRate = hz;
+}
+
+EXPORT float craftxr_openvr_refresh_rate(void)
+{
+	return g_refreshRate;
+}
+
 // Captures the EGL objects of the GL context current on the calling thread (the real GLES context
 // under MobileGlues). Must run on the render thread before the first VRCompositor Submit.
 // Returns 0 on success, a negative value if no context is current or the config cannot be found.

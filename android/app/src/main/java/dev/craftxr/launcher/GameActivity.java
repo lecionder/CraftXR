@@ -130,7 +130,7 @@ public final class GameActivity extends Activity {
                 if (new File(nativeDir, "libopenal.so").isFile()) probeArgs.add("openal");
                 // Vivecraft's VR path: LWJGL openvr -> OpenComposite -> OpenXR (tools/build-opencomposite.ps1).
                 if (OpenVrHost.isAvailable(this) && new File(nativeDir, "liblwjgl_openvr.so").isFile()) {
-                    String vrErr = OpenVrHost.init(this);
+                    String vrErr = OpenVrHost.init(this, req.refreshRateHz);
                     if (vrErr == null) probeArgs.add("openvr");
                     else Log.w(TAG, "OpenVR host setup failed: " + vrErr);
                 }
@@ -246,7 +246,7 @@ public final class GameActivity extends Activity {
                         + plan.missing.get(0).getName() + "). Install the instance again to repair it.");
             }
             if (OpenVrHost.isAvailable(this)) {
-                String vrErr = OpenVrHost.init(this);
+                String vrErr = OpenVrHost.init(this, req.refreshRateHz);
                 if (vrErr != null) Log.w(TAG, "OpenVR host setup failed (Vivecraft will stay flat): " + vrErr);
             }
             Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);

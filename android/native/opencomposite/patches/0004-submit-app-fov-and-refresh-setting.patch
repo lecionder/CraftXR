@@ -1,0 +1,90 @@
+diff --git a/DrvOpenXR/XrBackend.cpp b/DrvOpenXR/XrBackend.cpp
+index fb300d9..d7e6ccf 100644
+--- a/DrvOpenXR/XrBackend.cpp
++++ b/DrvOpenXR/XrBackend.cpp
+@@ -37,13 +37,18 @@
+ #endif
+ 
+ #include <chrono>
++#include <cmath>
+ #include <ranges>
+ #include <type_traits>
+ 
+ // CraftXR host glue (android/native/opencomposite/craftxr_openvr_glue.cpp)
+ #ifdef ANDROID
+ extern "C" int craftxr_openvr_bind_current_egl(void);
++extern "C" float craftxr_openvr_refresh_rate(void);
+ #endif
++// CraftXR: FOV the app's projection matrices were built from (XrHMD.cpp).
++extern XrFovf craftxr_app_fov[2];
++extern bool craftxr_app_fov_set[2];
+ 
+ using namespace vr;
+ 
+@@ -360,8 +365,16 @@ void XrBackend::CheckOrInitCompositors(const vr::Texture_t* tex)
+ 			std::vector<float> refreshRates(refreshRateCount);
+ 			OOVR_FAILED_XR_ABORT(xrEnumerateDisplayRefreshRatesFB_p(xr_session.get(), refreshRateCount, &refreshRateCount, refreshRates.data()));
+ 
+-			auto maxRefreshRate = *std::max_element(refreshRates.begin(), refreshRates.end());
+-			OOVR_FAILED_XR_ABORT(xrRequestDisplayRefreshRateFB_p(xr_session.get(), maxRefreshRate));
++			// CraftXR: the launcher's refresh-rate setting (closest supported rate); the highest only if unset.
++			float chosenRefreshRate = *std::max_element(refreshRates.begin(), refreshRates.end());
++			float wantedRefreshRate = craftxr_openvr_refresh_rate();
++			if (wantedRefreshRate > 0) {
++				for (float rate : refreshRates)
++					if (fabsf(rate - wantedRefreshRate) < fabsf(chosenRefreshRate - wantedRefreshRate))
++						chosenRefreshRate = rate;
++			}
++			OOVR_LOGF("CraftXR refresh rate %.0f Hz (wanted %.0f)", chosenRefreshRate, wantedRefreshRate);
++			OOVR_FAILED_XR_ABORT(xrRequestDisplayRefreshRateFB_p(xr_session.get(), chosenRefreshRate));
+ 
+ #else
+ 			OOVR_ABORT("Application is trying to submit an OpenGL texture, which OpenComposite supports but is disabled in this build");
+@@ -418,7 +431,9 @@ void XrBackend::WaitForTrackingData()
+ 	OOVR_FAILED_XR_SOFT_ABORT(xrLocateViews(xr_session.get(), &locateInfo, &viewState, XruEyeCount, &viewCount, views));
+ 
+ 	for (int eye = 0; eye < XruEyeCount; eye++) {
+-		projectionViews[eye].fov = views[eye].fov;
++		// CraftXR: describe the frame with the FOV the app rendered it with (see XrHMD.cpp), not the
++		// runtime's current one, or each eye's image is shifted sideways and the eyes do not fuse.
++		projectionViews[eye].fov = craftxr_app_fov_set[eye] ? craftxr_app_fov[eye] : views[eye].fov;
+ 
+ 		XrPosef pose = views[eye].pose;
+ 
+diff --git a/DrvOpenXR/XrHMD.cpp b/DrvOpenXR/XrHMD.cpp
+index 13f7728..9ac6d46 100644
+--- a/DrvOpenXR/XrHMD.cpp
++++ b/DrvOpenXR/XrHMD.cpp
+@@ -17,6 +17,12 @@ void XrHMD::GetRecommendedRenderTargetSize(uint32_t* width, uint32_t* height)
+ 	*height = (uint32_t)((float)xr_main_view(XruEyeLeft).recommendedImageRectHeight * oovr_global_configuration.SupersampleRatio());
+ }
+ 
++// CraftXR: the FOV each eye's projection was last handed out with. Apps (Vivecraft) build their projection
++// once and cache it, while the runtime's FOV changes after startup (Quest 3S: lens/IPD position). Frames are
++// submitted with this FOV so the compositor shows them with the projection they were rendered with.
++XrFovf craftxr_app_fov[2];
++bool craftxr_app_fov_set[2] = { false, false };
++
+ // from BaseSystem
+ 
+ vr::HmdMatrix44_t XrHMD::GetProjectionMatrix(vr::EVREye eEye, float fNearZ, float fFarZ, EGraphicsAPIConvention convention)
+@@ -53,6 +59,9 @@ vr::HmdMatrix44_t XrHMD::GetProjectionMatrix(vr::EVREye eEye, float fNearZ, floa
+ 	    (int)eEye, (int)convention, fNearZ, fFarZ, (unsigned long long)state.viewStateFlags,
+ 	    fov.angleLeft, fov.angleRight, fov.angleUp, fov.angleDown);
+ 
++	craftxr_app_fov[eEye] = fov;
++	craftxr_app_fov_set[eEye] = true;
++
+ 	float twoNear = fNearZ * 2;
+ 	float tanL = tanf(fov.angleLeft);
+ 	float tanR = tanf(fov.angleRight);
+@@ -140,6 +149,9 @@ void XrHMD::GetProjectionRaw(vr::EVREye eEye, float* pfLeft, float* pfRight, flo
+ 	if (fov.angleDown == 0.0f && fov.angleUp == 0.0f)
+ 		OOVR_LOG("Warning! FOV is 0");
+ 
++	craftxr_app_fov[eEye] = fov;
++	craftxr_app_fov_set[eEye] = true;
++
+ 	*pfTop = tanf(fov.angleDown);
+ 	*pfBottom = tanf(fov.angleUp);
+ 	*pfLeft = tanf(fov.angleLeft);

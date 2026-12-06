@@ -1,0 +1,51 @@
+diff --git a/DrvOpenXR/XrBackend.cpp b/DrvOpenXR/XrBackend.cpp
+index ee9a974..fb300d9 100644
+--- a/DrvOpenXR/XrBackend.cpp
++++ b/DrvOpenXR/XrBackend.cpp
+@@ -434,6 +434,16 @@ void XrBackend::WaitForTrackingData()
+ 
+ 		projectionViews[eye].pose = pose;
+ 	}
++	static int craftxrFrames = 0;
++	if (craftxrFrames < 3 || (craftxrFrames % 1000) == 0) {
++		for (int eye = 0; eye < XruEyeCount; eye++) {
++			const XrCompositionLayerProjectionView& v = projectionViews[eye];
++			OOVR_LOGF("CraftXR frame %d eye=%d flags=0x%llx pos=(%f,%f,%f) fov L=%f R=%f U=%f D=%f", craftxrFrames, eye,
++			    (unsigned long long)viewState.viewStateFlags, v.pose.position.x, v.pose.position.y, v.pose.position.z,
++			    v.fov.angleLeft, v.fov.angleRight, v.fov.angleUp, v.fov.angleDown);
++		}
++	}
++	craftxrFrames++;
+ 
+ 	// If we're not on the game's graphics API yet, don't actually mark us as having started the frame.
+ 	// Instead, set a different flag so we'll call this method again when it's available.
+diff --git a/DrvOpenXR/XrHMD.cpp b/DrvOpenXR/XrHMD.cpp
+index ed3ade6..13f7728 100644
+--- a/DrvOpenXR/XrHMD.cpp
++++ b/DrvOpenXR/XrHMD.cpp
+@@ -48,6 +48,10 @@ vr::HmdMatrix44_t XrHMD::GetProjectionMatrix(vr::EVREye eEye, float fNearZ, floa
+ 	// Also calculate the projection matrix as row major (so one column determines one value when multiplied with a
+ 	// vector) and then transpose it back to being a column-major vector.
+ 	XrFovf& fov = views[eEye].fov;
++	// CraftXR diagnostics: what the app's (usually cached) projection is built from.
++	OOVR_LOGF("CraftXR GetProjectionMatrix eye=%d conv=%d near=%f far=%f flags=0x%llx fov L=%f R=%f U=%f D=%f",
++	    (int)eEye, (int)convention, fNearZ, fFarZ, (unsigned long long)state.viewStateFlags,
++	    fov.angleLeft, fov.angleRight, fov.angleUp, fov.angleDown);
+ 
+ 	float twoNear = fNearZ * 2;
+ 	float tanL = tanf(fov.angleLeft);
+@@ -176,6 +180,14 @@ vr::HmdMatrix34_t XrHMD::GetEyeToHeadTransform(vr::EVREye eEye)
+ 		}
+ 	}
+ 
++	static int craftxrLogged = 0;
++	if (craftxrLogged < 6 || (craftxrLogged % 2000) == 0) {
++		const XrPosef& p = views[eEye].pose;
++		OOVR_LOGF("CraftXR GetEyeToHeadTransform eye=%d pos=(%f,%f,%f) rot=(%f,%f,%f,%f) valid=%d",
++		    (int)eEye, p.position.x, p.position.y, p.position.z,
++		    p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w, time != (XrTime)~0);
++	}
++	craftxrLogged++;
+ 	return G2S_m34(X2G_om34_pose(views[eEye].pose));
+ }
+ 
