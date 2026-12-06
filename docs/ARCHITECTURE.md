@@ -6,17 +6,27 @@
 ┌───────────────────────── process: dev.craftxr ─────────────────────────┐
 │ LauncherActivity  (2D panel: MAIN+LAUNCHER, <layout 1024x640dp>)       │
 │   sign-in · version select · install/download · settings · PLAY        │
+│   PLAY: loading screen (LoadingPane follows the game log) while bound  │
 └──────────────┬──────────────────────────────────────────────▲─────────┘
-               │ startActivity(ACTION_PLAY, LaunchContract JSON) │ process ends →
+               │ startService(LaunchContract JSON) + bind        │ process ends →
                ▼                                               │ panel is shown again
 ┌───────────────────────── process: dev.craftxr:game ──────────┴────────┐
+│ GameService   (no window): dlopen JRE → JNI_CreateJavaVM → Fabric Knot  │
+│   → Minecraft. GLFW renders to a pbuffer, so the game boots behind the  │
+│   panel instead of in front of a black immersive view (~25 s).          │
+│ Vivecraft connects → OpenComposite (patch 0008) asks the host for the   │
+│   activity → OpenVrHost starts GameActivity and waits for it            │
 │ GameActivity  (VR category, singleTask, focusaware, landscape)          │
-│   M4: dlopen JRE → JNI_CreateJavaVM → Fabric Knot → Minecraft           │
-│   M5: Vivecraft OpenXR backend creates XrInstance/XrSession using       │
-│       XR_KHR_android_create_instance (activity + JavaVM from this proc) │
+│   hands itself to OpenComposite; Vivecraft (via OpenComposite) creates  │
+│   the one XrInstance/XrSession (XR_KHR_android_create_instance)         │
 │   On JVM exit: finish() + killProcess → Horizon OS returns to the panel │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Why the game boots in a service (verified on a Quest 3S, 2026-12-06):** Horizon OS shows its own loading
+splash only once an immersive app's XR session starts. With the JVM in `GameActivity`, the headset showed
+nothing for ~28 s (activity start → Vivecraft's session). Booting in `GameService` keeps the panel (with its
+loading screen) up for that time; the immersive view now opens ~1 s before the session begins.
 
 Why two processes:
 - Minecraft ends with `System.exit`, which would kill the launcher in a shared process

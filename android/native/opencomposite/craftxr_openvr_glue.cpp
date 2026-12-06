@@ -11,8 +11,9 @@
 //     XR_KHR_android_create_instance;
 //   - OpenComposite_Android_GLES_Binding_Info: the EGL display/config/context the game renders with,
 //     for the OpenXR session's graphics binding.
-// The first is filled from the ART side (GameActivity -> libcraftxr -> craftxr_openvr_set_android)
-// before the JVM starts; the second from the game's render thread once its GL context is current.
+// The first is filled from the ART side (GameActivity -> libcraftxr -> craftxr_openvr_set_android), when
+// OpenComposite asks for it (craftxr_openvr_before_instance); the second from the game's render thread once its
+// GL context is current.
 
 #include <jni.h>
 #include <EGL/egl.h>
@@ -43,6 +44,36 @@ EXPORT int craftxr_openvr_set_android(JavaVM *artVm, jobject activity)
 	g_environ.activity = activity;
 	g_environ.OpenComposite_Android_Create_Info = &g_createInfo;
 	__android_log_print(ANDROID_LOG_INFO, TAG, "Android create info set (vm=%p)", artVm);
+	return 0;
+}
+
+// The game JVM boots in a service behind the launcher panel (no activity yet): the host sets ART's JavaVM first
+// and a provider that starts the immersive activity when OpenComposite is about to create the OpenXR instance
+// (patch 0008). The provider blocks until craftxr_openvr_set_android has run, or fails after a timeout.
+typedef int (*activity_provider_fn)(void);
+static activity_provider_fn g_activityProvider;
+
+EXPORT void craftxr_openvr_set_activity_provider(activity_provider_fn provider)
+{
+	g_activityProvider = provider;
+}
+
+// Called by OpenComposite right before it reads OpenComposite_Android_Create_Info. Returns 0 when the create
+// info is set.
+EXPORT int craftxr_openvr_before_instance(void)
+{
+	if (g_environ.OpenComposite_Android_Create_Info)
+		return 0;
+	if (!g_activityProvider) {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "no activity and no activity provider");
+		return -1;
+	}
+	__android_log_print(ANDROID_LOG_INFO, TAG, "VR starting: asking the host for the immersive activity");
+	int rc = g_activityProvider();
+	if (rc != 0 || !g_environ.OpenComposite_Android_Create_Info) {
+		__android_log_print(ANDROID_LOG_ERROR, TAG, "activity provider failed (%d)", rc);
+		return rc != 0 ? rc : -2;
+	}
 	return 0;
 }
 

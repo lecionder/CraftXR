@@ -274,4 +274,16 @@
     <string name="server_edit">Düzenle</string>
     <string name="server_game_running">Önce Minecraft’ı kapat: bu listeyi oyun da kaydeder.</string>
     <string name="server_delete_title">“%1$s” listeden kaldırılsın mı?</string>
+    <string name="loading_title">Minecraft açılıyor</string>
+    <string name="loading_tip">Oyun hazır olur olmaz VR’da açılacak. Gözlüğü çıkarma.</string>
+    <string name="loading_slow">Bu her zamankinden uzun sürüyor. Bir şey değişmezse iptal edip tekrar dene.</string>
+    <string name="loading_percent">%%%1$d</string>
+    <string name="loading_elapsed">%1$d sn</string>
+    <string name="loading_stage_java">Java başlatılıyor…</string>
+    <string name="loading_stage_mods">Fabric ve modlar yükleniyor…</string>
+    <string name="loading_stage_game">Minecraft hazırlanıyor…</string>
+    <string name="loading_stage_graphics">Grafikler başlatılıyor…</string>
+    <string name="loading_stage_resources">Dokular ve sesler yükleniyor…</string>
+    <string name="loading_stage_almost">Neredeyse hazır…</string>
+    <string name="loading_stage_vr">VR’a bağlanılıyor: oyun birazdan açılacak</string>
 </resources>

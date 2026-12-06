@@ -184,6 +184,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     @Override
     protected void onStop() {
+        // The immersive view took over (VR started): the loading screen has done its job.
+        if (loading != null && loading.isShowing()) {
+            loading.hide();
+            unbindGame();
+        }
         main.removeCallbacks(gameWatch); // keeps watching while a paused panel is still visible
         app.downloads().removeObserver(this);
         app.accounts().removeObserver(this);
@@ -222,6 +227,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         disk.shutdownNow();
         if (mods != null) mods.destroy();
         if (serversPane != null) serversPane.destroy();
+        unbindGame();
         super.onDestroy();
     }
 
@@ -478,9 +484,14 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
         bindWorldsTabs();
+        View loadingView = getLayoutInflater().inflate(R.layout.view_loading, null);
+        addContentView(loadingView, new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        loading = new LoadingPane(this, loadingView, disk, this::cancelLoading);
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (loading.isShowing()) return; // Cancel is on the loading screen
                 if (visiblePaneIndex() != 0 || paneTarget > 0) {
                     showPane(R.id.paneHome);
                     return;
@@ -790,6 +801,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     if (running == wasRunning || isDestroyed()) return;
                     wasRunning = running;
                     updateSelection();
+                    if (!running && loading.isShowing()) {
+                        loading.hide(); // ended before VR: the result dialog says why
+                        unbindGame();
+                    }
                     if (!running) showGameResultIfAny();
                 });
             });
@@ -1109,6 +1124,39 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         });
     }
 
+    // ---- Loading screen while the game boots in GameService --------------------------------------
+    private LoadingPane loading;
+    private boolean gameBound;
+    /** Binding keeps the booting game process at foreground priority while the panel shows its progress. */
+    private final android.content.ServiceConnection gameConnection = new android.content.ServiceConnection() {
+        @Override
+        public void onServiceConnected(android.content.ComponentName name, android.os.IBinder service) {
+        }
+
+        @Override
+        public void onServiceDisconnected(android.content.ComponentName name) {
+        }
+    };
+
+    private void unbindGame() {
+        if (!gameBound) return;
+        gameBound = false;
+        try {
+            unbindService(gameConnection);
+        } catch (IllegalArgumentException ignored) {
+            // not bound
+        }
+    }
+
+    private void cancelLoading() {
+        gamePending = false; // a cancel is not a crash: no "game ended" dialog
+        loading.hide();
+        unbindGame();
+        disk.execute(() -> GameProcess.stop(this));
+        Log.i(TAG, "Game start cancelled from the loading screen");
+        main.postDelayed(this::updateSelection, 600);
+    }
+
     /** Last known state of the :game process (updated by updateSelection / gameWatch). */
     private boolean gameRunning;
     private boolean probePending;
@@ -1310,8 +1358,20 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         app.paths().gameResult().delete();
         probePending = LaunchContract.MODE_JVM_PROBE.equals(mode);
         gamePending = LaunchContract.MODE_GAME.equals(mode);
-        setProgress(getString(R.string.starting_java), 1000);
         Log.i(TAG, "Starting game process (" + mode + ") for " + inst.id + " (" + req.minecraftVersion + ")");
+        if (gamePending) {
+            // Minecraft boots behind this panel (GameService) with a loading screen; VR opens when it is ready.
+            String encoded = LaunchContract.encode(req);
+            GameService.start(this, encoded);
+            gameBound = bindService(new Intent(this, GameService.class), gameConnection,
+                    android.content.Context.BIND_AUTO_CREATE | android.content.Context.BIND_IMPORTANT);
+            loading.show(inst.name + "  ·  Minecraft " + inst.minecraftVersion,
+                    new File(store.dirOf(inst), "logs/latest.log"));
+            main.removeCallbacks(gameWatch);
+            main.post(gameWatch);
+            return;
+        }
+        setProgress(getString(R.string.starting_java), 1000);
         Intent i = new Intent(this, GameActivity.class)
                 .setAction(GameActivity.ACTION_PLAY)
                 .putExtra(LaunchContract.EXTRA_REQUEST, LaunchContract.encode(req))

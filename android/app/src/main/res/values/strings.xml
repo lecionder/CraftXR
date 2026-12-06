@@ -280,4 +280,16 @@
     <string name="server_edit">Edit</string>
     <string name="server_game_running">Close Minecraft first: it also saves this list.</string>
     <string name="server_delete_title">Remove “%1$s” from the list?</string>
+    <string name="loading_title">Starting Minecraft</string>
+    <string name="loading_tip">The game opens in VR as soon as it is ready. Keep the headset on.</string>
+    <string name="loading_slow">This is taking longer than usual. If nothing changes, cancel and try again.</string>
+    <string name="loading_percent">%1$d%%</string>
+    <string name="loading_elapsed">%1$d s</string>
+    <string name="loading_stage_java">Starting Java…</string>
+    <string name="loading_stage_mods">Loading Fabric and mods…</string>
+    <string name="loading_stage_game">Preparing Minecraft…</string>
+    <string name="loading_stage_graphics">Starting graphics…</string>
+    <string name="loading_stage_resources">Loading textures and sounds…</string>
+    <string name="loading_stage_almost">Almost ready…</string>
+    <string name="loading_stage_vr">Connecting to VR: the game opens in a moment</string>
 </resources>

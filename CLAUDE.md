@@ -10,8 +10,10 @@ Read `docs/ARCHITECTURE.md` before changing module boundaries, and `docs/ROADMAP
 
 - **Flatscreen first.** `LauncherActivity` is a normal 2D activity (MAIN + LAUNCHER, *no*
   `com.oculus.intent.category.VR`). Never fake the launcher as a canvas inside an immersive scene.
-- **Immersive work lives in `GameActivity`** (`:game` process, VR category). Exiting Minecraft ends that
-  process; the launcher panel survives because it is in a different process.
+- **Immersive work lives in `GameActivity`** (`:game` process, VR category). Minecraft boots in `GameService`
+  (same process, no window) behind the panel's loading screen; GameActivity opens when Vivecraft connects
+  (OpenComposite patch 0008 → `OpenVrHost.awaitActivity`). Exiting Minecraft ends that process; the launcher
+  panel survives because it is in a different process.
 - **One OpenXR session per process.** Vivecraft (inside the JVM) owns it. Nothing else in `:game`
   may create an XR session (this is why Unity is not in the runtime path — see ARCHITECTURE).
 - **No Mojang files in the repo or APK.** Game jars/assets/libraries are downloaded at runtime from

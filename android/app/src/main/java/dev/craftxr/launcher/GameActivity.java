@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.system.Os;
 import android.view.WindowManager;
 
 import com.google.gson.Gson;
@@ -25,13 +24,6 @@ import dev.craftxr.core.Log;
 import dev.craftxr.core.runtime.JavaRuntime;
 import dev.craftxr.core.runtime.JavaRuntimes;
 import dev.craftxr.core.runtime.RuntimeInstaller;
-import dev.craftxr.minecraft.auth.Account;
-import dev.craftxr.minecraft.install.InstallPlanner;
-import dev.craftxr.minecraft.launch.LaunchPlan;
-import dev.craftxr.minecraft.launch.LaunchPlanner;
-import dev.craftxr.minecraft.launch.GameTuning;
-import dev.craftxr.minecraft.launch.ToolsMod;
-import dev.craftxr.minecraft.launch.VivecraftDefaults;
 
 /**
  * Immersive activity (VR intent category, ":game" process).
@@ -40,9 +32,9 @@ import dev.craftxr.minecraft.launch.VivecraftDefaults;
  * - transition: proves the 2D -> immersive -> 2D handoff (M1).
  * - jvm-probe: boots the downloaded JRE through libcraftxr.so and runs the self-test program,
  *   writes the result for the launcher, then returns to the panel (M4).
- * - game: Minecraft + Fabric (+ Vivecraft) from an installed instance, planned by LaunchPlanner.
- *   The account (and its access token) is read from the encrypted store in this process; the
- *   launcher refreshes it just before the handoff, so the token never travels in the intent.
+ * - game: Minecraft boots in {@link GameService} (this process) behind the launcher panel, which shows its
+ *   progress; this activity is started by {@link OpenVrHost} when Vivecraft connects and only hands itself to
+ *   OpenXR. Leaving it (or the game ending) ends the process.
  * When this activity finishes its process is killed, so all JVM/GL state is discarded.
  */
 public final class GameActivity extends Activity {
@@ -52,6 +44,10 @@ public final class GameActivity extends Activity {
     private static final String PROBE_MAIN = "dev.craftxr.probe.Probe";
     private static final String LWJGL_ASSETS = "lwjgl";
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Set when launched by OpenVrHost (VR starting) with the game already running in GameService. */
+    static final String EXTRA_ATTACH = "dev.craftxr.attach";
+    /** The immersive activity of the running game, if it is up (main thread only). */
+    static GameActivity current;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,11 +78,14 @@ public final class GameActivity extends Activity {
                 t.start();
                 break;
             case LaunchContract.MODE_GAME:
-                Thread g = new Thread(() -> {
-                    runGame(req);
-                    handler.post(this::returnToLauncher);
-                }, "craftxr-game");
-                g.start();
+                // The game is already booting in GameService (this process); VR is starting and needs us.
+                current = this;
+                String err = OpenVrHost.attach(this);
+                if (err != null) Log.w(TAG, "Cannot hand the activity to OpenVR: " + err);
+                if (!GameService.isRunning()) {
+                    Log.w(TAG, "No game is running in this process");
+                    returnToLauncher();
+                }
                 break;
             default:
                 Log.w(TAG, "Unknown launch mode " + mode);
@@ -133,7 +132,8 @@ public final class GameActivity extends Activity {
                 if (new File(nativeDir, "libopenal.so").isFile()) probeArgs.add("openal");
                 // Vivecraft's VR path: LWJGL openvr -> OpenComposite -> OpenXR (tools/build-opencomposite.ps1).
                 if (OpenVrHost.isAvailable(this) && new File(nativeDir, "liblwjgl_openvr.so").isFile()) {
-                    String vrErr = OpenVrHost.init(this, req.refreshRateHz, req.perfLevel);
+                    String vrErr = OpenVrHost.init(this, LaunchContract.encode(req), req.refreshRateHz, req.perfLevel);
+                    if (vrErr == null) vrErr = OpenVrHost.attach(this); // the self-test runs in this activity
                     if (vrErr == null) probeArgs.add("openvr");
                     else Log.w(TAG, "OpenVR host setup failed: " + vrErr);
                 }
@@ -179,132 +179,6 @@ public final class GameActivity extends Activity {
             RuntimeInstaller.copy(in, f);
         }
         return f;
-    }
-
-    /**
-     * Starts Minecraft + Fabric in this process's JVM (flat window through GLFW/MobileGlues;
-     * VR arrives with Vivecraft's OpenXR backend in M5). Always leaves a session result file.
-     */
-    private void runGame(LaunchContract.Request req) {
-        CraftXRApp app = CraftXRApp.get();
-        CraftXRPaths paths = app.paths();
-        File result = paths.gameResult();
-        //noinspection ResultOfMethodCallIgnored
-        result.delete();
-        long t0 = System.currentTimeMillis();
-        int code;
-        String error = null;
-        try {
-            boolean devOffline = BuildConfig.DEBUG && req.devOfflineName != null;
-            Account account = devOffline ? null : app.accounts().current();
-            if (!devOffline && (account == null || !account.mcTokenValid(System.currentTimeMillis()))) {
-                throw new LaunchPlanner.LaunchException("Your Minecraft session expired. Sign in again from the launcher.");
-            }
-            InstallPlanner.InstanceMarker marker = InstallPlanner.readMarker(
-                    new File(paths.instanceDir(req.instanceId), InstallPlanner.INSTANCE_MARKER_NAME));
-            if (marker == null || marker.fabricProfileId == null) {
-                throw new LaunchPlanner.LaunchException("Minecraft " + req.minecraftVersion + " is not installed in this instance yet.");
-            }
-            JavaRuntime rt = JavaRuntimes.forRequirement(marker.javaMajor);
-            RuntimeInstaller installer = new RuntimeInstaller(paths.runtimesDir());
-            if (rt == null || !installer.isInstalled(rt)) {
-                throw new LaunchPlanner.LaunchException("The Java " + marker.javaMajor + " runtime is not installed. Install the instance again.");
-            }
-            File home = installer.dir(rt);
-            String nativeDir = getApplicationInfo().nativeLibraryDir;
-            File mgDir = new File(paths.external, "mobileglues");
-            if (!mgDir.isDirectory() && !mgDir.mkdirs()) Log.w(TAG, "Cannot create " + mgDir);
-            Os.setenv("MG_DIR_PATH", mgDir.getPath(), true); // read by libmobileglues when LWJGL loads it
-
-            LaunchPlanner.Environment env = new LaunchPlanner.Environment();
-            env.minecraftHome = paths.minecraftHome();
-            env.gameDir = paths.instanceDir(req.instanceId);
-            env.javaHome = home;
-            env.nativeDir = nativeDir;
-            env.tmpDir = new File(getCacheDir(), "jvm-tmp");
-            env.userHome = getFilesDir();
-            env.errorFile = new File(paths.logDir(), "game/hs_err_pid%p.log");
-            env.memoryMb = Math.max(1024, req.memoryMb);
-            env.launcherVersion = BuildConfig.VERSION_NAME;
-            if (req.quickPlayWorld != null && LaunchPlanner.isWorldFolderName(req.quickPlayWorld)
-                    && new File(env.gameDir, "saves/" + req.quickPlayWorld + "/level.dat").isFile()) {
-                env.quickPlayWorld = req.quickPlayWorld; // opens straight into this world
-                Log.i(TAG, "Quick play: " + req.quickPlayWorld);
-            } else if (req.quickPlayServer != null) {
-                env.quickPlayServer = req.quickPlayServer; // checked again by LaunchPlanner
-                Log.i(TAG, "Quick play server: " + req.quickPlayServer);
-            }
-            if (!env.tmpDir.isDirectory() && !env.tmpDir.mkdirs()) throw new IOException("Cannot create " + env.tmpDir);
-            LaunchPlanner.Session session = new LaunchPlanner.Session();
-            if (devOffline) {
-                // Debug-only offline session (singleplayer): name-derived UUID as vanilla uses offline, no token.
-                Log.w(TAG, "DEV: offline session as " + req.devOfflineName);
-                session.playerName = req.devOfflineName;
-                session.uuid = java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + req.devOfflineName)
-                        .getBytes(StandardCharsets.UTF_8)).toString();
-                session.accessToken = "0";
-                session.userType = "legacy";
-            } else {
-                session.playerName = account.name;
-                session.uuid = account.dashedUuid();
-                session.accessToken = account.mcAccessToken;
-            }
-
-            LaunchPlan plan = LaunchPlanner.plan(marker.fabricProfileId, session, env);
-            if (!plan.missing.isEmpty()) {
-                Log.w(TAG, "Missing game files: " + plan.missing);
-                throw new LaunchPlanner.LaunchException(plan.missing.size() + " game files are missing (first: "
-                        + plan.missing.get(0).getName() + "). Install the instance again to repair it.");
-            }
-            if (OpenVrHost.isAvailable(this)) {
-                String vrErr = OpenVrHost.init(this, req.refreshRateHz, req.perfLevel);
-                if (vrErr != null) Log.w(TAG, "OpenVR host setup failed (Vivecraft will stay flat): " + vrErr);
-            }
-            Log.i(TAG, "Launching " + plan + " with JVM options " + plan.jvmArgs);
-            String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
-            if (VivecraftDefaults.ensure(env.gameDir)) Log.i(TAG, "Vivecraft: new instance starts in VR");
-            try {
-                boolean tools = ToolsMod.sync(env.gameDir, marker.minecraftVersion, () -> getAssets().open(ToolsMod.FILE));
-                Log.i(TAG, "CraftXR Tools (F3 menu): " + (tools ? "installed" : "not used for " + marker.minecraftVersion));
-            } catch (IOException e) {
-                Log.w(TAG, "Could not update CraftXR Tools", e); // play without the F3 menu
-            }
-            try {
-                List<String> tuned = GameTuning.apply(env.gameDir, req.vivecraft, req.gameOptions);
-                if (!tuned.isEmpty()) Log.i(TAG, "Launcher settings applied to the game: " + tuned);
-            } catch (IOException e) {
-                Log.w(TAG, "Could not apply launcher settings to the game configs", e); // play anyway
-            }
-            int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
-            if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
-            File logFile = app.logFile();
-            String[] err = new String[1];
-            code = JvmBridge.nativeRun(home.getPath(), libPath, plan.jvmArgs.toArray(new String[0]), plan.mainClass,
-                    plan.gameArgs.toArray(new String[0]), logFile == null ? null : logFile.getPath(), err);
-            error = err[0];
-            Log.i(TAG, "Minecraft exited with " + code + (error != null ? " (" + error + ")" : ""));
-        } catch (LaunchPlanner.LaunchException e) {
-            Log.w(TAG, "Cannot launch: " + e.getMessage());
-            code = -200;
-            error = e.getMessage();
-        } catch (Throwable e) {
-            Log.e(TAG, "Game launch failed", e);
-            code = -100;
-            error = e.toString();
-        }
-        JsonObject o = new JsonObject();
-        o.addProperty("minecraftVersion", req.minecraftVersion);
-        o.addProperty("instanceId", req.instanceId);
-        o.addProperty("exitCode", code);
-        if (error != null) o.addProperty("error", error);
-        o.addProperty("wallMs", System.currentTimeMillis() - t0);
-        try {
-            File parent = result.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
-            Files.write(result.toPath(), new Gson().toJson(o).getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.e(TAG, "Cannot write session result", e);
-        }
     }
 
     /** OpenXR session + a few frames into the headset (M5). Runs first, with no JVM or GL layer loaded. */
@@ -378,6 +252,11 @@ public final class GameActivity extends Activity {
         }
     }
 
+    /** The game ended (GameService): back to the panel; finishing ends this process. */
+    void gameEnded() {
+        returnToLauncher();
+    }
+
     private void returnToLauncher() {
         Log.i(TAG, "Returning to launcher panel");
         Intent back = new Intent(this, LauncherActivity.class)
@@ -388,6 +267,7 @@ public final class GameActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (current == this) current = null;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
         // The game process owns nothing the launcher needs; ending it frees all JVM/GL state.

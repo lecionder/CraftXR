@@ -46,6 +46,8 @@ final class Menus {
                 Entry.open(t(tr, "F3 menu", "F3 menüsü"), Menus::f3),
                 Entry.open(t(tr, "Quick commands", "Hızlı komutlar"), Menus::quick),
                 Entry.open(t(tr, "Game rules", "Oyun kuralları"), Menus::rules),
+                // Vanilla's F3 + F4 switcher only works while F3 is held down, which VR can't do: this menu sends the
+                // same /gamemode command it sends.
                 Entry.open(t(tr, "Game mode", "Oyun modu"), c -> gameModes(c, Menus::main)),
                 Entry.toggle(t(tr, "Coordinates: ", "Koordinatlar: ") + onOff(tr, p.showCoords), c -> p.setShowCoords(!p.showCoords)),
                 Entry.toggle(t(tr, "Day counter: ", "Gün sayacı: ") + onOff(tr, p.showDays), c -> p.setShowDays(!p.showDays)),
@@ -66,9 +68,6 @@ final class Menus {
                 Entry.run(t(tr, "Advanced tooltips", "Gelişmiş ipuçları"), c -> CraftXRTools.f3(c, KEY_H)),
                 Entry.run(t(tr, "Reload resources", "Kaynakları yenile"), c -> CraftXRTools.f3(c, KEY_T)),
                 Entry.run(t(tr, "Copy coordinates", "Koordinatları kopyala"), c -> CraftXRTools.f3(c, KEY_C)),
-                // Vanilla's F3 + F4 switcher only works while F3 is held down, which VR can't do: send the
-                // same /gamemode command it sends.
-                Entry.open(t(tr, "Game mode", "Oyun modu"), c -> gameModes(c, Menus::f3)),
                 Entry.run(t(tr, "Clear chat", "Sohbeti temizle"), c -> CraftXRTools.f3(c, KEY_D)));
         return new RadialScreen(t(tr, "F3 menu", "F3 menüsü"), e, Menus::f3, Menus::main, tr);
     }

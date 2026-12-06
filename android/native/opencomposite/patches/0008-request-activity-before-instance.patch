@@ -1,0 +1,23 @@
+diff --git a/DrvOpenXR/DrvOpenXR.cpp b/DrvOpenXR/DrvOpenXR.cpp
+--- a/DrvOpenXR/DrvOpenXR.cpp
++++ b/DrvOpenXR/DrvOpenXR.cpp
+@@ -5,6 +5,7 @@
+ #include "DrvOpenXR.h"
+ 
+ extern "C" int craftxr_openvr_perf_level(void);
++extern "C" int craftxr_openvr_before_instance(void);
+ 
+ #include "../OpenOVR/Misc/Config.h"
+ #include "../OpenOVR/Misc/xr_ext.h"
+@@ -104,6 +105,11 @@
+ #endif
+ 
+ #if defined(ANDROID)
++	// CraftXR: the game boots behind the launcher panel; the immersive activity (which the OpenXR instance
++	// needs) is started only now. Blocks until the host has handed it over.
++	if (craftxr_openvr_before_instance() != 0) {
++		OOVR_LOG("CraftXR: the host could not provide the immersive activity");
++	}
+ 	if (!pojav_environ->OpenComposite_Android_Create_Info) {
+ 		OOVR_ABORT("Cannot create OpenXR instance - OpenComposite_Android_Create_Info not set");
+ 	}

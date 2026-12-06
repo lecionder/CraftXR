@@ -193,7 +193,9 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
 - ⬜ Verify supported-version list against Vivecraft releases
 
 ## Milestone 6 — Flatscreen → VR transition
-- ⬜ PLAY → prepare → immersive → in-game; loading feedback during JVM boot
+- 🟡 PLAY → prepare → immersive → in-game; loading feedback during JVM boot: the game boots in GameService behind
+  a loading screen on the panel (stages from the game log, creeping bar, Cancel); GameActivity opens when Vivecraft
+  connects. Tried on the headset: black gap went from ~28 s to ~1 s
 - ⬜ Game exit / crash → back to panel with result + crash report
 
 ## Milestone 7 — Quest 3S controllers

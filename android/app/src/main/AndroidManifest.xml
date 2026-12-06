@@ -100,5 +100,14 @@
                 <category android:name="com.oculus.intent.category.VR" />
             </intent-filter>
         </activity>
+
+        <!--
+          (3) Minecraft boots here, in the :game process, behind the launcher panel (which shows a loading screen);
+          GameActivity opens when Vivecraft connects to VR. Not exported.
+        -->
+        <service
+            android:name=".GameService"
+            android:exported="false"
+            android:process=":game" />
     </application>
 </manifest>
