@@ -160,6 +160,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         downloadRetry.setOnClickListener(v -> retryDownloads());
         playButton.setOnClickListener(v -> {
             pendingQuickPlay = null;
+            pendingQuickPlayServer = null;
             onPlay();
         });
 
@@ -220,6 +221,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         io.shutdownNow();
         disk.shutdownNow();
         if (mods != null) mods.destroy();
+        if (serversPane != null) serversPane.destroy();
         super.onDestroy();
     }
 
@@ -475,6 +477,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         findViewById(R.id.statusAccount).setOnClickListener(v -> showPane(R.id.paneAccount));
         findViewById(R.id.versionPicker).setOnClickListener(this::showInstancePicker);
         findViewById(R.id.newsMore).setOnClickListener(v -> showAllNews());
+        bindWorldsTabs();
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -705,14 +708,57 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             row.setOnClickListener(v -> askQuickPlay(i, w.folder));
             list.addView(row);
         }
-        TextView label = findViewById(R.id.worldsLabel);
-        label.setText(worlds.size() > MAX_WORLDS
-                ? getString(R.string.worlds) + "  ·  " + worlds.size() : getString(R.string.worlds));
+        if (serversTab) {
+            serversPane.showIfChanged(i); // a status refresh must not ping every server again
+            return;
+        }
+        ((TextView) findViewById(R.id.worldsLabel)).setText(worlds.isEmpty() ? "" : String.valueOf(worlds.size()));
         findViewById(R.id.worldsEmpty).setVisibility(i != null && worlds.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     /** World to open directly on the next launch (set by tapping a world; PLAY itself clears it). */
     private String pendingQuickPlay;
+    /** Server to join on the next launch (set by tapping a server). */
+    private String pendingQuickPlayServer;
+    /** My Worlds → Servers (multiplayer list of the selected instance). */
+    private ServersPane serversPane;
+    private boolean serversTab;
+
+    private void bindWorldsTabs() {
+        serversPane = new ServersPane(this, findViewById(R.id.paneWorlds), disk, new ServersPane.Host() {
+            @Override
+            public boolean gameRunning() {
+                return gameRunning;
+            }
+
+            @Override
+            public void join(String address) {
+                pendingQuickPlay = null;
+                pendingQuickPlayServer = address;
+                onPlay();
+            }
+        });
+        ((com.google.android.material.button.MaterialButtonToggleGroup) findViewById(R.id.worldsTabs))
+                .addOnButtonCheckedListener((g, id, checked) -> {
+                    if (!checked) return;
+                    serversTab = id == R.id.tabServers;
+                    updateWorldsTab();
+                    if (serversTab) serversPane.show(selectedInstance());
+                });
+    }
+
+    private void updateWorldsTab() {
+        findViewById(R.id.worldsScroll).setVisibility(serversTab ? View.GONE : View.VISIBLE);
+        findViewById(R.id.serversScroll).setVisibility(serversTab ? View.VISIBLE : View.GONE);
+        findViewById(R.id.addServerButton).setVisibility(serversTab ? View.VISIBLE : View.GONE);
+        if (serversTab) {
+            findViewById(R.id.worldsEmpty).setVisibility(View.GONE);
+            ((TextView) findViewById(R.id.worldsLabel)).setText("");
+        } else {
+            findViewById(R.id.serversEmpty).setVisibility(View.GONE);
+            updateSelection();
+        }
+    }
 
     /** My Worlds: tapping a world starts Minecraft straight into it. */
     private void askQuickPlay(Instance i, String world) {
@@ -725,6 +771,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 .setMessage(getString(R.string.quick_play_body, i.name, i.minecraftVersion))
                 .setPositiveButton(R.string.play, (d, w) -> {
                     pendingQuickPlay = world;
+                    pendingQuickPlayServer = null;
                     onPlay();
                 })
                 .setNegativeButton(R.string.cancel, null)
@@ -1249,7 +1296,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
         req.quickPlayWorld = pendingQuickPlay;
+        req.quickPlayServer = pendingQuickPlay == null ? pendingQuickPlayServer : null;
         pendingQuickPlay = null;
+        pendingQuickPlayServer = null;
         try {
             store.markPlayed(inst.id);
         } catch (IOException e) {

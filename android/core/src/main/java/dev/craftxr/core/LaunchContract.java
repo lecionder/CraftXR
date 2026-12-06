@@ -35,6 +35,8 @@ public final class LaunchContract {
         public java.util.Map<String, String> gameOptions;
         /** Singleplayer world (folder name in the instance's saves/) to open directly; null = title screen. */
         public String quickPlayWorld;
+        /** Multiplayer server ("host" or "host:port") to join directly; null = title screen. */
+        public String quickPlayServer;
         /** True for the M1/M6 transition test: open the immersive activity without a JVM. */
         public boolean transitionTestOnly;
         /**

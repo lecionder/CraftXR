@@ -560,15 +560,44 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-            <TextView
-                android:id="@+id/worldsLabel"
-                style="@style/CX.Label"
+            <!-- Worlds | Servers -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="0dp"
-                android:text="@string/worlds" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/worldsTabs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:checkedButton="@id/tabWorlds"
+                    app:selectionRequired="true"
+                    app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/tabWorlds" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_worlds" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/tabServers" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_servers" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                <TextView
+                    android:id="@+id/worldsLabel"
+                    style="@style/CX.Label"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/worlds" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/addServerButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/add_server"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <ScrollView
+                android:id="@+id/worldsScroll"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_marginTop="6dp"
@@ -581,6 +610,32 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
             </ScrollView>
+
+            <ScrollView
+                android:id="@+id/serversScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/serversList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <TextView
+                android:id="@+id/serversEmpty"
+                style="@style/CX.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/servers_empty"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/worldsEmpty"

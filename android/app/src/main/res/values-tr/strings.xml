@@ -254,4 +254,24 @@
     <string name="language">Dil</string>
     <string name="language_system">Sistem</string>
     <string name="language_desc">Oyun başlarken Minecraft’ın dilini de ayarlar.</string>
+    <string name="tab_worlds">Dünyalar</string>
+    <string name="tab_servers">Sunucular</string>
+    <string name="add_server">+ Sunucu ekle</string>
+    <string name="servers_empty">Henüz sunucu yok. Buradan ya da Minecraft’ta Çok Oyunculu → Sunucu Ekle’den ekleyebilirsin.</string>
+    <string name="server_name">Sunucu adı</string>
+    <string name="server_address">Sunucu adresi</string>
+    <string name="server_add_title">Sunucu ekle</string>
+    <string name="server_edit_title">Sunucuyu düzenle</string>
+    <string name="server_bad_address">play.example.org veya 192.168.1.20:25565 gibi bir adres gir.</string>
+    <string name="server_pinging">Denetleniyor…</string>
+    <string name="server_offline">Sunucuya ulaşılamıyor</string>
+    <string name="server_players">%1$d/%2$d</string>
+    <string name="server_ping_ms">%1$d ms</string>
+    <string name="server_join_title">“%1$s” sunucusuna girilsin mi?</string>
+    <string name="server_join_body">Minecraft açılır ve %1$s adresine bağlanır.</string>
+    <string name="server_join_signed_out">Giriş yapılmadı: Microsoft girişi çalışana kadar yalnızca çevrimdışı moddaki sunucular seni kabul eder.</string>
+    <string name="server_join">Katıl</string>
+    <string name="server_edit">Düzenle</string>
+    <string name="server_game_running">Önce Minecraft’ı kapat: bu listeyi oyun da kaydeder.</string>
+    <string name="server_delete_title">“%1$s” listeden kaldırılsın mı?</string>
 </resources>

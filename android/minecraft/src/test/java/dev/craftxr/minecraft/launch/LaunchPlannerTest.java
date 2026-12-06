@@ -251,6 +251,21 @@ public class LaunchPlannerTest {
     }
 
     @Test
+    public void quickPlayJoinsAServer() throws Exception {
+        install(vanilla("3.3.3"));
+        env.quickPlayServer = "Play.Example.org";
+        List<String> g = plan().gameArgs;
+        assertEquals("play.example.org:25565", g.get(g.indexOf("--quickPlayMultiplayer") + 1));
+        env.quickPlayServer = "bad host";
+        try {
+            plan();
+            fail("accepted a bad address");
+        } catch (LaunchPlanner.LaunchException expected) {
+            // ok
+        }
+    }
+
+    @Test
     public void quickPlayOpensTheWorldAndRejectsPaths() throws Exception {
         install(vanilla("3.3.3"));
         env.quickPlayWorld = "My World";

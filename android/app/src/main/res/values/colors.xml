@@ -14,5 +14,6 @@
     <color name="cx_cyan">#22D3EE</color>
     <color name="cx_ok">#34D399</color>
     <color name="cx_warn">#FBBF24</color>
+    <color name="cx_error">#F87171</color>
     <color name="cx_err">#F87171</color>
 </resources>

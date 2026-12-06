@@ -260,4 +260,24 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_turkish" translatable="false">Türkçe</string>
     <string name="language_desc">Also sets Minecraft’s language when the game starts.</string>
+    <string name="tab_worlds">Worlds</string>
+    <string name="tab_servers">Servers</string>
+    <string name="add_server">+ Add server</string>
+    <string name="servers_empty">No servers yet. Add one here or in Minecraft: Multiplayer → Add Server.</string>
+    <string name="server_name">Server name</string>
+    <string name="server_address">Server address</string>
+    <string name="server_add_title">Add server</string>
+    <string name="server_edit_title">Edit server</string>
+    <string name="server_bad_address">Enter an address like play.example.org or 192.168.1.20:25565.</string>
+    <string name="server_pinging">Checking…</string>
+    <string name="server_offline">Can’t reach the server</string>
+    <string name="server_players">%1$d/%2$d</string>
+    <string name="server_ping_ms">%1$d ms</string>
+    <string name="server_join_title">Join “%1$s”?</string>
+    <string name="server_join_body">Minecraft starts and connects to %1$s.</string>
+    <string name="server_join_signed_out">Not signed in: only servers in offline mode will let you in until Microsoft sign-in works.</string>
+    <string name="server_join">Join</string>
+    <string name="server_edit">Edit</string>
+    <string name="server_game_running">Close Minecraft first: it also saves this list.</string>
+    <string name="server_delete_title">Remove “%1$s” from the list?</string>
 </resources>

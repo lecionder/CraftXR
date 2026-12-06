@@ -63,6 +63,8 @@ public final class LaunchPlanner {
         public int width;           // 0 = Minecraft's default
         /** Singleplayer world folder to open directly (Minecraft 1.20+ Quick Play); null = title screen. */
         public String quickPlayWorld;
+        /** Multiplayer server to join directly ("host:port", Quick Play); null = title screen. */
+        public String quickPlayServer;
         public int height;
     }
 
@@ -210,6 +212,14 @@ public final class LaunchPlanner {
         if (env.quickPlayWorld != null) {
             if (!isWorldFolderName(env.quickPlayWorld)) throw new LaunchException("Invalid world name: " + env.quickPlayWorld);
             Collections.addAll(plan.gameArgs, "--quickPlaySingleplayer", env.quickPlayWorld);
+        } else if (env.quickPlayServer != null) {
+            String target;
+            try {
+                target = dev.craftxr.minecraft.servers.ServerList.parse(env.quickPlayServer).toString();
+            } catch (IllegalArgumentException e) {
+                throw new LaunchException("Invalid server address: " + env.quickPlayServer);
+            }
+            Collections.addAll(plan.gameArgs, "--quickPlayMultiplayer", target);
         }
         plan.secrets.add(session.accessToken);
         return plan;

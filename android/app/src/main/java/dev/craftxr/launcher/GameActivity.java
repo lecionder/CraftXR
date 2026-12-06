@@ -229,6 +229,9 @@ public final class GameActivity extends Activity {
                     && new File(env.gameDir, "saves/" + req.quickPlayWorld + "/level.dat").isFile()) {
                 env.quickPlayWorld = req.quickPlayWorld; // opens straight into this world
                 Log.i(TAG, "Quick play: " + req.quickPlayWorld);
+            } else if (req.quickPlayServer != null) {
+                env.quickPlayServer = req.quickPlayServer; // checked again by LaunchPlanner
+                Log.i(TAG, "Quick play server: " + req.quickPlayServer);
             }
             if (!env.tmpDir.isDirectory() && !env.tmpDir.mkdirs()) throw new IOException("Cannot create " + env.tmpDir);
             LaunchPlanner.Session session = new LaunchPlanner.Session();
