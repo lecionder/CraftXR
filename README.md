@@ -1,2 +1,10 @@
 # CraftXR
-Standalone VR launcher for Meta Quest that signs in with a Microsoft account to verify Minecraft: Java Edition ownership and downloads game files directly from Mojang.
+
+A standalone VR launcher for Meta Quest headsets.
+
+- Signs players in with their Microsoft account (device code flow) to verify they own Minecraft: Java Edition.
+- Downloads game files directly from Mojang's official servers only.
+- Launches the game with Fabric and Vivecraft.
+- Does not redistribute any game files and does not bypass ownership checks.
+
+Status: early development.
