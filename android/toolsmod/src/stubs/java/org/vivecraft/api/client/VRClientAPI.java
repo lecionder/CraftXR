@@ -14,4 +14,6 @@ public interface VRClientAPI {
     float getWorldScale();
 
     boolean isLeftHanded();
+
+    void triggerHapticPulse(org.vivecraft.api.data.VRBodyPart part, float durationSeconds, float frequency, float amplitude, float delaySeconds);
 }

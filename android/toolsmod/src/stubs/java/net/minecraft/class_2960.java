@@ -4,4 +4,6 @@ package net.minecraft;
 
 /** Identifier */
 public class class_2960 {
+    /** of(namespace, path) */
+    public static class_2960 method_60655(String namespace, String path) { throw new AssertionError(); }
 }

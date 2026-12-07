@@ -381,13 +381,17 @@
     <string name="mods_conflict_body">Its author says it does not work together with:\n%1$s</string>
     <string name="mods_install_anyway">Install anyway</string>
     <!-- Screenshots -->
-    <string name="tab_screenshots">Screenshots</string>
-    <string name="shots_empty">No screenshots yet. In the game, use Vivecraft’s screenshot action (or F2 on a keyboard); they appear here.</string>
+    <string name="tab_screenshots">Photos &amp; videos</string>
+    <string name="shots_empty">No photos or videos yet. In the game, open CraftXR Menu → Camera and press PHOTO or RECORD (or use Vivecraft’s screenshot action); they appear here.</string>
     <string name="shot_save">Save to Pictures</string>
     <string name="shot_saved">Saved to Pictures/%1$s</string>
     <string name="shot_delete_title">Delete screenshot?</string>
     <string name="shot_delete_body">%1$s will be deleted permanently.</string>
     <string name="shot_delete_failed">Could not delete the screenshot</string>
+    <string name="video_save">Save to Movies</string>
+    <string name="video_saved">Saved to Movies/%1$s</string>
+    <string name="video_delete_title">Delete video?</string>
+    <string name="video_play_failed">This video cannot be played</string>
     <string name="share_unavailable">No app on the headset can receive it</string>
     <!-- Export / import -->
     <string name="export_menu">Export…</string>

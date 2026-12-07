@@ -28,9 +28,12 @@ import java.time.LocalTime;
 public final class WristPanel {
     private static final int LIGHT = 0xF000F0; // full bright
     /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
-    private static final float SCALE = 0.0009f;
-    /** Where a watch sits, from the controller's origin: towards the wrist and just above its surface (metres). */
-    private static final float WRIST_BACK = 0.08f, WRIST_UP = 0.085f;
+    private static final float SCALE = 0.0011f;
+    /**
+     * Where a watch sits, from the controller's origin (metres): on the back of the wrist, just behind the hand and
+     * just off the skin. Vivecraft's own wrist HUD (hotbar) hangs further up the forearm, so they do not overlap.
+     */
+    private static final float WRIST_BACK = 0.075f, WRIST_OUT = 0.042f;
     private static boolean broken;
 
     private WristPanel() {}
@@ -59,14 +62,17 @@ public final class WristPanel {
         if (hand == null || head == null) return;
         float s = vr.getWorldScale();
 
-        // Controller axes (OpenVR convention): +Y = top of the controller = back of the hand, +Z = towards the wrist.
+        // Controller axes (OpenVR): +X = right, +Y = top (thumb side), +Z = towards the wrist. The back of the hand
+        // faces -X on the left hand and +X on the right one: that is where the watch face looks.
+        boolean leftWrist = !vr.isLeftHanded();
+        float outSign = leftWrist ? -1f : 1f;
         Quaternionfc rot = hand.getRotation();
-        Vector3f up = rot.transform(0f, 1f, 0f, new Vector3f());
+        Vector3f up = rot.transform(outSign, 0f, 0f, new Vector3f()); // the face normal
         Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
         class_243 hp = hand.getPos();
-        double px = hp.field_1352 + (back.x * WRIST_BACK + up.x * WRIST_UP) * s;
-        double py = hp.field_1351 + (back.y * WRIST_BACK + up.y * WRIST_UP) * s;
-        double pz = hp.field_1350 + (back.z * WRIST_BACK + up.z * WRIST_UP) * s;
+        double px = hp.field_1352 + (back.x * WRIST_BACK + up.x * WRIST_OUT) * s;
+        double py = hp.field_1351 + (back.y * WRIST_BACK + up.y * WRIST_OUT) * s;
+        double pz = hp.field_1350 + (back.z * WRIST_BACK + up.z * WRIST_OUT) * s;
 
         class_243 eye = head.getPos();
         double dx = eye.field_1352 - px, dy = eye.field_1351 - py, dz = eye.field_1350 - pz;
@@ -87,12 +93,10 @@ public final class WristPanel {
         int fps = mc.method_47599();
         readDevice();
         String status = fps + " FPS" + (battery >= 0 ? "  " + (tr ? "%" + battery : battery + "%") + (charging ? "+" : "") : "");
-        String[] lines = {
-                // Legacy colour codes (the String draw call understands them): green / yellow / red frame rate.
-                String.format("%02d:%02d", now.getHour(), now.getMinute()) + "   " + colourCode(statusColor(fps)) + status,
-                (tr ? "Gün " : "Day ") + (t / 24000L) + " · " + String.format("%02d:%02d", hour, minute)
-                        + " · " + Hud.facing(tr, player.method_36454()),
-                player.method_31477() + " " + player.method_31478() + " " + player.method_31479()};
+        String clock = String.format("%02d:%02d", now.getHour(), now.getMinute());
+        String line1 = colourCode(statusColor(fps)) + status;
+        String line2 = (tr ? "Gün " : "Day ") + (t / 24000L) + " · " + String.format("%02d:%02d", hour, minute)
+                + " · " + Hud.facing(tr, player.method_36454());
 
         class_327 font = mc.field_1772;
         class_243 cam = camera.method_19326();
@@ -101,28 +105,33 @@ public final class WristPanel {
         m.method_22904(px - cam.field_1352, py - cam.field_1351, pz - cam.field_1350);
         // Strapped to the wrist like a watch: follows the controller exactly instead of turning to the eye.
         m.method_22907(new Quaternionf(rot));
-        boolean leftWrist = !vr.isLeftHanded();
-        // Text runs along the forearm (towards the hand on the left wrist, away from it on the right), its top
-        // points away from the body, and the face looks out of the back of the hand (+Y).
-        m.method_22907(leftWrist ? new Quaternionf(-0.5f, 0.5f, 0.5f, 0.5f) : new Quaternionf(-0.5f, -0.5f, -0.5f, 0.5f));
+        // Turned to read like a watch when the back of the wrist faces you: text runs towards the hand on the left
+        // wrist (towards the elbow on the right one), its top points to the little-finger side (away from you).
+        double[] local = leftWrist
+                ? CameraRig.fromBasis(new double[]{0, 0, -1}, new double[]{0, -1, 0}, new double[]{-1, 0, 0})
+                : CameraRig.fromBasis(new double[]{0, 0, 1}, new double[]{0, -1, 0}, new double[]{1, 0, 0});
+        m.method_22907(new Quaternionf((float) local[0], (float) local[1], (float) local[2], (float) local[3]));
         float k = SCALE * s;
         class_4597.class_4598 buffers = mc.method_22940().method_23000();
-        int width = 0;
-        for (String l : lines) width = Math.max(width, font.method_1727(l));
-        int bg = (Math.min(alpha, 210) << 24) | 0x140F24;
-        // Both faces (text is culled from behind), drawn over the arm model: a watch must stay readable.
+        int w = Math.max(font.method_1727(clock) * 2, Math.max(font.method_1727(line1), font.method_1727(line2))) + 14;
+        int h = 46;
+        int a8 = Math.min(alpha, 235);
+        // Both faces (text is culled from behind), drawn over the arm model so the watch stays readable.
         for (int side = 0; side < 2; side++) {
             m.method_22903();
-            if (side == 1) m.method_22907(new Quaternionf(0f, 1f, 0f, 0f)); // 180° about the text's up axis
+            if (side == 1) m.method_22907(new Quaternionf(0f, 1f, 0f, 0f)); // 180° about the panel's up axis
             m.method_22905(k, -k, k);
+            m.method_22904(-w / 2.0, -h / 2.0, 0);
             Matrix4f mat = m.method_23760().method_23761();
-            float y = -lines.length * 10 / 2f;
-            for (int i = 0; i < lines.length; i++) {
-                int rgb = i == 0 ? 0xFFFFFF : i == 1 ? 0xC4B5FD : 0xD0D0E0;
-                font.method_27521(pad(font, lines[i], width), -width / 2f, y, (alpha << 24) | rgb, false, mat, buffers,
-                        class_327.class_6415.field_33994, bg, LIGHT);
-                y += 10;
-            }
+            Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x8B5CF6, true); // purple rim
+            Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
+            m.method_22903();
+            m.method_22904(w / 2.0, 4, 0);
+            m.method_22905(2f, 2f, 1f);
+            Draw.textCentered(m.method_23760().method_23761(), buffers, font, clock, 0, 0, (alpha << 24) | 0xFFFFFF, true);
+            m.method_22909();
+            Draw.textCentered(mat, buffers, font, line1, w / 2f, 24, (alpha << 24) | 0xFFFFFF, true);
+            Draw.textCentered(mat, buffers, font, line2, w / 2f, 34, (alpha << 24) | 0xC4B5FD, true);
             m.method_22909();
         }
         buffers.method_22993();

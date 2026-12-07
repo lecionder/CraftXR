@@ -41,6 +41,15 @@ final class Exports {
         return insert(c, MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v, src);
     }
 
+    /** Copies a video to Movies/CraftXR. Blocking. */
+    static Uri saveVideo(Context c, File src, String mime) throws IOException {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, src.getName());
+        v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/" + FOLDER);
+        return insert(c, MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v, src);
+    }
+
     /** Copies any file to Download/CraftXR. Blocking. */
     static Uri saveDownload(Context c, File src, String mime) throws IOException {
         ContentValues v = new ContentValues();

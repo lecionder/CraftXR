@@ -49,8 +49,13 @@ public final class CraftXRTools {
 
     /** WorldRenderer.render TAIL (each eye / camera pass). */
     public static void afterWorld(net.minecraft.class_4184 camera, org.joml.Matrix4f positionMatrix) {
-        FloatCam.frame();
+        CameraRig.afterWorld(camera, positionMatrix);
         WristPanel.render(camera, positionMatrix);
+    }
+
+    /** Whether the CraftXR Camera is open (Vivecraft's own camera model is hidden then). */
+    public static boolean cameraOpen() {
+        return CameraRig.isOpen();
     }
 
     /** MinecraftClient.tick HEAD. */

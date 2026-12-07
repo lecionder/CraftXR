@@ -33,7 +33,7 @@ final class Prefs {
             instance.showCoords = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
             instance.showDays = Boolean.parseBoolean(p.getProperty("showDayCounter", "false"));
             instance.wristPanel = Boolean.parseBoolean(p.getProperty("wristPanel", "true"));
-            instance.camMode = intOf(p, "cameraMode", FloatCam.FIXED);
+            instance.camMode = intOf(p, "cameraMode", 0);
             instance.camSmooth = intOf(p, "cameraSmoothing", 1);
             instance.camDist = intOf(p, "cameraDistance", 1);
             // Tools 2.3 rebuilt the wrist panel (strapped to the wrist, smaller): turn it back on once, since the

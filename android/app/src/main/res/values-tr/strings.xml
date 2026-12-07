@@ -375,13 +375,17 @@
     <string name="mods_conflict_body">Yapımcısına göre şunlarla birlikte çalışmıyor:\n%1$s</string>
     <string name="mods_install_anyway">Yine de kur</string>
     <!-- Screenshots -->
-    <string name="tab_screenshots">Ekran görüntüleri</string>
-    <string name="shots_empty">Henüz ekran görüntüsü yok. Oyunda Vivecraft’ın ekran görüntüsü eylemini (ya da klavyede F2) kullan; burada görünürler.</string>
+    <string name="tab_screenshots">Fotoğraf ve videolar</string>
+    <string name="shots_empty">Henüz fotoğraf ya da video yok. Oyunda CraftXR Menüsü → Kamera’yı aç, FOTO ya da KAYIT’a bas (veya Vivecraft’ın ekran görüntüsü eylemini kullan); burada görünürler.</string>
     <string name="shot_save">Resimlere kaydet</string>
     <string name="shot_saved">Resimler/%1$s klasörüne kaydedildi</string>
     <string name="shot_delete_title">Ekran görüntüsü silinsin mi?</string>
     <string name="shot_delete_body">%1$s kalıcı olarak silinecek.</string>
     <string name="shot_delete_failed">Ekran görüntüsü silinemedi</string>
+    <string name="video_save">Filmlere kaydet</string>
+    <string name="video_saved">Filmler/%1$s klasörüne kaydedildi</string>
+    <string name="video_delete_title">Video silinsin mi?</string>
+    <string name="video_play_failed">Bu video oynatılamıyor</string>
     <string name="share_unavailable">Gözlükte bunu alabilecek bir uygulama yok</string>
     <!-- Export / import -->
     <string name="export_menu">Dışa aktar…</string>

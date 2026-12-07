@@ -3,8 +3,10 @@ package net.minecraft;
 
 /** VertexConsumerProvider */
 public interface class_4597 {
+    class_4588 getBuffer(class_1921 layer);
+
     /** Immediate */
-    class class_4598 implements class_4597 {
+    abstract class class_4598 implements class_4597 {
         /** draw */
         public void method_22993() { throw new AssertionError(); }
     }

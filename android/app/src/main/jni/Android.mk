@@ -25,4 +25,13 @@ LOCAL_SHARED_LIBRARIES := openxr_loader
 LOCAL_LDLIBS    := -llog -lEGL -lGLESv3 -lm
 include $(BUILD_SHARED_LIBRARY)
 
+
+# libcraftxrrec.so: H.264 recorder for the CraftXR Camera, loaded by the game JVM (CraftXR Tools' Recorder).
+include $(CLEAR_VARS)
+LOCAL_MODULE    := craftxrrec
+LOCAL_SRC_FILES := rec/craftxr_rec.c
+LOCAL_CFLAGS    := -std=gnu11 -Wall -Wextra -Werror -O3
+LOCAL_LDLIBS    := -llog -lmediandk
+include $(BUILD_SHARED_LIBRARY)
+
 $(call import-module,prefab/OpenXR)

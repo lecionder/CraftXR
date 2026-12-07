@@ -3,17 +3,21 @@ package dev.craftxr.launcher;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.ThumbnailUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.LruCache;
+import android.util.Size;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.VideoView;
 
 import java.io.File;
+import java.io.IOException;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,8 +33,9 @@ import dev.craftxr.launcher.ui.Motion;
 import dev.craftxr.minecraft.Instance;
 
 /**
- * My Worlds → Screenshots: the pictures Minecraft saved in the instance's {@code screenshots/} folder, newest
- * first, as a grid. Tap one to view it large, save it to the headset's Pictures/CraftXR, share it, or delete it.
+ * My Worlds → Photos & videos: the pictures Minecraft saved in the instance's {@code screenshots/} folder and the
+ * CraftXR Camera's videos in {@code recordings/}, newest first, as a grid. Tap one to view or play it, save it to
+ * the headset's Pictures/CraftXR or Movies/CraftXR, share it, or delete it.
  */
 final class ScreenshotsPane {
     private static final String TAG = "Screenshots";
@@ -60,10 +65,20 @@ final class ScreenshotsPane {
 
     /** Rebuilds the grid unless it already shows this folder with the same files. */
     void showIfChanged(Instance i, File instanceDir) {
-        File d = i == null ? null : new File(instanceDir, "screenshots");
-        String key = d == null ? "" : d.getPath() + ":" + count(d) + ":" + d.lastModified();
+        File d = i == null ? null : instanceDir;
+        String key = key(d);
         if (key.equals(shownKey)) return;
         show(d, key);
+    }
+
+    private static String key(File root) {
+        if (root == null) return "";
+        File s = new File(root, "screenshots"), r = new File(root, "recordings");
+        return root.getPath() + ":" + count(s) + ":" + s.lastModified() + ":" + count(r) + ":" + r.lastModified();
+    }
+
+    static boolean isVideo(File f) {
+        return f.getName().toLowerCase(Locale.ROOT).endsWith(".mp4");
     }
 
     void refresh() {
@@ -81,15 +96,20 @@ final class ScreenshotsPane {
         int g = ++gen;
         disk.execute(() -> {
             List<File> files = new ArrayList<>();
-            File[] all = d == null ? null : d.listFiles((x, n) -> n.toLowerCase(Locale.ROOT).endsWith(".png")
-                    || n.toLowerCase(Locale.ROOT).endsWith(".jpg"));
-            if (all != null) {
-                Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-                files.addAll(Arrays.asList(all).subList(0, Math.min(MAX_SHOWN, all.length)));
+            List<File> all = new ArrayList<>();
+            if (d != null) {
+                File[] shots = new File(d, "screenshots").listFiles((x, n) -> n.toLowerCase(Locale.ROOT).endsWith(".png")
+                        || n.toLowerCase(Locale.ROOT).endsWith(".jpg"));
+                File[] videos = new File(d, "recordings").listFiles((x, n) -> n.toLowerCase(Locale.ROOT).endsWith(".mp4")
+                        && new File(x, n).length() > 0);
+                if (shots != null) all.addAll(Arrays.asList(shots));
+                if (videos != null) all.addAll(Arrays.asList(videos));
             }
+            all.sort((x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+            files.addAll(all.subList(0, Math.min(MAX_SHOWN, all.size())));
             main.post(() -> {
                 if (g != gen) return;
-                shownKey = key != null ? key : d == null ? "" : d.getPath() + ":" + count(d) + ":" + d.lastModified();
+                shownKey = key != null ? key : key(d);
                 render(files, g);
             });
         });
@@ -128,6 +148,15 @@ final class ScreenshotsPane {
             when.setPadding((int) (8 * dp), 0, (int) (8 * dp), (int) (6 * dp));
             cell.addView(when, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
+            if (isVideo(f)) {
+                TextView play = new TextView(a);
+                play.setText("\u25B6");
+                play.setTextColor(0xFFFFFFFF);
+                play.setTextSize(22);
+                play.setShadowLayer(6 * dp, 0, 0, 0xCC000000);
+                cell.addView(play, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            }
             cell.setOnClickListener(v -> open(f));
             row.addView(cell, cp);
             // Fill the last row so cells keep their width.
@@ -155,7 +184,7 @@ final class ScreenshotsPane {
         }
         disk.execute(() -> {
             if (g != gen) return;
-            Bitmap b = decode(f, THUMB_PX);
+            Bitmap b = isVideo(f) ? videoFrame(f, THUMB_PX) : decode(f, THUMB_PX);
             if (b == null) return;
             thumbs.put(key, b);
             main.post(() -> {
@@ -184,7 +213,21 @@ final class ScreenshotsPane {
         }
     }
 
+    /** A frame from the video, about {@code maxWidth} wide, or null. */
+    static Bitmap videoFrame(File f, int maxWidth) {
+        try {
+            return ThumbnailUtils.createVideoThumbnail(f, new Size(maxWidth, maxWidth * 9 / 16), null);
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "No thumbnail for " + f.getName() + ": " + e);
+            return null;
+        }
+    }
+
     private void open(File f) {
+        if (isVideo(f)) {
+            openVideo(f);
+            return;
+        }
         float dp = a.getResources().getDisplayMetrics().density;
         ImageView big = new ImageView(a);
         big.setAdjustViewBounds(true);
@@ -209,9 +252,47 @@ final class ScreenshotsPane {
                 .show();
     }
 
+    private void openVideo(File f) {
+        float dp = a.getResources().getDisplayMetrics().density;
+        FrameLayout box = new FrameLayout(a);
+        VideoView video = new VideoView(a);
+        box.addView(video, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (int) (340 * dp), Gravity.CENTER));
+        video.setVideoPath(f.getPath());
+        video.setContentDescription(f.getName());
+        video.setOnPreparedListener(mp -> {
+            mp.setLooping(true);
+            video.start();
+        });
+        video.setOnErrorListener((mp, what, extra) -> {
+            Log.w(TAG, "Cannot play " + f.getName() + " (" + what + "/" + extra + ")");
+            toast(a.getString(R.string.video_play_failed));
+            return true;
+        });
+        video.setOnClickListener(v -> {
+            if (video.isPlaying()) video.pause();
+            else video.start();
+        });
+        String when = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(f.lastModified()));
+        new CxDialog.Builder(a)
+                .setTitle(when)
+                .setView(box)
+                .setPositiveButton(R.string.video_save, (d, w) -> save(f))
+                .setNeutralButton(R.string.share, (d, w) -> {
+                    if (!Exports.share(a, f, "video/mp4", a.getString(R.string.share))) toast(a.getString(R.string.share_unavailable));
+                })
+                .setNegativeButton(R.string.remove, (d, w) -> confirmDelete(f))
+                .setOnDismissListener(d -> video.stopPlayback())
+                .show();
+    }
+
     private void save(File f) {
         disk.execute(() -> {
             try {
+                if (isVideo(f)) {
+                    Exports.saveVideo(a, f, "video/mp4");
+                    main.post(() -> toast(a.getString(R.string.video_saved, Exports.FOLDER)));
+                    return;
+                }
                 Exports.saveImage(a, f, f.getName().endsWith(".jpg") ? "image/jpeg" : "image/png");
                 main.post(() -> toast(a.getString(R.string.shot_saved, Exports.FOLDER)));
             } catch (Exception e) {
@@ -223,7 +304,7 @@ final class ScreenshotsPane {
 
     private void confirmDelete(File f) {
         new CxDialog.Builder(a)
-                .setTitle(R.string.shot_delete_title)
+                .setTitle(isVideo(f) ? R.string.video_delete_title : R.string.shot_delete_title)
                 .setMessage(a.getString(R.string.shot_delete_body, f.getName()))
                 .setDestructive(true)
                 .setPositiveButton(R.string.remove, (d, w) -> disk.execute(() -> {

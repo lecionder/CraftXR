@@ -16,6 +16,8 @@ public class class_310 {
     public class_638 field_1687;
     /** inGameHud */
     public class_329 field_1705;
+    /** runDirectory (the instance folder) */
+    public java.io.File field_1697;
     /** textRenderer */
     public class_327 field_1772;
 
@@ -36,6 +38,9 @@ public class class_310 {
 
     /** getBufferBuilders */
     public class_4599 method_22940() { throw new AssertionError(); }
+
+    /** getTextureManager */
+    public class_1060 method_1531() { throw new AssertionError(); }
 
     /** tick */
     public void method_1574() { throw new AssertionError(); }
