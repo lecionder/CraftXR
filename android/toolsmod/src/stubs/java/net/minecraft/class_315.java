@@ -8,6 +8,10 @@ public class class_315 {
     public class_304[] field_1839;
     /** language */
     public String field_1883;
+    /** attackKey (the right trigger in Vivecraft) */
+    public class_304 field_1886;
+    /** useKey */
+    public class_304 field_1904;
     /** hudHidden */
     public boolean field_1842;
 

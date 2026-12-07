@@ -9,6 +9,9 @@ public class class_304 {
     /** wasPressed */
     public boolean method_1436() { throw new AssertionError(); }
 
+    /** isPressed */
+    public boolean method_1434() { throw new AssertionError(); }
+
     /** getTranslationKey */
     public String method_1431() { throw new AssertionError(); }
 

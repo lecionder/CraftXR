@@ -30,10 +30,11 @@ public final class WristPanel {
     /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
     private static final float SCALE = 0.0011f;
     /**
-     * Where a watch sits (metres): this far behind the controller's origin, lifted this far towards the eye.
-     * Vivecraft's own wrist HUD (hotbar) hangs further up the forearm, so they do not overlap.
+     * Where a watch sits (metres): this far behind the controller's origin along the forearm, and this far out
+     * of the controller's top (where Vivecraft's arm model has its surface, about 5.5 cm, plus a gap). Vivecraft's
+     * own wrist HUD (hotbar) hangs further up the forearm and off to the side, so they do not overlap.
      */
-    private static final float WRIST_BACK = 0.07f, WRIST_OUT = 0.04f;
+    private static final float WRIST_BACK = 0.10f, WRIST_OUT = 0.075f;
     private static boolean broken;
 
     private WristPanel() {}
@@ -81,7 +82,7 @@ public final class WristPanel {
         Vector3f fwd = head.getRotation().transform(0f, 0f, -1f, new Vector3f());
         double look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = the wrist straight ahead
         // Shown while you look at your wrist; on/off thresholds apart so it never flickers at the edge.
-        showing = showing ? look > 0.70 : look > 0.85;
+        showing = showing ? look > 0.60 : look > 0.75;
         trace(dist / s, look);
         if (!showing) return;
         Vector3f toEye = new Vector3f();
@@ -90,8 +91,8 @@ public final class WristPanel {
         toEye.z = (float) (dz / dist);
         learn(inv, toEye,
                 head.getRotation().transform(0f, 1f, 0f, new Vector3f()), look);
-        Vector3f nW = rot.transform(face[0], face[1], face[2], new Vector3f());
-        double px = wx + nW.x * WRIST_OUT * s, py = wy + nW.y * WRIST_OUT * s, pz = wz + nW.z * WRIST_OUT * s;
+        Vector3f top = rot.transform(0f, 1f, 0f, new Vector3f());
+        double px = wx + top.x * WRIST_OUT * s, py = wy + top.y * WRIST_OUT * s, pz = wz + top.z * WRIST_OUT * s;
         int alpha = 255;
 
         boolean tr = CraftXRTools.turkish(mc);
@@ -165,7 +166,7 @@ public final class WristPanel {
         long now = System.nanoTime();
         double dt = lastLearn == 0 ? 0 : Math.min(0.1, (now - lastLearn) / 1e9);
         lastLearn = now;
-        if (look < 0.9 || dt <= 0) return;
+        if (look < 0.8 || dt <= 0) return;
         double a = 1 - Math.exp(-dt / 4.0); // ~4 s to settle; afterwards it barely moves
         blend(face, e, a);
         blend(up, u, a);
@@ -206,7 +207,7 @@ public final class WristPanel {
         if (traceUntil == 0) traceUntil = now + 180_000;
         if (now > traceUntil || now - traceAt < 10_000) return;
         traceAt = now;
-        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, look %.2f (shows above 0.85), angle learned %s", distMetres, facing, face != null));
+        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, look %.2f (shows above 0.75), angle learned %s", distMetres, facing, face != null));
     }
 
     private static int battery = -1;

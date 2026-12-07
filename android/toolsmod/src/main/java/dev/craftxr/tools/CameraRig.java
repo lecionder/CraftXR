@@ -32,9 +32,9 @@ import java.lang.reflect.Method;
  */
 final class CameraRig {
     static final int SELFIE = 0, FIRST = 1, THIRD = 2;
-    /** Panel size in "panel pixels"; one is a millimetre at world scale 1. */
+    /** Panel size in "panel pixels" ({@link #MM} metres each at world scale 1). */
     static final int W = 260, H = 176;
-    private static final float MM = 0.001f;
+    private static final float MM = 0.0014f; // 260 x 176 panel pixels = 36 x 25 cm
     private static final double[] RATE = {0, 20, 10, 5, 2.5}; // smoothing levels (0 = off)
     private static final int FOV_MIN = 30, FOV_MAX = 120, FOV_STEP = 10;
 
@@ -182,7 +182,7 @@ final class CameraRig {
             broken = false;
             double s = scale();
             double[] f = flat(head[1]);
-            panelPos = new double[]{head[0][0] + f[0] * 0.45 * s, head[0][1] - 0.15 * s, head[0][2] + f[2] * 0.45 * s};
+            panelPos = new double[]{head[0][0] + f[0] * 0.55 * s, head[0][1] - 0.12 * s, head[0][2] + f[2] * 0.55 * s};
             panelRot = faceTowards(panelPos, head[0]);
             camPos = null;
             camRot = null;
@@ -264,17 +264,18 @@ final class CameraRig {
         if (head == null) return;
         double s = scale();
         VRPose pose = VRClientAPI.instance().getWorldRenderPose();
-        if (held && pose != null && pose.getOffHand() != null) {
-            VRBodyPartData hand = pose.getOffHand();
+        if (held && pose != null && (heldHand == 0 ? pose.getMainHand() : pose.getOffHand()) != null) {
+            VRBodyPartData hand = heldHand == 0 ? pose.getMainHand() : pose.getOffHand();
             Quaternionfc r = hand.getRotation();
             Vector3f up = r.transform(0f, 1f, 0f, new Vector3f());
             Vector3f fwd = r.transform(0f, 0f, -1f, new Vector3f());
             class_243 p = hand.getPos();
-            panelPos = new double[]{p.field_1352 + (up.x * 0.11 + fwd.x * 0.06) * s, p.field_1351 + (up.y * 0.11 + fwd.y * 0.06) * s,
-                    p.field_1350 + (up.z * 0.11 + fwd.z * 0.06) * s};
+            double lift = H / 2.0 * MM + 0.04; // the panel's bottom edge just above the hand
+            panelPos = new double[]{p.field_1352 + (up.x * lift + fwd.x * 0.06) * s, p.field_1351 + (up.y * lift + fwd.y * 0.06) * s,
+                    p.field_1350 + (up.z * lift + fwd.z * 0.06) * s};
             panelRot = faceTowards(panelPos, head[0]);
         }
-        touch(pose, s);
+        if (pose != null) interact(pose, s, head[0]);
 
         double[] target;
         double[] q;
@@ -314,33 +315,131 @@ final class CameraRig {
         }
     }
 
-    // ---- Touch ------------------------------------------------------------------------------
+    // ---- Touch, pointer, grab -----------------------------------------------------------------
 
-    /** The main-hand controller's tip pressing a button (on entering it; 0.3 s between presses). */
-    private static void touch(VRPose pose, double s) {
-        if (pose == null || pose.getMainHand() == null) return;
-        VRBodyPartData hand = pose.getMainHand();
-        class_243 p = hand.getPos();
-        class_243 d = hand.getDir();
-        double[] tip = {p.field_1352 + d.field_1352 * 0.06 * s, p.field_1351 + d.field_1351 * 0.06 * s, p.field_1350 + d.field_1350 * 0.06 * s};
-        double[] rel = rotate(conj(panelRot), tip[0] - panelPos[0], tip[1] - panelPos[1], tip[2] - panelPos[2]);
+    /** Hand tips over the panel this frame, for the cursors: {x, y, pressing (1/0)} each, or null. */
+    private static double[][] cursors = new double[3][];
+    /** The panel is under the pointer: trigger presses go to the panel, not the game. */
+    private static volatile boolean pointerOnPanel;
+    private static boolean triggerWas, dragging;
+    private static double dragDist;
+    private static double[] dragGrip; // where on the panel (world offset from its centre) the drag started
+    private static int heldHand;      // 0 = main hand, 1 = off hand
+
+    /** Panel pixel coordinates {x, y, depth in metres (+ = in front of the face)} of a world point. */
+    private static double[] toPanel(double[] world, double s) {
+        double[] rel = rotate(conj(panelRot), world[0] - panelPos[0], world[1] - panelPos[1], world[2] - panelPos[2]);
         double k = MM * s;
-        double x = rel[0] / k + W / 2.0, y = -rel[1] / k + H / 2.0, depth = rel[2] / s;
+        return new double[]{rel[0] / k + W / 2.0, -rel[1] / k + H / 2.0, rel[2] / s};
+    }
+
+    private static int buttonAt(double x, double y) {
+        for (int[] b : BUTTONS) if (x >= b[1] - 2 && x <= b[3] + 2 && y >= b[2] - 2 && y <= b[4] + 2) return b[0];
+        return 0;
+    }
+
+    private static boolean onHandle(double x, double y) {
+        return y >= 30 && y <= 150 && ((x >= -24 && x <= 0) || (x >= W && x <= W + 24));
+    }
+
+    /**
+     * Three ways to use the panel: touch a button with either controller's tip; point the main hand at it and pull
+     * the trigger (on a button: press it; elsewhere: drag the panel while the trigger is held); touch a side handle
+     * to pick the panel up with that hand (RELEASE puts it down).
+     */
+    private static void interact(VRPose pose, double s, double[] eye) {
+        cursors = new double[3][];
         int over = 0;
-        if (depth > -0.02 && depth < 0.03) {
-            for (int[] b : BUTTONS) if (x >= b[1] && x <= b[3] && y >= b[2] && y <= b[4]) over = b[0];
+        VRBodyPartData[] hands = {pose.getMainHand(), pose.getOffHand()};
+        for (int h = 0; h < 2; h++) {
+            VRBodyPartData hand = hands[h];
+            if (hand == null) continue;
+            class_243 p = hand.getPos();
+            class_243 d = hand.getDir();
+            double[] tip = {p.field_1352 + d.field_1352 * 0.07 * s, p.field_1351 + d.field_1351 * 0.07 * s, p.field_1350 + d.field_1350 * 0.07 * s};
+            double[] c = toPanel(tip, s);
+            if (c[0] < -30 || c[0] > W + 30 || c[1] < -10 || c[1] > H + 10 || c[2] < -0.06 || c[2] > 0.12) continue;
+            boolean pressing = c[2] < 0.035;
+            cursors[h] = new double[]{c[0], c[1], pressing ? 1 : 0};
+            if (!pressing) continue;
+            int b = buttonAt(c[0], c[1]);
+            if (b != 0) over = b;
+            else if (!held && onHandle(c[0], c[1])) {
+                held = true;
+                heldHand = h;
+                haptic(h);
+            }
         }
         long now = System.currentTimeMillis();
         if (over != 0 && over != touching && now - lastPress > 300) {
             lastPress = now;
             press(over);
-            try {
-                VRClientAPI.instance().triggerHapticPulse(VRBodyPart.MAIN_HAND, 0.03f, 160f, 0.6f, 0f);
-            } catch (RuntimeException | LinkageError ignored) {
-                // no haptics: fine
-            }
+            haptic(0);
         }
         touching = over;
+
+        // Pointer: the main hand's ray on the panel's face.
+        VRBodyPartData main = hands[0];
+        class_310 mc = class_310.method_1551();
+        boolean trigger = mc.field_1690 != null && mc.field_1690.field_1886 != null && mc.field_1690.field_1886.method_1434();
+        boolean hit = false;
+        int pointed = 0;
+        double t = 0;
+        if (main != null && !(held && heldHand == 0)) {
+            class_243 p = main.getPos();
+            class_243 d = main.getDir();
+            double[] n = rotate(panelRot, 0, 0, 1);
+            double denom = d.field_1352 * n[0] + d.field_1351 * n[1] + d.field_1350 * n[2];
+            if (denom < -1e-3) {
+                t = ((panelPos[0] - p.field_1352) * n[0] + (panelPos[1] - p.field_1351) * n[1] + (panelPos[2] - p.field_1350) * n[2]) / denom;
+                if (t > 0.1 * s && t < 6 * s) {
+                    double[] c = toPanel(new double[]{p.field_1352 + d.field_1352 * t, p.field_1351 + d.field_1351 * t, p.field_1350 + d.field_1350 * t}, s);
+                    if (c[0] >= -24 && c[0] <= W + 24 && c[1] >= 0 && c[1] <= H && cursors[0] == null) {
+                        hit = true;
+                        pointed = buttonAt(c[0], c[1]);
+                        cursors[2] = new double[]{c[0], c[1], trigger ? 1 : 0};
+                    }
+                }
+            }
+            if (trigger && !triggerWas && hit) {
+                if (pointed != 0) {
+                    press(pointed);
+                    haptic(0);
+                } else {
+                    dragging = true;
+                    dragDist = t;
+                    double[] at = {p.field_1352 + d.field_1352 * t, p.field_1351 + d.field_1351 * t, p.field_1350 + d.field_1350 * t};
+                    dragGrip = new double[]{panelPos[0] - at[0], panelPos[1] - at[1], panelPos[2] - at[2]};
+                    held = false;
+                }
+            }
+            if (dragging) {
+                if (!trigger) dragging = false;
+                else {
+                    panelPos = new double[]{p.field_1352 + d.field_1352 * dragDist + dragGrip[0], p.field_1351 + d.field_1351 * dragDist + dragGrip[1],
+                            p.field_1350 + d.field_1350 * dragDist + dragGrip[2]};
+                    panelRot = faceTowards(panelPos, eye);
+                }
+            }
+        }
+        triggerWas = trigger;
+        pointerOnPanel = hit || dragging;
+    }
+
+    /** MinecraftClient.tick HEAD: trigger presses aimed at the panel do not also swing at the world. */
+    static void tick(class_310 mc) {
+        if (!open || !pointerOnPanel || mc.field_1690 == null || mc.field_1690.field_1886 == null) return;
+        while (mc.field_1690.field_1886.method_1436()) {
+            // consumed: the press already went to the panel
+        }
+    }
+
+    private static void haptic(int hand) {
+        try {
+            VRClientAPI.instance().triggerHapticPulse(hand == 0 ? VRBodyPart.MAIN_HAND : VRBodyPart.OFF_HAND, 0.03f, 160f, 0.6f, 0f);
+        } catch (RuntimeException | LinkageError ignored) {
+            // no haptics: fine
+        }
     }
 
     private static void press(int b) {
@@ -355,7 +454,11 @@ final class CameraRig {
             case B_SM_PLUS: smooth = Math.min(RATE.length - 1, smooth + 1); break;
             case B_FLIP: flip = !flip; camPos = null; break;
             case B_CLOSE: close(); break;
-            case B_HOLD: held = !held; break;
+            case B_HOLD:
+                held = !held;
+                heldHand = 1;
+                dragging = false;
+                break;
             case B_HD: if (!Recorder.isRecording()) hd = !hd; break;
             case B_PHOTO:
                 try {
@@ -405,8 +508,8 @@ final class CameraRig {
             card(mat, buf, -3, -3, W + 3, H + 3, 8, RIM, false);
             card(mat, buf, 0, 0, W, H, 6, BG, false);
             // handles on the sides
-            card(mat, buf, -14, 40, -3, 140, 4, 0xFF1C1830, false);
-            card(mat, buf, W + 3, 40, W + 14, 140, 4, 0xFF1C1830, false);
+            card(mat, buf, -24, 30, -4, 150, 6, 0xFF2A2540, false);
+            card(mat, buf, W + 4, 30, W + 24, 150, 6, 0xFF2A2540, false);
 
             // modes
             button(mat, buf, font, B_SELFIE, tr ? "SELFİE" : "SELFIE", mode == SELFIE);
@@ -446,6 +549,18 @@ final class CameraRig {
             textC(mat, buf, font, rec ? (tr ? "■ DURDUR " : "■ STOP ") + Recorder.elapsedText()
                     : (tr ? "● KAYIT" : "● RECORD"), (r[1] + r[3]) / 2f, (r[2] + r[4]) / 2f - 4, rec ? TEXT : 0xFFFF6B70, false);
             textC(mat, buf, font, "CraftXR Camera", W / 2f, H - 4, 0x80FFFFFF, false);
+            // handles (touch one to pick the panel up)
+            textC(mat, buf, font, "≡", -12, 86, 0xB0FFFFFF, false);
+            textC(mat, buf, font, "≡", W + 12, 86, 0xB0FFFFFF, false);
+            if (phase == 3) {
+                for (double[] c : cursors) {
+                    if (c == null) continue;
+                    float cx = (float) c[0], cy = (float) c[1];
+                    int col = c[2] > 0 ? 0xFF34D399 : 0xFFFFFFFF;
+                    Draw.rect(mat, buf, cx - 4, cy - 4, cx + 4, cy + 4, 0xFF000000, true);
+                    Draw.rect(mat, buf, cx - 3, cy - 3, cx + 3, cy + 3, col, true);
+                }
+            }
             buf.method_22993();
         }
     }
