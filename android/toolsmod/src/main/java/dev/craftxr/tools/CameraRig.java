@@ -280,10 +280,14 @@ final class CameraRig {
         double[] target;
         double[] q;
         switch (mode) {
-            case FIRST:
-                target = head[0];
+            case FIRST: {
+                // Just in front of the face (in the camera pass Vivecraft draws your own head, so a lens at its
+                // centre would film the inside of it); flipped, just behind it looking back.
+                double sign = flip ? -1 : 1, off = 0.16 * s * sign;
+                target = new double[]{head[0][0] + head[1][0] * off, head[0][1] + head[1][1] * off, head[0][2] + head[1][2] * off};
                 q = flip ? mul(head[2], Y180) : head[2];
                 break;
+            }
             case THIRD: {
                 double[] f = flat(head[1]);
                 double sign = flip ? -1 : 1; // flipped: in front of you
@@ -502,6 +506,7 @@ final class CameraRig {
         class_4597.class_4598 buf = mc.method_22940().method_23000();
         class_327 font = mc.field_1772;
 
+        Draw.lightMapOn(mc);
         // Four passes, flushed in order, so each layer lands on the one before it: cards, the picture, badges
         // over the picture, text. Everything is see-through like the wrist panel, so blocks never hide it.
         for (phase = 0; phase < 4; phase++) {

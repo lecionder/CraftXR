@@ -2,4 +2,7 @@
 package net.minecraft;
 
 /** GameRenderer */
-public class class_757 {}
+public class class_757 {
+    /** getLightmapTextureManager */
+    public class_765 method_22974() { throw new AssertionError(); }
+}

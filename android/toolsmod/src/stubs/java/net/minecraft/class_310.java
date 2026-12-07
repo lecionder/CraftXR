@@ -18,6 +18,8 @@ public class class_310 {
     public class_329 field_1705;
     /** runDirectory (the instance folder) */
     public java.io.File field_1697;
+    /** gameRenderer */
+    public class_757 field_1773;
     /** textRenderer */
     public class_327 field_1772;
 

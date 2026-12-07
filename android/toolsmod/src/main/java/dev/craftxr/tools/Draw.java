@@ -1,6 +1,7 @@
 package dev.craftxr.tools;
 
 import net.minecraft.class_1921;
+import net.minecraft.class_310;
 import net.minecraft.class_2960;
 import net.minecraft.class_327;
 import net.minecraft.class_4588;
@@ -73,5 +74,17 @@ final class Draw {
     static void text(Matrix4f m, class_4597 buffers, class_327 font, String s, float x, float y, int argb, boolean onTop) {
         font.method_27521(s, x, y, argb, false, m, buffers,
                 onTop ? class_327.class_6415.field_33994 : class_327.class_6415.field_33995, 0, LIGHT);
+    }
+
+    /**
+     * Binds Minecraft's light map before drawing: these layers multiply by it, and after the world pass another
+     * texture can be left in its slot, which made the panels flash (purple brighter / darker from frame to frame).
+     */
+    static void lightMapOn(class_310 mc) {
+        try {
+            if (mc.field_1773 != null) mc.field_1773.method_22974().method_3316();
+        } catch (RuntimeException | LinkageError e) {
+            // keep drawing without it
+        }
     }
 }

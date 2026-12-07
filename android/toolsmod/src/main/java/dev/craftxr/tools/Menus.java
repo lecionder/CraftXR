@@ -53,6 +53,7 @@ final class Menus {
                 Entry.toggle(t(tr, "Coordinates: ", "Koordinatlar: ") + onOff(tr, p.showCoords), c -> p.setShowCoords(!p.showCoords)),
                 Entry.toggle(t(tr, "Day counter: ", "Gün sayacı: ") + onOff(tr, p.showDays), c -> p.setShowDays(!p.showDays)),
                 Entry.toggle(t(tr, "Wrist panel: ", "Bilek paneli: ") + onOff(tr, p.wristPanel), c -> p.setWristPanel(!p.wristPanel)),
+                Entry.run(t(tr, "Place the watch", "Saatin yerini ayarla"), WristPanel::calibrate),
                 Entry.run(hudHidden ? t(tr, "Show HUD (F1)", "Arayüzü göster (F1)") : t(tr, "Hide HUD (F1)", "Arayüzü gizle (F1)"),
                         c -> c.field_1690.field_1842 = !c.field_1690.field_1842),
                 Entry.run(t(tr, "Last death point", "Son ölüm yeri"), Menus::showDeathPoint));

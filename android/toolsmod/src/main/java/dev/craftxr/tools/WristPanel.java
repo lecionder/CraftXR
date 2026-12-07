@@ -71,8 +71,11 @@ public final class WristPanel {
         Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
         class_243 hp = hand.getPos();
         class_243 eye = head.getPos();
-        double wx = hp.field_1352 + back.x * WRIST_BACK * s, wy = hp.field_1351 + back.y * WRIST_BACK * s,
-                wz = hp.field_1350 + back.z * WRIST_BACK * s;
+        float[] at = Prefs.get().wristPos;
+        Vector3f off = at != null ? rot.transform(at[0], at[1], at[2], new Vector3f()) : null;
+        double wx = hp.field_1352 + (off != null ? off.x : back.x * WRIST_BACK) * s;
+        double wy = hp.field_1351 + (off != null ? off.y : back.y * WRIST_BACK) * s;
+        double wz = hp.field_1350 + (off != null ? off.z : back.z * WRIST_BACK) * s;
         double dx = eye.field_1352 - wx, dy = eye.field_1351 - wy, dz = eye.field_1350 - wz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (dist < 1e-4 || dist > 0.9 * s) {
@@ -92,7 +95,10 @@ public final class WristPanel {
         learn(inv, toEye,
                 head.getRotation().transform(0f, 1f, 0f, new Vector3f()), look);
         Vector3f top = rot.transform(0f, 1f, 0f, new Vector3f());
-        double px = wx + top.x * WRIST_OUT * s, py = wy + top.y * WRIST_OUT * s, pz = wz + top.z * WRIST_OUT * s;
+        double out = (at != null ? 0.012 : WRIST_OUT) * s; // a shown spot is on the skin already: just off it
+        Vector3f nW = rot.transform(face[0], face[1], face[2], new Vector3f());
+        Vector3f dir = at != null ? nW : top;
+        double px = wx + dir.x * out, py = wy + dir.y * out, pz = wz + dir.z * out;
         int alpha = 255;
 
         boolean tr = CraftXRTools.turkish(mc);
@@ -130,6 +136,7 @@ public final class WristPanel {
         m.method_22905(k, -k, k);
         m.method_22904(-w / 2.0, -h / 2.0, 0);
         Matrix4f mat = m.method_23760().method_23761();
+        Draw.lightMapOn(mc);
         // Drawn over the arm model (see-through) so the watch stays readable; the card first, then the text on it.
         Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x3B2A66, true); // dark rim
         Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
@@ -145,6 +152,51 @@ public final class WristPanel {
     }
 
     private static boolean showing;
+    private static long calibrateUntil;
+
+    /** CraftXR Menu → "Place the watch": the next trigger press puts the watch where the main hand's tip is. */
+    static void calibrate(class_310 mc) {
+        calibrateUntil = System.currentTimeMillis() + 30_000;
+        Menus.chat(mc, CraftXRTools.turkish(mc)
+                ? "Sağ kumandanın ucunu sol bileğinde saatin duracağı yere koy ve tetiğe bas."
+                : "Put your main controller's tip where the watch should sit on your other wrist and pull the trigger.");
+    }
+
+    /** MinecraftClient.tick HEAD. */
+    static void tick(class_310 mc) {
+        if (calibrateUntil == 0 || mc.field_1690 == null || mc.field_1690.field_1886 == null) return;
+        if (System.currentTimeMillis() > calibrateUntil) {
+            calibrateUntil = 0;
+            return;
+        }
+        boolean pressed = false;
+        while (mc.field_1690.field_1886.method_1436()) pressed = true;
+        if (!pressed || calibrateUntil - System.currentTimeMillis() > 29_000) return; // not the press that chose the menu entry
+        calibrateUntil = 0;
+        try {
+            VRClientAPI vr = VRClientAPI.instance();
+            VRPose pose = vr == null ? null : vr.getWorldRenderPose();
+            if (pose == null || pose.getMainHand() == null || pose.getOffHand() == null) return;
+            float s = vr.getWorldScale();
+            class_243 mp = pose.getMainHand().getPos(), md = pose.getMainHand().getDir(), op = pose.getOffHand().getPos();
+            double tx = mp.field_1352 + md.field_1352 * 0.07 * s, ty = mp.field_1351 + md.field_1351 * 0.07 * s,
+                    tz = mp.field_1350 + md.field_1350 * 0.07 * s;
+            Quaternionf inv = new Quaternionf(pose.getOffHand().getRotation()).conjugate();
+            Vector3f local = inv.transform((float) ((tx - op.field_1352) / s), (float) ((ty - op.field_1351) / s),
+                    (float) ((tz - op.field_1350) / s), new Vector3f());
+            double len = Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
+            if (len > 0.35) {
+                Menus.chat(mc, CraftXRTools.turkish(mc) ? "Çok uzak: ucu bileğine değdir ve tekrar dene."
+                        : "Too far: touch your wrist with the tip and try again.");
+                return;
+            }
+            Prefs.get().setWristPos(new float[]{local.x, local.y, local.z});
+            CraftXRTools.log(String.format(java.util.Locale.ROOT, "watch placed at %.3f %.3f %.3f (off-hand frame)", local.x, local.y, local.z));
+            Menus.chat(mc, CraftXRTools.turkish(mc) ? "Saat buraya yerleşti." : "The watch is here now.");
+        } catch (RuntimeException | LinkageError e) {
+            CraftXRTools.log("watch placing failed: " + e);
+        }
+    }
     /** Face normal and text-up in the controller's frame (unit vectors). */
     private static float[] face, up;
     private static long lastLearn, lastSave;

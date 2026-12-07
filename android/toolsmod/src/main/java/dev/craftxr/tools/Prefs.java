@@ -38,6 +38,7 @@ final class Prefs {
             instance.camDist = intOf(p, "cameraDistance", 1);
             instance.wristFace = floatsOf(p, "wristFace");
             instance.wristUp = floatsOf(p, "wristUp");
+            instance.wristPos = floatsOf(p, "wristPos");
             // Tools 2.3 rebuilt the wrist panel (strapped to the wrist, smaller): turn it back on once, since the
             // old one may have been switched off for being in the way (or by a mis-tap in the old crowded menu).
             if (!p.containsKey(WRIST_V2)) {
@@ -50,6 +51,13 @@ final class Prefs {
 
     /** The wrist panel's learned face / up directions in the controller's frame (3 floats), or null. */
     float[] wristFace, wristUp;
+    /** Where the watch sits, in the off-hand controller's frame (metres), as you showed it; null = default. */
+    float[] wristPos;
+
+    void setWristPos(float[] pos) {
+        wristPos = pos.clone();
+        save();
+    }
 
     private static float[] floatsOf(Properties p, String key) {
         String v = p.getProperty(key);
@@ -108,6 +116,7 @@ final class Prefs {
         p.setProperty("cameraMode", String.valueOf(camMode));
         p.setProperty("cameraSmoothing", String.valueOf(camSmooth));
         p.setProperty("cameraDistance", String.valueOf(camDist));
+        if (wristPos != null) p.setProperty("wristPos", wristPos[0] + "," + wristPos[1] + "," + wristPos[2]);
         if (wristFace != null && wristUp != null) {
             p.setProperty("wristFace", wristFace[0] + "," + wristFace[1] + "," + wristFace[2]);
             p.setProperty("wristUp", wristUp[0] + "," + wristUp[1] + "," + wristUp[2]);
