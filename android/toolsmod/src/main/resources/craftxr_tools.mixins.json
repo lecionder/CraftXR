@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.craftxr.tools.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["GameOptionsMixin", "InGameHudMixin", "MinecraftClientMixin", "WorldRendererMixin", "VivecraftCameraWidgetMixin"],
+  "client": ["GameOptionsMixin", "InGameHudMixin", "MinecraftClientMixin", "WorldRendererMixin", "VivecraftCameraWidgetMixin", "VivecraftCameraTrackerMixin"],
   "injectors": { "defaultRequire": 0 }
 }

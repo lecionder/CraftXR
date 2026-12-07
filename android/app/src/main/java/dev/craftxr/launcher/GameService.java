@@ -155,6 +155,7 @@ public final class GameService extends Service {
             env.errorFile = new File(paths.logDir(), "game/hs_err_pid%p.log");
             env.memoryMb = Math.max(1024, req.memoryMb);
             env.launcherVersion = BuildConfig.VERSION_NAME;
+            env.timeZone = gmtOffsetId(); // in-game clocks show the headset's local time
             if (req.quickPlayWorld != null && LaunchPlanner.isWorldFolderName(req.quickPlayWorld)
                     && new File(env.gameDir, "saves/" + req.quickPlayWorld + "/level.dat").isFile()) {
                 env.quickPlayWorld = req.quickPlayWorld; // opens straight into this world
@@ -302,5 +303,12 @@ public final class GameService extends Service {
         if (t == null) return;
         t.cancel();
         playClock = null;
+    }
+
+    /** "GMT+03:00" for the headset's current offset: works even if the game's Java has no time zone database. */
+    static String gmtOffsetId() {
+        int minutes = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000;
+        int a = Math.abs(minutes);
+        return String.format(java.util.Locale.ROOT, "GMT%s%02d:%02d", minutes < 0 ? "-" : "+", a / 60, a % 60);
     }
 }

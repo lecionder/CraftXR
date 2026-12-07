@@ -6,5 +6,7 @@ public class Quaternionf implements Quaternionfc {
 
     public Quaternionf(Quaternionfc source) { throw new AssertionError(); }
 
+    public Quaternionf conjugate() { throw new AssertionError(); }
+
     public Vector3f transform(float x, float y, float z, Vector3f dest) { throw new AssertionError(); }
 }

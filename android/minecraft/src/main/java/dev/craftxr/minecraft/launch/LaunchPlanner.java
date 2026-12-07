@@ -60,6 +60,8 @@ public final class LaunchPlanner {
         public File errorFile;      // HotSpot crash log pattern, e.g. .../hs_err_pid%p.log
         public int memoryMb = 2048;
         public String launcherVersion = "0";
+        /** The device's time zone id (the JVM on Android cannot find it by itself and falls back to UTC); null = leave. */
+        public String timeZone;
         public int width;           // 0 = Minecraft's default
         /** Singleplayer world folder to open directly (Minecraft 1.20+ Quick Play); null = title screen. */
         public String quickPlayWorld;
@@ -184,6 +186,7 @@ public final class LaunchPlanner {
         String tmp = env.tmpDir.getPath();
         setProperty(jvm, "java.io.tmpdir", tmp);
         setProperty(jvm, "jna.tmpdir", tmp);
+        if (env.timeZone != null && !env.timeZone.isEmpty()) setProperty(jvm, "user.timezone", env.timeZone);
         setProperty(jvm, "org.lwjgl.system.SharedLibraryExtractPath", tmp);
         setProperty(jvm, "io.netty.native.workdir", tmp);
         setProperty(jvm, "java.library.path", env.nativeDir);

@@ -58,6 +58,18 @@ public final class CraftXRTools {
         return CameraRig.isOpen();
     }
 
+    private static int keptOnLogged;
+
+    /** Vivecraft tried to switch the camera off while the CraftXR Camera is open: logged (a few times) with the caller. */
+    public static void cameraKeptOn(String what) {
+        if (keptOnLogged >= 3) return;
+        keptOnLogged++;
+        StringBuilder b = new StringBuilder("camera: Vivecraft " + what + " while open");
+        StackTraceElement[] st = new Throwable().getStackTrace();
+        for (int k = 1; k < Math.min(st.length, 9); k++) b.append(" <- ").append(st[k]);
+        log(b.toString());
+    }
+
     /** MinecraftClient.tick HEAD. */
     public static void tick(class_310 mc) {
         PerfLog.tick(mc);

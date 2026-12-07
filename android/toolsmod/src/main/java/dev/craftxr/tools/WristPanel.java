@@ -62,9 +62,11 @@ public final class WristPanel {
         if (hand == null || head == null) return;
         float s = vr.getWorldScale();
 
-        // On the wrist, just behind the hand (controller +Z points towards the elbow), nudged towards the eye so it
-        // never sinks into the arm model.
+        // Strapped to the wrist, just behind the hand (controller +Z points towards the elbow). Its angle on the arm is
+        // learned: while you look at it, the face slowly turns to where your eye usually is in the controller's
+        // frame, and is saved. After that it is rigid on the arm, like a real watch.
         Quaternionfc rot = hand.getRotation();
+        Quaternionf inv = new Quaternionf(rot).conjugate();
         Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
         class_243 hp = hand.getPos();
         class_243 eye = head.getPos();
@@ -72,16 +74,25 @@ public final class WristPanel {
                 wz = hp.field_1350 + back.z * WRIST_BACK * s;
         double dx = eye.field_1352 - wx, dy = eye.field_1351 - wy, dz = eye.field_1350 - wz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < 1e-4 || dist > 0.8 * s) return;
-        double px = wx + dx / dist * WRIST_OUT * s, py = wy + dy / dist * WRIST_OUT * s, pz = wz + dz / dist * WRIST_OUT * s;
-
-        // Shown when you look at your wrist, like a watch: the wrist near the middle of your view.
+        if (dist < 1e-4 || dist > 0.9 * s) {
+            showing = false;
+            return;
+        }
         Vector3f fwd = head.getRotation().transform(0f, 0f, -1f, new Vector3f());
-        double look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = straight ahead
+        double look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = the wrist straight ahead
+        // Shown while you look at your wrist; on/off thresholds apart so it never flickers at the edge.
+        showing = showing ? look > 0.70 : look > 0.85;
         trace(dist / s, look);
-        if (look < 0.87) return;
-        int alpha = (int) Math.round(Math.min(1.0, (look - 0.87) / 0.06) * 255);
-        if (alpha < 8) return;
+        if (!showing) return;
+        Vector3f toEye = new Vector3f();
+        toEye.x = (float) (dx / dist);
+        toEye.y = (float) (dy / dist);
+        toEye.z = (float) (dz / dist);
+        learn(inv, toEye,
+                head.getRotation().transform(0f, 1f, 0f, new Vector3f()), look);
+        Vector3f nW = rot.transform(face[0], face[1], face[2], new Vector3f());
+        double px = wx + nW.x * WRIST_OUT * s, py = wy + nW.y * WRIST_OUT * s, pz = wz + nW.z * WRIST_OUT * s;
+        int alpha = 255;
 
         boolean tr = CraftXRTools.turkish(mc);
         long t = mc.field_1687.method_8532();
@@ -102,8 +113,13 @@ public final class WristPanel {
         class_4587 m = new class_4587();
         m.method_34425(positionMatrix);
         m.method_22904(px - cam.field_1352, py - cam.field_1351, pz - cam.field_1350);
-        // Always turned to the eye and upright, so it reads like a phone screen from any wrist angle.
-        double[] q = CameraRig.faceTowards(new double[]{px, py, pz}, new double[]{eye.field_1352, eye.field_1351, eye.field_1350});
+        m.method_22907(new Quaternionf(rot));
+        double[] zl = {face[0], face[1], face[2]};
+        double[] yl = {up[0], up[1], up[2]};
+        double[] xl = cross(yl, zl);
+        normalize(xl);
+        yl = cross(zl, xl);
+        double[] q = CameraRig.fromBasis(xl, yl, zl);
         m.method_22907(new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]));
         float k = SCALE * s;
         class_4597.class_4598 buffers = mc.method_22940().method_23000();
@@ -114,7 +130,7 @@ public final class WristPanel {
         m.method_22904(-w / 2.0, -h / 2.0, 0);
         Matrix4f mat = m.method_23760().method_23761();
         // Drawn over the arm model (see-through) so the watch stays readable; the card first, then the text on it.
-        Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x8B5CF6, true); // purple rim
+        Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x3B2A66, true); // dark rim
         Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
         buffers.method_22993();
         m.method_22903();
@@ -127,6 +143,61 @@ public final class WristPanel {
         buffers.method_22993();
     }
 
+    private static boolean showing;
+    /** Face normal and text-up in the controller's frame (unit vectors). */
+    private static float[] face, up;
+    private static long lastLearn, lastSave;
+
+    /** Turns the face towards the eye (and the text upright) as seen from the controller, slowly, while looked at. */
+    private static void learn(Quaternionf inv, Vector3f toEyeWorld, Vector3f headUpWorld, double look) {
+        Vector3f e = inv.transform(toEyeWorld.x, toEyeWorld.y, toEyeWorld.z, new Vector3f());
+        Vector3f u = inv.transform(headUpWorld.x, headUpWorld.y, headUpWorld.z, new Vector3f());
+        Prefs p = Prefs.get();
+        if (face == null) {
+            if (p.wristFace != null && p.wristUp != null) {
+                face = p.wristFace.clone();
+                up = p.wristUp.clone();
+            } else {
+                face = new float[]{e.x, e.y, e.z};
+                up = new float[]{u.x, u.y, u.z};
+            }
+        }
+        long now = System.nanoTime();
+        double dt = lastLearn == 0 ? 0 : Math.min(0.1, (now - lastLearn) / 1e9);
+        lastLearn = now;
+        if (look < 0.9 || dt <= 0) return;
+        double a = 1 - Math.exp(-dt / 4.0); // ~4 s to settle; afterwards it barely moves
+        blend(face, e, a);
+        blend(up, u, a);
+        if (now - lastSave > 15_000_000_000L) {
+            lastSave = now;
+            p.setWristAngle(face, up);
+        }
+    }
+
+    private static void blend(float[] v, Vector3f t, double a) {
+        double x = v[0] + (t.x - v[0]) * a, y = v[1] + (t.y - v[1]) * a, z = v[2] + (t.z - v[2]) * a;
+        double len = Math.sqrt(x * x + y * y + z * z);
+        if (len < 1e-6) return;
+        v[0] = (float) (x / len);
+        v[1] = (float) (y / len);
+        v[2] = (float) (z / len);
+    }
+
+    private static double[] cross(double[] a, double[] b) {
+        return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    private static void normalize(double[] v) {
+        double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        if (len < 1e-9) {
+            v[0] = 1;
+            v[1] = v[2] = 0;
+            return;
+        }
+        for (int k = 0; k < 3; k++) v[k] /= len;
+    }
+
     private static long traceAt, traceUntil;
 
     /** For the first minutes of a session, every 10 s: where the watch is relative to the eye (game log). */
@@ -135,7 +206,7 @@ public final class WristPanel {
         if (traceUntil == 0) traceUntil = now + 180_000;
         if (now > traceUntil || now - traceAt < 10_000) return;
         traceAt = now;
-        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, facing %.2f (shows above 0.35)", distMetres, facing));
+        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, look %.2f (shows above 0.85), angle learned %s", distMetres, facing, face != null));
     }
 
     private static int battery = -1;

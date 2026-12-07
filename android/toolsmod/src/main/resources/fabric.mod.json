@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "craftxr_tools",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "name": "CraftXR Tools",
   "description": "A menu for VR (bind \"CraftXR Menu\"; CraftXR adds it to Vivecraft's radial menu): F3 functions, quick commands, game rules, coordinates and day counter.",
   "authors": ["CraftXR"],

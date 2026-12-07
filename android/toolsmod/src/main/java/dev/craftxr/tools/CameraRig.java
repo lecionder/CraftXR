@@ -233,11 +233,12 @@ final class CameraRig {
     static void afterWorld(class_4184 camera, Matrix4f positionMatrix) {
         if (!open || broken) return;
         try {
-            if (!vivecraftCameraVisible()) { // switched off elsewhere (Vivecraft's own menu)
-                CraftXRTools.log("camera closed: Vivecraft's camera was switched off");
-                open = false;
-                if (Recorder.isRecording()) Recorder.stop();
-                return;
+            if (!vivecraftCameraVisible()) { // Vivecraft switched it off (its own logic or key): the panel owns it
+                try {
+                    setVivecraftCamera(true);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
             }
             long now = System.nanoTime();
             double dt = (now - lastFrame) / 1e9;
