@@ -51,6 +51,7 @@ public final class RadialScreen extends class_437 {
     private final Function<class_310, class_437> self;
     private final Function<class_310, class_437> back;
     private final String centerLabel;
+    private final String titleText;
 
     /**
      * @param self rebuilds this menu (after a toggle)
@@ -59,6 +60,7 @@ public final class RadialScreen extends class_437 {
     RadialScreen(String title, List<Entry> entries, Function<class_310, class_437> self,
                  Function<class_310, class_437> back, boolean turkish) {
         super(class_2561.method_43470(title));
+        this.titleText = title;
         this.entries = entries;
         this.self = self;
         this.back = back;
@@ -90,6 +92,7 @@ public final class RadialScreen extends class_437 {
         int gridW = cols * bw + (cols - 1) * GAP;
         int gridH = rows * (BH + GAP) - GAP;
         int x0 = (w - gridW) / 2;
+        CraftXRTools.log("menu '" + titleText + "': " + n + " buttons, " + cols + " columns, screen " + w + "x" + h);
         int y0 = top + Math.max(0, (availH - gridH) / 2);
         for (int i = 0; i < n; i++) {
             // Fill column by column, so related items (listed together in Menus) stay together.

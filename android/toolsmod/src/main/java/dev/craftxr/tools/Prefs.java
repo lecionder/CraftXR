@@ -12,6 +12,7 @@ import java.util.Properties;
 final class Prefs {
     private static final File FILE = new File("config/craftxr-tools.properties");
     private static Prefs instance;
+    private static final String WRIST_V2 = "wristPanelV2";
 
     boolean showCoords;
     boolean showDays;
@@ -31,6 +32,12 @@ final class Prefs {
             instance.showCoords = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
             instance.showDays = Boolean.parseBoolean(p.getProperty("showDayCounter", "false"));
             instance.wristPanel = Boolean.parseBoolean(p.getProperty("wristPanel", "true"));
+            // Tools 2.3 rebuilt the wrist panel (strapped to the wrist, smaller): turn it back on once, since the
+            // old one may have been switched off for being in the way (or by a mis-tap in the old crowded menu).
+            if (!p.containsKey(WRIST_V2)) {
+                instance.wristPanel = true;
+                instance.save();
+            }
         }
         return instance;
     }
@@ -55,6 +62,7 @@ final class Prefs {
         p.setProperty("showCoordinates", String.valueOf(showCoords));
         p.setProperty("showDayCounter", String.valueOf(showDays));
         p.setProperty("wristPanel", String.valueOf(wristPanel));
+        p.setProperty(WRIST_V2, "true");
         File dir = FILE.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return;
         try (OutputStream out = new FileOutputStream(FILE)) {
