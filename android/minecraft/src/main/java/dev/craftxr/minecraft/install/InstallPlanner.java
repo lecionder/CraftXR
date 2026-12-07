@@ -140,7 +140,11 @@ public final class InstallPlanner {
 
         // 1. Version JSON (already fetched by PLAY's prepare step in most cases)
         File versionJsonFile = new File(home, "versions/" + entry.id + "/" + entry.id + ".json");
-        String versionJson = fetchVerified(entry.url, entry.sha1, versionJsonFile);
+        // Local import: the owner's own copy of the version JSON is the reference (Mojang sometimes republishes it
+        // with a new asset index that the PC install has not fetched yet; the imported files match the PC's copy).
+        String versionJson = localMojang && versionJsonFile.isFile()
+                ? new String(Files.readAllBytes(versionJsonFile.toPath()), StandardCharsets.UTF_8)
+                : fetchVerified(entry.url, entry.sha1, versionJsonFile);
         plan.version = VersionJson.parse(versionJson);
         plan.javaMajor = plan.version.javaVersion != null ? plan.version.javaVersion.majorVersion
                 : SupportedVersions.requiredJava(entry.id);
