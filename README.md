@@ -81,6 +81,8 @@ What else is tuned for the Quest:
 ### Compared with QuestCraft
 One working session of each launcher on the same Meta Quest 3S (December 2026), taken from their own logs. This is not
 a controlled benchmark: the Minecraft versions and mod sets differ, and each column is a single run.
+The total leaves out the time spent in each launcher's menu and its file checks before Java starts.
+Other headsets (Quest 2, Quest 3, Pico), system versions and settings may give different results.
 
 | | QuestCraft 6.0.0 | CraftXR |
 |---|---|---|
@@ -88,6 +90,7 @@ a controlled benchmark: the Minecraft versions and mod sets differ, and each col
 | Launcher open (tap → menu) | ~6 s | 0.8 s |
 | Fabric start → game window | 25 s | 13 s |
 | Fabric start → VR ready | 64 s | 26 s |
+| **Total** (launcher open + Fabric start → VR ready) | **~70 s** | **~27 s** |
 
 ---
 
