@@ -30,10 +30,10 @@ public final class WristPanel {
     /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
     private static final float SCALE = 0.0011f;
     /**
-     * Where a watch sits, from the controller's origin (metres): on the back of the wrist, just behind the hand and
-     * just off the skin. Vivecraft's own wrist HUD (hotbar) hangs further up the forearm, so they do not overlap.
+     * Where a watch sits (metres): this far behind the controller's origin, lifted this far towards the eye.
+     * Vivecraft's own wrist HUD (hotbar) hangs further up the forearm, so they do not overlap.
      */
-    private static final float WRIST_BACK = 0.075f, WRIST_OUT = 0.042f;
+    private static final float WRIST_BACK = 0.07f, WRIST_OUT = 0.04f;
     private static boolean broken;
 
     private WristPanel() {}
@@ -62,26 +62,25 @@ public final class WristPanel {
         if (hand == null || head == null) return;
         float s = vr.getWorldScale();
 
-        // Controller axes (OpenVR): +X = right, +Y = top (thumb side), +Z = towards the wrist. The back of the hand
-        // faces -X on the left hand and +X on the right one: that is where the watch face looks.
-        boolean leftWrist = !vr.isLeftHanded();
-        float outSign = leftWrist ? -1f : 1f;
+        // On the wrist, just behind the hand (controller +Z points towards the elbow), nudged towards the eye so it
+        // never sinks into the arm model.
         Quaternionfc rot = hand.getRotation();
-        Vector3f up = rot.transform(outSign, 0f, 0f, new Vector3f()); // the face normal
         Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
         class_243 hp = hand.getPos();
-        double px = hp.field_1352 + (back.x * WRIST_BACK + up.x * WRIST_OUT) * s;
-        double py = hp.field_1351 + (back.y * WRIST_BACK + up.y * WRIST_OUT) * s;
-        double pz = hp.field_1350 + (back.z * WRIST_BACK + up.z * WRIST_OUT) * s;
-
         class_243 eye = head.getPos();
-        double dx = eye.field_1352 - px, dy = eye.field_1351 - py, dz = eye.field_1350 - pz;
+        double wx = hp.field_1352 + back.x * WRIST_BACK * s, wy = hp.field_1351 + back.y * WRIST_BACK * s,
+                wz = hp.field_1350 + back.z * WRIST_BACK * s;
+        double dx = eye.field_1352 - wx, dy = eye.field_1351 - wy, dz = eye.field_1350 - wz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        double facing = dist < 1e-4 ? 0 : (up.x * dx + up.y * dy + up.z * dz) / dist; // 1 = face straight at the eye
-        trace(dist / s, facing);
         if (dist < 1e-4 || dist > 0.8 * s) return;
-        if (facing < 0.35) return;
-        int alpha = (int) Math.round(Math.min(1.0, (facing - 0.35) / 0.25) * 255);
+        double px = wx + dx / dist * WRIST_OUT * s, py = wy + dy / dist * WRIST_OUT * s, pz = wz + dz / dist * WRIST_OUT * s;
+
+        // Shown when you look at your wrist, like a watch: the wrist near the middle of your view.
+        Vector3f fwd = head.getRotation().transform(0f, 0f, -1f, new Vector3f());
+        double look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = straight ahead
+        trace(dist / s, look);
+        if (look < 0.87) return;
+        int alpha = (int) Math.round(Math.min(1.0, (look - 0.87) / 0.06) * 255);
         if (alpha < 8) return;
 
         boolean tr = CraftXRTools.turkish(mc);
@@ -103,37 +102,28 @@ public final class WristPanel {
         class_4587 m = new class_4587();
         m.method_34425(positionMatrix);
         m.method_22904(px - cam.field_1352, py - cam.field_1351, pz - cam.field_1350);
-        // Strapped to the wrist like a watch: follows the controller exactly instead of turning to the eye.
-        m.method_22907(new Quaternionf(rot));
-        // Turned to read like a watch when the back of the wrist faces you: text runs towards the hand on the left
-        // wrist (towards the elbow on the right one), its top points to the little-finger side (away from you).
-        double[] local = leftWrist
-                ? CameraRig.fromBasis(new double[]{0, 0, -1}, new double[]{0, -1, 0}, new double[]{-1, 0, 0})
-                : CameraRig.fromBasis(new double[]{0, 0, 1}, new double[]{0, -1, 0}, new double[]{1, 0, 0});
-        m.method_22907(new Quaternionf((float) local[0], (float) local[1], (float) local[2], (float) local[3]));
+        // Always turned to the eye and upright, so it reads like a phone screen from any wrist angle.
+        double[] q = CameraRig.faceTowards(new double[]{px, py, pz}, new double[]{eye.field_1352, eye.field_1351, eye.field_1350});
+        m.method_22907(new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]));
         float k = SCALE * s;
         class_4597.class_4598 buffers = mc.method_22940().method_23000();
         int w = Math.max(font.method_1727(clock) * 2, Math.max(font.method_1727(line1), font.method_1727(line2))) + 14;
         int h = 46;
         int a8 = Math.min(alpha, 235);
-        // Both faces (text is culled from behind), drawn over the arm model so the watch stays readable.
-        for (int side = 0; side < 2; side++) {
-            m.method_22903();
-            if (side == 1) m.method_22907(new Quaternionf(0f, 1f, 0f, 0f)); // 180° about the panel's up axis
-            m.method_22905(k, -k, k);
-            m.method_22904(-w / 2.0, -h / 2.0, 0);
-            Matrix4f mat = m.method_23760().method_23761();
-            Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x8B5CF6, true); // purple rim
-            Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
-            m.method_22903();
-            m.method_22904(w / 2.0, 4, 0);
-            m.method_22905(2f, 2f, 1f);
-            Draw.textCentered(m.method_23760().method_23761(), buffers, font, clock, 0, 0, (alpha << 24) | 0xFFFFFF, true);
-            m.method_22909();
-            Draw.textCentered(mat, buffers, font, line1, w / 2f, 24, (alpha << 24) | 0xFFFFFF, true);
-            Draw.textCentered(mat, buffers, font, line2, w / 2f, 34, (alpha << 24) | 0xC4B5FD, true);
-            m.method_22909();
-        }
+        m.method_22905(k, -k, k);
+        m.method_22904(-w / 2.0, -h / 2.0, 0);
+        Matrix4f mat = m.method_23760().method_23761();
+        // Drawn over the arm model (see-through) so the watch stays readable; the card first, then the text on it.
+        Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x8B5CF6, true); // purple rim
+        Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
+        buffers.method_22993();
+        m.method_22903();
+        m.method_22904(w / 2.0, 4, 0);
+        m.method_22905(2f, 2f, 1f);
+        Draw.textCentered(m.method_23760().method_23761(), buffers, font, clock, 0, 0, (alpha << 24) | 0xFFFFFF, true);
+        m.method_22909();
+        Draw.textCentered(mat, buffers, font, line1, w / 2f, 24, (alpha << 24) | 0xFFFFFF, true);
+        Draw.textCentered(mat, buffers, font, line2, w / 2f, 34, (alpha << 24) | 0xC4B5FD, true);
         buffers.method_22993();
     }
 

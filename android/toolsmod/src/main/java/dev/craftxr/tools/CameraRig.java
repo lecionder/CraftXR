@@ -174,7 +174,12 @@ final class CameraRig {
                 return;
             }
             double[][] head = head();
-            if (head == null) return;
+            if (head == null) {
+                Menus.chat(mc, CraftXRTools.turkish(mc) ? "Kamera: VR konumu okunamadı." : "Camera: no VR pose.");
+                CraftXRTools.log("camera: no head pose");
+                return;
+            }
+            broken = false;
             double s = scale();
             double[] f = flat(head[1]);
             panelPos = new double[]{head[0][0] + f[0] * 0.45 * s, head[0][1] - 0.15 * s, head[0][2] + f[2] * 0.45 * s};
@@ -185,8 +190,13 @@ final class CameraRig {
             ensurePreviewTexture();
             setVivecraftCamera(true);
             open = true;
-        } catch (ReflectiveOperationException | RuntimeException e) {
+            CraftXRTools.log("camera open at " + Math.round(panelPos[0] * 10) / 10.0 + " " + Math.round(panelPos[1] * 10) / 10.0
+                    + " " + Math.round(panelPos[2] * 10) / 10.0 + ", vivecraft camera " + vivecraftCameraVisible());
+            Menus.chat(mc, CraftXRTools.turkish(mc) ? "Kamera açıldı: düğmelere kumandanın ucuyla dokun."
+                    : "Camera open: touch the buttons with your controller's tip.");
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             CraftXRTools.log("camera open failed: " + e);
+            Menus.chat(mc, (CraftXRTools.turkish(mc) ? "Kamera açılamadı: " : "Camera failed: ") + e);
         }
     }
 
@@ -224,6 +234,7 @@ final class CameraRig {
         if (!open || broken) return;
         try {
             if (!vivecraftCameraVisible()) { // switched off elsewhere (Vivecraft's own menu)
+                CraftXRTools.log("camera closed: Vivecraft's camera was switched off");
                 open = false;
                 if (Recorder.isRecording()) Recorder.stop();
                 return;
@@ -239,7 +250,11 @@ final class CameraRig {
             if (pass.equals("LEFT") || pass.equals("RIGHT") || pass.equals("CENTER")) draw(camera, positionMatrix);
         } catch (RuntimeException | LinkageError e) {
             broken = true;
+            open = false;
             CraftXRTools.log("camera off: " + e);
+            for (StackTraceElement el : e.getStackTrace()) CraftXRTools.log("  at " + el);
+            class_310 mc = class_310.method_1551();
+            Menus.chat(mc, (CraftXRTools.turkish(mc) ? "Kamera hatası: " : "Camera error: ") + e);
         }
     }
 
@@ -383,74 +398,98 @@ final class CameraRig {
         class_4597.class_4598 buf = mc.method_22940().method_23000();
         class_327 font = mc.field_1772;
 
-        // layers a fraction of a millimetre apart, so nothing flickers against the card below it
-        Matrix4f l1 = lift(m, 0.15f), l2 = lift(m, 0.3f), l3 = lift(m, 0.45f), l4 = lift(m, 0.6f), l5 = lift(m, 0.75f);
-        Draw.card(mat, buf, -3, -3, W + 3, H + 3, 8, RIM, false);
-        Draw.card(l1, buf, 0, 0, W, H, 6, BG, false);
-        // handles on the sides
-        Draw.card(mat, buf, -14, 40, -3, 140, 4, 0xFF1C1830, false);
-        Draw.card(mat, buf, W + 3, 40, W + 14, 140, 4, 0xFF1C1830, false);
+        // Four passes, flushed in order, so each layer lands on the one before it: cards, the picture, badges
+        // over the picture, text. Everything is see-through like the wrist panel, so blocks never hide it.
+        for (phase = 0; phase < 4; phase++) {
+            card(mat, buf, -3, -3, W + 3, H + 3, 8, RIM, false);
+            card(mat, buf, 0, 0, W, H, 6, BG, false);
+            // handles on the sides
+            card(mat, buf, -14, 40, -3, 140, 4, 0xFF1C1830, false);
+            card(mat, buf, W + 3, 40, W + 14, 140, 4, 0xFF1C1830, false);
 
-        // modes
-        button(l2, l3, buf, font, B_SELFIE, tr ? "SELFİE" : "SELFIE", mode == SELFIE);
-        button(l2, l3, buf, font, B_FIRST, tr ? "1. ŞAHIS" : "1ST PERSON", mode == FIRST);
-        button(l2, l3, buf, font, B_THIRD, tr ? "3. ŞAHIS" : "3RD PERSON", mode == THIRD);
+            // modes
+            button(mat, buf, font, B_SELFIE, tr ? "SELFİE" : "SELFIE", mode == SELFIE);
+            button(mat, buf, font, B_FIRST, tr ? "1. ŞAHIS" : "1ST PERSON", mode == FIRST);
+            button(mat, buf, font, B_THIRD, tr ? "3. ŞAHIS" : "3RD PERSON", mode == THIRD);
 
-        // preview
-        Draw.rect(l2, buf, 8, 40, 188, 141, 0xFF000000, false);
-        if (cameraTexture() != 0) Draw.image(l3, buf, previewId, 8, 40, 188, 141, true, false, false);
-        if (Recorder.isRecording()) {
-            Draw.card(l4, buf, 12, 44, 64, 56, 3, 0xC0000000, false);
-            Draw.rect(l5, buf, 15, 47, 21, 53, (System.currentTimeMillis() / 500 % 2 == 0) ? RED : 0xFF7A1F22, false);
-            Draw.text(l5, buf, font, Recorder.elapsedText(), 25, 46, TEXT, false);
+            // preview
+            rect(mat, buf, 8, 40, 188, 141, 0xFF000000, false);
+            if (cameraTexture() != 0) image(mat, buf, previewId, 8, 40, 188, 141, true, false, false);
+            if (Recorder.isRecording()) {
+                badge(mat, buf, 12, 44, 64, 56, 3, 0xC0000000);
+                badgeRect(mat, buf, 15, 47, 21, 53, (System.currentTimeMillis() / 500 % 2 == 0) ? RED : 0xFF7A1F22, false);
+                text(mat, buf, font, Recorder.elapsedText(), 25, 46, TEXT, false);
+            }
+
+            // FOV and smoothing
+            card(mat, buf, 194, 8, 252, 48, 4, BTN, false);
+            text(mat, buf, font, "FOV", 198, 11, DIM, false);
+            button(mat, buf, font, B_FOV_MINUS, "-", false);
+            button(mat, buf, font, B_FOV_PLUS, "+", false);
+            textC(mat, buf, font, String.valueOf(fov()), 223, 30, TEXT, false);
+            card(mat, buf, 194, 54, 252, 94, 4, BTN, false);
+            text(mat, buf, font, tr ? "YUMUŞAK" : "SMOOTH", 198, 57, DIM, false);
+            button(mat, buf, font, B_SM_MINUS, "-", false);
+            button(mat, buf, font, B_SM_PLUS, "+", false);
+            textC(mat, buf, font, smooth == 0 ? (tr ? "YOK" : "OFF") : String.valueOf(smooth), 223, 76, TEXT, false);
+            button(mat, buf, font, B_FLIP, tr ? "ÇEVİR" : "FLIP", flip);
+            button(mat, buf, font, B_CLOSE, tr ? "KAPAT" : "CLOSE", false);
+
+            // bottom row
+            button(mat, buf, font, B_HOLD, held ? (tr ? "BIRAK" : "RELEASE") : (tr ? "TUT" : "HOLD"), held);
+            button(mat, buf, font, B_HD, "HD", hd);
+            button(mat, buf, font, B_PHOTO, tr ? "FOTO" : "PHOTO", false);
+            boolean rec = Recorder.isRecording();
+            int[] r = rectOf(B_RECORD);
+            card(mat, buf, r[1], r[2], r[3], r[4], 4, rec ? RED : BTN, false);
+            textC(mat, buf, font, rec ? (tr ? "■ DURDUR " : "■ STOP ") + Recorder.elapsedText()
+                    : (tr ? "● KAYIT" : "● RECORD"), (r[1] + r[3]) / 2f, (r[2] + r[4]) / 2f - 4, rec ? TEXT : 0xFFFF6B70, false);
+            textC(mat, buf, font, "CraftXR Camera", W / 2f, H - 4, 0x80FFFFFF, false);
+            buf.method_22993();
         }
-
-        // FOV and smoothing
-        Draw.card(l2, buf, 194, 8, 252, 48, 4, BTN, false);
-        Draw.text(l3, buf, font, "FOV", 198, 11, DIM, false);
-        button(l3, l4, buf, font, B_FOV_MINUS, "-", false);
-        button(l3, l4, buf, font, B_FOV_PLUS, "+", false);
-        Draw.textCentered(l3, buf, font, String.valueOf(fov()), 223, 30, TEXT, false);
-        Draw.card(l2, buf, 194, 54, 252, 94, 4, BTN, false);
-        Draw.text(l3, buf, font, tr ? "YUMUŞAK" : "SMOOTH", 198, 57, DIM, false);
-        button(l3, l4, buf, font, B_SM_MINUS, "-", false);
-        button(l3, l4, buf, font, B_SM_PLUS, "+", false);
-        Draw.textCentered(l3, buf, font, smooth == 0 ? (tr ? "YOK" : "OFF") : String.valueOf(smooth), 223, 76, TEXT, false);
-        button(l2, l3, buf, font, B_FLIP, tr ? "ÇEVİR" : "FLIP", flip);
-        button(l2, l3, buf, font, B_CLOSE, tr ? "KAPAT" : "CLOSE", false);
-
-        // bottom row
-        button(l2, l3, buf, font, B_HOLD, held ? (tr ? "BIRAK" : "RELEASE") : (tr ? "TUT" : "HOLD"), held);
-        button(l2, l3, buf, font, B_HD, "HD", hd);
-        button(l2, l3, buf, font, B_PHOTO, tr ? "FOTO" : "PHOTO", false);
-        boolean rec = Recorder.isRecording();
-        int[] r = rect(B_RECORD);
-        Draw.card(l2, buf, r[1], r[2], r[3], r[4], 4, rec ? RED : BTN, false);
-        Draw.textCentered(l3, buf, font, rec ? (tr ? "■ DURDUR " : "■ STOP ") + Recorder.elapsedText()
-                : (tr ? "● KAYIT" : "● RECORD"), (r[1] + r[3]) / 2f, (r[2] + r[4]) / 2f - 4, rec ? TEXT : 0xFFFF6B70, false);
-        Draw.textCentered(l2, buf, font, "CraftXR Camera", W / 2f, H - 4, 0x80FFFFFF, false);
-        buf.method_22993();
     }
 
-    /** The same matrix moved a little towards the viewer (so a layer sits on the one below without flicker). */
-    private static Matrix4f lift(class_4587 m, float units) {
-        m.method_22903();
-        m.method_22904(0, 0, units);
-        Matrix4f out = new Matrix4f(m.method_23760().method_23761());
-        m.method_22909();
-        return out;
-    }
-
-    private static int[] rect(int id) {
+    private static int[] rectOf(int id) {
         for (int[] b : BUTTONS) if (b[0] == id) return b;
         throw new IllegalArgumentException("button " + id);
     }
 
-    private static void button(Matrix4f card, Matrix4f label, class_4597 buf, class_327 font, int id, String text, boolean on) {
-        int[] b = rect(id);
+    private static void button(Matrix4f mat, class_4597 buf, class_327 font, int id, String text, boolean on) {
+        int[] b = rectOf(id);
         boolean hover = touching == id;
-        Draw.card(card, buf, b[1], b[2], b[3], b[4], 4, on ? ON : hover ? 0xFF3D3660 : BTN, false);
-        Draw.textCentered(label, buf, font, text, (b[1] + b[3]) / 2f, (b[2] + b[4]) / 2f - 4, TEXT, false);
+        card(mat, buf, b[1], b[2], b[3], b[4], 4, on ? ON : hover ? 0xFF3D3660 : BTN, false);
+        textC(mat, buf, font, text, (b[1] + b[3]) / 2f, (b[2] + b[4]) / 2f - 4, TEXT, false);
+    }
+
+    private static int phase;
+
+    private static void card(Matrix4f m, class_4597 buf, float x0, float y0, float x1, float y1, float r, int argb, boolean unused) {
+        if (phase == 0) Draw.card(m, buf, x0, y0, x1, y1, r, argb, true);
+    }
+
+    private static void rect(Matrix4f m, class_4597 buf, float x0, float y0, float x1, float y1, int argb, boolean unused) {
+        if (phase == 0) Draw.rect(m, buf, x0, y0, x1, y1, argb, true);
+    }
+
+    private static void image(Matrix4f m, class_4597 buf, class_2960 tex, float x0, float y0, float x1, float y1,
+                              boolean flipV, boolean mirrorU, boolean unused) {
+        if (phase == 1) Draw.image(m, buf, tex, x0, y0, x1, y1, flipV, mirrorU, true);
+    }
+
+    private static void badge(Matrix4f m, class_4597 buf, float x0, float y0, float x1, float y1, float r, int argb) {
+        if (phase == 2) Draw.card(m, buf, x0, y0, x1, y1, r, argb, true);
+    }
+
+    private static void badgeRect(Matrix4f m, class_4597 buf, float x0, float y0, float x1, float y1, int argb, boolean unused) {
+        if (phase == 2) Draw.rect(m, buf, x0, y0, x1, y1, argb, true);
+    }
+
+    private static void text(Matrix4f m, class_4597 buf, class_327 font, String t, float x, float y, int argb, boolean unused) {
+        if (phase == 3) Draw.text(m, buf, font, t, x, y, argb, true);
+    }
+
+    private static void textC(Matrix4f m, class_4597 buf, class_327 font, String t, float cx, float y, int argb, boolean unused) {
+        if (phase == 3) Draw.textCentered(m, buf, font, t, cx, y, argb, true);
     }
 
     // ---- Math -------------------------------------------------------------------------------
