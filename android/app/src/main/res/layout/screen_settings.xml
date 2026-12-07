@@ -224,6 +224,24 @@
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/craftxr_mods_desc" android:textSize="12sp" />
 
+                <dev.craftxr.launcher.ui.CxSwitch
+                    android:id="@+id/autoBackupSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/auto_backup"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auto_backup_desc" android:textSize="12sp" />
+
+                <dev.craftxr.launcher.ui.CxButton
+                    android:id="@+id/showGuideButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/guide_show_again" />
+
                 <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/language" android:textSize="15sp" />
                 <dev.craftxr.launcher.ui.CxSegmented
                     android:id="@+id/languageGroup"

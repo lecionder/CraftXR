@@ -83,6 +83,10 @@ import dev.craftxr.launcher.ui.CxMenu;
 public final class LauncherActivity extends AppCompatActivity implements Downloads.Observer, Accounts.Observer {
     private static final String TAG = "Launcher";
     private static final String PREF_LAST_CRASH_SEEN = "lastCrashSeen";
+    /** The last game launch (instance id, time): read when the game ends for the performance check. */
+    private static final String PREF_LAST_LAUNCH_ID = "lastLaunchId";
+    private static final String PREF_LAST_LAUNCH_AT = "lastLaunchAt";
+    private static final String PREF_PERF_CHECKED = "perfCheckedSession";
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     /** File checks, world icons and the game-process query: never on the UI thread, never behind a download. */
@@ -362,6 +366,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         boolean devImport;
         List<Worlds.World> worlds = Collections.emptyList();
         Bitmap[] icons = new Bitmap[0];
+        long[] worldSeconds = new long[0];
+        dev.craftxr.minecraft.PlayStats.Summary stats;
     }
 
     private int selectionGen;
@@ -391,7 +397,11 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         snap.worlds = Worlds.list(store.dirOf(i));
         int n = Math.min(MAX_WORLDS, snap.worlds.size());
         snap.icons = new Bitmap[n];
+        snap.worldSeconds = new long[n];
+        snap.stats = dev.craftxr.minecraft.PlayStats.summary(store.dirOf(i), System.currentTimeMillis());
         for (int k = 0; k < n; k++) {
+            snap.worldSeconds[k] = dev.craftxr.minecraft.PlayStats.worldSeconds(
+                    new File(store.dirOf(i), "saves/" + snap.worlds.get(k).folder));
             File icon = snap.worlds.get(k).icon;
             if (icon != null && icon.length() < 256 * 1024) snap.icons[k] = android.graphics.BitmapFactory.decodeFile(icon.getPath());
         }
@@ -477,6 +487,14 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     /** Mods and Settings panes, inflated the first time they are opened. */
     private ModsScreen mods;
     private SettingsScreen settings;
+    private GuidePane guide;
+
+    /** The first-launch guide (also from Settings). */
+    void showGuide() {
+        if (loading.isShowing()) return;
+        showPane(R.id.paneHome);
+        guide.show();
+    }
 
     private void bindNavigation() {
         for (int k = 0; k < NAV.length; k++) {
@@ -491,10 +509,37 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         addContentView(loadingView, new android.view.ViewGroup.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
         loading = new LoadingPane(this, loadingView, disk, this::cancelLoading);
+        View guideView = getLayoutInflater().inflate(R.layout.view_guide, null);
+        addContentView(guideView, new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        guide = new GuidePane(this, guideView, new GuidePane.Host() {
+            @Override
+            public boolean signedIn() {
+                return app.accounts().current() != null;
+            }
+
+            @Override
+            public void signIn() {
+                SignInDialog.show(LauncherActivity.this, app.accounts(), acc -> snack(getString(R.string.signed_in_as, acc.name)));
+            }
+
+            @Override
+            public void done() {
+                if (!app.config().onboardingDone) {
+                    app.config().onboardingDone = true;
+                    app.saveConfig();
+                }
+            }
+        });
+        if (!app.config().onboardingDone) guideView.post(this::showGuide);
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (loading.isShowing()) return; // Cancel is on the loading screen
+                if (guide.isShowing()) {
+                    guide.back();
+                    return;
+                }
                 if (visiblePaneIndex() != 0 || paneTarget > 0) {
                     showPane(R.id.paneHome);
                     return;
@@ -713,13 +758,26 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             Worlds.World w = worlds.get(n);
             View row = inflater.inflate(R.layout.item_world, list, false);
             ((TextView) row.findViewById(R.id.worldName)).setText(w.folder);
-            ((TextView) row.findViewById(R.id.worldWhen)).setText(Worlds.ago(w.lastPlayed, now));
+            long secs = n < snap.worldSeconds.length ? snap.worldSeconds[n] : 0;
+            ((TextView) row.findViewById(R.id.worldWhen)).setText(secs > 0
+                    ? Worlds.ago(w.lastPlayed, now) + "  ·  " + playTime(secs * 1000) : Worlds.ago(w.lastPlayed, now));
             ImageView icon = row.findViewById(R.id.worldIcon);
             Bitmap b = n < snap.icons.length ? snap.icons[n] : null;
             if (b != null) icon.setImageBitmap(b);
             else icon.setImageResource(R.drawable.ic_world);
             row.setOnClickListener(v -> askQuickPlay(i, w.folder));
+            View more = row.findViewById(R.id.worldMore);
+            more.setOnClickListener(v -> BackupDialogs.worldMenu(this, disk, store.dirOf(i), w.folder, more, backupHost(i)));
             list.addView(row);
+        }
+        TextView stats = findViewById(R.id.worldsStats);
+        dev.craftxr.minecraft.PlayStats.Summary s = snap.stats;
+        if (s != null && s.sessions > 0) {
+            stats.setText(getString(R.string.stats_line, playTime(s.totalMs), playTime(s.lastWeekMs),
+                    getResources().getQuantityString(R.plurals.stats_sessions, s.sessions, s.sessions), playTime(s.longestMs)));
+            stats.setVisibility(serversTab ? View.GONE : View.VISIBLE);
+        } else {
+            stats.setVisibility(View.GONE);
         }
         if (serversTab) {
             serversPane.showIfChanged(i); // a status refresh must not ping every server again
@@ -727,6 +785,30 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         }
         ((TextView) findViewById(R.id.worldsLabel)).setText(worlds.isEmpty() ? "" : String.valueOf(worlds.size()));
         findViewById(R.id.worldsEmpty).setVisibility(i != null && worlds.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** "3 h 20 min" in the panel's language. */
+    String playTime(long ms) {
+        return dev.craftxr.minecraft.PlayStats.format(ms, getString(R.string.unit_hours), getString(R.string.unit_minutes));
+    }
+
+    private BackupDialogs.Host backupHost(Instance i) {
+        return new BackupDialogs.Host() {
+            @Override
+            public boolean gameRunning() {
+                return gameRunning;
+            }
+
+            @Override
+            public void playWorld(String world) {
+                askQuickPlay(i, world);
+            }
+
+            @Override
+            public void refresh() {
+                updateSelection();
+            }
+        };
     }
 
     /** World to open directly on the next launch (set by tapping a world; PLAY itself clears it). */
@@ -761,6 +843,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private void updateWorldsTab() {
+        View stats = findViewById(R.id.worldsStats);
+        if (serversTab) stats.setVisibility(View.GONE);
+        else if (((TextView) stats).length() > 0) stats.setVisibility(View.VISIBLE);
         findViewById(R.id.worldsScroll).setVisibility(serversTab ? View.GONE : View.VISIBLE);
         findViewById(R.id.serversScroll).setVisibility(serversTab ? View.VISIBLE : View.GONE);
         findViewById(R.id.addServerButton).setVisibility(serversTab ? View.VISIBLE : View.GONE);
@@ -807,7 +892,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                         loading.hide(); // ended before VR: the result dialog says why
                         unbindGame();
                     }
-                    if (!running) showGameResultIfAny();
+                    if (!running) {
+                        showGameResultIfAny();
+                        checkPerformance();
+                    }
                 });
             });
             main.postDelayed(this, 2000);
@@ -1346,6 +1434,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.vivecraft = GameTuning.vivecraft(c);
         req.gameOptions = GameTuning.options(c);
         req.craftxrMods = c.craftxrMods;
+        req.autoBackup = c.autoBackup;
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
         req.quickPlayWorld = pendingQuickPlay;
@@ -1368,6 +1457,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             // Minecraft boots behind this panel (GameService) with a loading screen; VR opens when it is ready.
             String encoded = LaunchContract.encode(req);
             GameService.start(this, encoded);
+            getPreferences(MODE_PRIVATE).edit().putString(PREF_LAST_LAUNCH_ID, inst.id)
+                    .putLong(PREF_LAST_LAUNCH_AT, System.currentTimeMillis()).apply();
             // No BIND_AUTO_CREATE: that would make Android re-create the service (and an empty :game process that
             // looks like a running game) after the game is closed from the Quest menu.
             gameBound = bindService(new Intent(this, GameService.class), gameConnection,
@@ -1459,6 +1550,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         disk.execute(() -> {
             List<CrashAdvisor.Advice> advice = java.util.Collections.emptyList();
             java.util.Map<String, File> modFiles = java.util.Collections.emptyMap();
+            File newest = null;
             if (inst != null) {
                 File dir = store.dirOf(inst);
                 StringBuilder text = new StringBuilder(error != null ? error : "").append('\n');
@@ -1468,11 +1560,13 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 text.append(CrashAdvisor.tail(new File(app.paths().logDir(), "game/latest.log"), 128 * 1024));
                 advice = CrashAdvisor.analyze(text.toString(), code);
                 modFiles = CrashAdvisor.modFiles(new File(dir, "mods"));
+                newest = CrashAdvisor.newestUserMod(new File(dir, "mods"), managedModFiles(dir));
             }
             List<CrashAdvisor.Advice> found = advice;
             java.util.Map<String, File> mods = modFiles;
+            File suspect = newest;
             main.post(() -> {
-                if (!isDestroyed()) showGameFailure(body, inst, found, mods);
+                if (!isDestroyed()) showGameFailure(body, inst, found, mods, suspect);
             });
         });
     }
@@ -1485,16 +1579,42 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         return best != null && System.currentTimeMillis() - best.lastModified() < 30 * 60_000L ? best : null;
     }
 
-    private void showGameFailure(String body, Instance inst, List<CrashAdvisor.Advice> advice, java.util.Map<String, File> mods) {
-        StringBuilder msg = new StringBuilder(body);
-        Runnable action = null;
-        String actionLabel = null;
-        if (!advice.isEmpty()) msg.append("\n\n").append(getString(R.string.crash_help_header));
+    /** Mod files CraftXR installs itself (never "the mod you added last"). */
+    private static java.util.Set<String> managedModFiles(File instanceDir) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        out.add(dev.craftxr.minecraft.launch.ToolsMod.FILE);
+        File marker = new File(instanceDir, InstallPlanner.INSTANCE_MARKER_NAME);
+        try {
+            JsonObject o = new Gson().fromJson(new String(Files.readAllBytes(marker.toPath()), StandardCharsets.UTF_8), JsonObject.class);
+            if (o != null && o.has("managedMods")) for (com.google.gson.JsonElement e : o.getAsJsonArray("managedMods")) out.add(e.getAsString());
+        } catch (IOException | RuntimeException ignored) {
+            // no marker: every mod counts as the player's
+        }
+        return out;
+    }
+
+    /**
+     * The game stopped with an error: what happened, likely causes, and one-tap fixes ("... and play again").
+     * @param suspect the mod the player added last (offered when nothing more specific is known)
+     */
+    private void showGameFailure(String body, Instance inst, List<CrashAdvisor.Advice> advice, java.util.Map<String, File> mods, File suspect) {
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(Math.round(24 * dp), 0, Math.round(24 * dp), 0);
+        TextView what = new TextView(this);
+        what.setTextAppearance(R.style.CX_Body);
+        what.setTextSize(14);
+        what.setText(body);
+        box.addView(what);
+        CxDialog[] dialog = new CxDialog[1];
+        java.util.Set<String> offered = new java.util.HashSet<>();
+        boolean modFix = false;
         for (CrashAdvisor.Advice a : advice) {
             File jar = a.modId != null ? mods.get(a.modId) : null;
             String line;
-            Runnable act = null;
             String label = null;
+            Runnable act = null;
             switch (a.kind) {
                 case MISSING_DEPENDENCY:
                     line = getString(R.string.crash_missing_dep, a.modId, a.other);
@@ -1502,12 +1622,8 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     act = () -> searchMods(dep);
                     label = getString(R.string.crash_find_mod, dep);
                     break;
-                case INCOMPATIBLE_MOD:
-                    line = getString(R.string.crash_incompatible, a.modId, a.other);
-                    break;
-                case MIXIN_FAILURE:
-                    line = getString(R.string.crash_mixin, a.modId);
-                    break;
+                case INCOMPATIBLE_MOD: line = getString(R.string.crash_incompatible, a.modId, a.other); break;
+                case MIXIN_FAILURE: line = getString(R.string.crash_mixin, a.modId); break;
                 case DUPLICATE_MOD: line = getString(R.string.crash_duplicate); break;
                 case OUT_OF_MEMORY: line = getString(R.string.crash_oom); break;
                 case KILLED: line = getString(R.string.crash_killed); break;
@@ -1515,48 +1631,219 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 case DISK_FULL:
                     line = getString(R.string.crash_disk);
                     act = () -> showPane(R.id.paneSettings);
-                    label = getString(R.string.settings);
+                    label = getString(R.string.crash_free_space);
                     break;
-                default: line = getString(R.string.crash_corrupt); break;
+                default:
+                    line = getString(R.string.crash_corrupt);
+                    if (inst != null) {
+                        act = () -> prepare(inst);
+                        label = getString(R.string.crash_repair);
+                    }
+                    break;
             }
-            if (jar != null && (a.kind == CrashAdvisor.Kind.INCOMPATIBLE_MOD || a.kind == CrashAdvisor.Kind.MIXIN_FAILURE)) {
-                act = () -> disableMod(jar);
-                label = getString(R.string.crash_disable_mod, a.modId);
+            if (jar != null && inst != null && (a.kind == CrashAdvisor.Kind.INCOMPATIBLE_MOD || a.kind == CrashAdvisor.Kind.MIXIN_FAILURE)) {
+                act = () -> disableModAndPlay(jar, inst);
+                label = getString(R.string.crash_disable_and_play, a.modId);
+                modFix = true;
             }
-            if (inst != null && act == null && (a.kind == CrashAdvisor.Kind.OUT_OF_MEMORY || a.kind == CrashAdvisor.Kind.KILLED
-                    || a.kind == CrashAdvisor.Kind.GRAPHICS)) {
-                act = () -> InstanceDialogs.settings(this, store, inst, app.config(), x -> refreshInstances());
-                label = getString(R.string.instance_settings);
+            if (inst != null && (a.kind == CrashAdvisor.Kind.OUT_OF_MEMORY || a.kind == CrashAdvisor.Kind.KILLED)) {
+                int cur = inst.effectiveMemoryMb(app.config().memoryMb);
+                if (cur < 4096) {
+                    int more = Math.min(4096, (cur + 512) / 256 * 256);
+                    act = () -> fixAndPlay(inst, () -> store.setMemoryOverride(inst.id, more));
+                    label = getString(R.string.crash_more_memory, more);
+                } else {
+                    act = shorterViewFix(inst);
+                    label = act != null ? getString(R.string.crash_shorter_view, shorterView(inst)) : null;
+                }
             }
-            msg.append("\n• ").append(line);
-            if (action == null && act != null) {
-                action = act;
-                actionLabel = label;
+            if (inst != null && a.kind == CrashAdvisor.Kind.GRAPHICS) {
+                act = shorterViewFix(inst);
+                label = act != null ? getString(R.string.crash_shorter_view, shorterView(inst)) : null;
             }
+            if (label != null && !offered.add(label)) label = null; // one button per fix
+            box.addView(helpRow(line, label, act, dialog));
+        }
+        if (inst != null && !modFix && suspect != null && !offered.contains(suspect.getName())) {
+            box.addView(helpRow(getString(R.string.crash_newest_mod, suspect.getName()),
+                    getString(R.string.crash_disable_and_play, suspect.getName()), () -> disableModAndPlay(suspect, inst), dialog));
         }
         CxDialog.Builder b = new CxDialog.Builder(this)
                 .setTitle(R.string.game_failed_title)
-                .setMessage(msg)
-                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)));
-        if (action != null) {
-            Runnable run = action;
-            b.setPositiveButton(actionLabel, (d, w) -> run.run()).setNegativeButton(R.string.close, null);
-        } else {
-            b.setPositiveButton(R.string.ok, null);
-        }
-        b.show();
+                .setView(box)
+                .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)))
+                .setNegativeButton(R.string.close, null);
+        if (inst != null) b.setPositiveButton(R.string.play_again, (d, w) -> play(inst));
+        dialog[0] = b.show();
     }
 
-    /** Crash help: the mod is renamed to *.jar.disabled (Fabric skips it; renaming it back restores it). */
-    private void disableMod(File jar) {
+    /** One finding: its explanation and, if there is one, a button that applies the fix. */
+    private View helpRow(String line, String label, Runnable act, CxDialog[] dialog) {
+        float dp = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_card);
+        row.setPadding(Math.round(14 * dp), Math.round(10 * dp), Math.round(14 * dp), Math.round(10 * dp));
+        TextView t = new TextView(this);
+        t.setTextColor(getColor(R.color.cx_text));
+        t.setTextSize(14);
+        t.setText(line);
+        row.addView(t);
+        if (label != null && act != null) {
+            CxButton fix = CxButton.create(this, R.style.CX_PrimaryButton, label);
+            fix.setOnClickListener(v -> {
+                if (dialog[0] != null) dialog[0].dismiss();
+                act.run();
+            });
+            android.widget.LinearLayout.LayoutParams fl = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            fl.topMargin = Math.round(8 * dp);
+            row.addView(fix, fl);
+        }
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Math.round(10 * dp);
+        row.setLayoutParams(lp);
+        return row;
+    }
+
+    private int shorterView(Instance inst) {
+        return Math.max(4, effectiveConfig(inst).renderDistance - 4);
+    }
+
+    private Runnable shorterViewFix(Instance inst) {
+        int rd = effectiveConfig(inst).renderDistance;
+        if (rd <= 4) return null;
+        int to = shorterView(inst);
+        return () -> fixAndPlay(inst, () -> store.setPerformanceOverride(inst.id, inst.perfProfileOverride, to));
+    }
+
+    private interface Fix { void apply() throws IOException; }
+
+    /** Applies an instance setting, then starts the game again. */
+    private void fixAndPlay(Instance inst, Fix fix) {
+        try {
+            fix.apply();
+            refreshInstances();
+            play(inst);
+        } catch (IOException e) {
+            ErrorDialogs.show(this, e, null);
+        }
+    }
+
+    private void disableModAndPlay(File jar, Instance inst) {
         disk.execute(() -> {
             try {
                 CrashAdvisor.disable(jar);
-                main.post(() -> snack(getString(R.string.crash_mod_disabled, jar.getName())));
+                main.post(() -> {
+                    snack(getString(R.string.crash_mod_disabled, jar.getName()));
+                    play(inst);
+                });
             } catch (IOException e) {
                 main.post(() -> ErrorDialogs.show(this, e, null));
             }
         });
+    }
+
+    // ---- Performance suggestion ----------------------------------------------------------
+
+    /**
+     * After a session: CraftXR Tools logged the frame rate of each second in a world. If it was well below the
+     * refresh rate, suggest one step lighter settings (or heavier ones when there was plenty of room). Once per
+     * session; not after a crash (the failure dialog comes first).
+     */
+    private void checkPerformance() {
+        android.content.SharedPreferences p = getPreferences(MODE_PRIVATE);
+        String id = p.getString(PREF_LAST_LAUNCH_ID, null);
+        long at = p.getLong(PREF_LAST_LAUNCH_AT, 0);
+        Instance inst = id == null ? null : store.get(id);
+        if (inst == null || at == 0) return;
+        File dir = store.dirOf(inst);
+        disk.execute(() -> {
+            dev.craftxr.minecraft.launch.PerfAdvisor.Result r = dev.craftxr.minecraft.launch.PerfAdvisor.read(dir, at);
+            main.post(() -> {
+                if (r == null || isDestroyed() || p.getLong(PREF_PERF_CHECKED, 0) == r.session) return;
+                if (gamePending) return; // a failure dialog is coming
+                p.edit().putLong(PREF_PERF_CHECKED, r.session).apply();
+                LauncherConfig c = effectiveConfig(inst);
+                String profile = inst.perfProfileOverride != null ? inst.perfProfileOverride : app.config().perfProfile;
+                dev.craftxr.minecraft.launch.PerfAdvisor.Advice adv =
+                        dev.craftxr.minecraft.launch.PerfAdvisor.advise(r, c.refreshRateHz, profile, c.renderDistance);
+                Log.i(TAG, "Last session: median " + r.median + " fps, low " + r.low + " fps over " + r.samples + " s at "
+                        + c.refreshRateHz + " Hz" + (adv != null ? " → " + adv.kind : ""));
+                if (adv != null) showPerfAdvice(inst, adv, c, profile);
+            });
+        });
+    }
+
+    private void showPerfAdvice(Instance inst, dev.craftxr.minecraft.launch.PerfAdvisor.Advice adv, LauncherConfig c, String profile) {
+        String measured = getString(R.string.perf_measured, adv.result.median, adv.result.low, c.refreshRateHz);
+        String body;
+        String action;
+        Runnable apply;
+        switch (adv.kind) {
+            case LOWER_REFRESH:
+                body = getString(R.string.perf_lower_refresh);
+                action = getString(R.string.perf_apply_refresh);
+                apply = () -> {
+                    app.config().refreshRateHz = 72;
+                    app.config().perfProfile = PerfProfile.match(app.config());
+                    app.saveConfig();
+                };
+                break;
+            case LIGHTER_PROFILE: {
+                String to = PerfProfile.QUALITY.equals(profile) ? PerfProfile.BALANCED : PerfProfile.BATTERY;
+                body = getString(R.string.perf_lighter, profileName(to));
+                action = getString(R.string.perf_apply_profile, profileName(to));
+                apply = () -> setProfile(inst, to);
+                break;
+            }
+            case SHORTER_RENDER_DISTANCE: {
+                int to = Math.max(4, c.renderDistance - 2);
+                body = getString(R.string.perf_shorter, to);
+                action = getString(R.string.perf_apply_distance, to);
+                apply = () -> {
+                    try {
+                        store.setPerformanceOverride(inst.id, inst.perfProfileOverride, to);
+                    } catch (IOException e) {
+                        ErrorDialogs.show(this, e, null);
+                    }
+                };
+                break;
+            }
+            default: {
+                String to = PerfProfile.BATTERY.equals(profile) ? PerfProfile.BALANCED : PerfProfile.QUALITY;
+                body = getString(R.string.perf_heavier, profileName(to));
+                action = getString(R.string.perf_apply_profile, profileName(to));
+                apply = () -> setProfile(inst, to);
+                break;
+            }
+        }
+        new CxDialog.Builder(this)
+                .setTitle(adv.kind == dev.craftxr.minecraft.launch.PerfAdvisor.Kind.HEAVIER_PROFILE ? R.string.perf_title_good : R.string.perf_title_slow)
+                .setMessage(measured + "\n\n" + body)
+                .setPositiveButton(action, (d, w) -> {
+                    apply.run();
+                    refreshInstances();
+                    if (settings != null) settings.reload();
+                    snack(R.string.perf_applied);
+                })
+                .setNegativeButton(R.string.not_now, null)
+                .show();
+    }
+
+    /** The instance's own preset if it has one, else the launcher's. */
+    private void setProfile(Instance inst, String profile) {
+        if (inst.perfProfileOverride != null) {
+            try {
+                store.setPerformanceOverride(inst.id, profile, inst.renderDistanceOverride);
+            } catch (IOException e) {
+                ErrorDialogs.show(this, e, null);
+            }
+        } else {
+            PerfProfile.apply(app.config(), profile);
+            app.saveConfig();
+        }
     }
 
     /** Opens Mods with a search, e.g. for a missing dependency. */

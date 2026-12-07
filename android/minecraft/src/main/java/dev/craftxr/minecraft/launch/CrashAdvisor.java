@@ -120,6 +120,18 @@ public final class CrashAdvisor {
         return out;
     }
 
+    /**
+     * The mod the player added most recently (newest *.jar in {@code modsDir} that CraftXR did not install itself):
+     * the usual suspect when the game stops right after a mod was added. Null if there is none.
+     * @param managedFiles file names CraftXR manages (install marker's managedMods, CraftXR Tools)
+     */
+    public static File newestUserMod(File modsDir, Set<String> managedFiles) {
+        File[] jars = modsDir.listFiles((d, n) -> n.endsWith(".jar") && !managedFiles.contains(n));
+        File best = null;
+        if (jars != null) for (File j : jars) if (best == null || j.lastModified() > best.lastModified()) best = j;
+        return best;
+    }
+
     /** Disables a mod reversibly: Fabric only loads *.jar, so the file gets a ".disabled" suffix. */
     public static File disable(File jar) throws IOException {
         File to = new File(jar.getPath() + ".disabled");

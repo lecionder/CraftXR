@@ -15,6 +15,7 @@ final class Prefs {
 
     boolean showCoords;
     boolean showDays;
+    boolean wristPanel;
 
     static synchronized Prefs get() {
         if (instance == null) {
@@ -29,6 +30,7 @@ final class Prefs {
             }
             instance.showCoords = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
             instance.showDays = Boolean.parseBoolean(p.getProperty("showDayCounter", "false"));
+            instance.wristPanel = Boolean.parseBoolean(p.getProperty("wristPanel", "true"));
         }
         return instance;
     }
@@ -43,10 +45,16 @@ final class Prefs {
         save();
     }
 
+    void setWristPanel(boolean v) {
+        wristPanel = v;
+        save();
+    }
+
     private void save() {
         Properties p = new Properties();
         p.setProperty("showCoordinates", String.valueOf(showCoords));
         p.setProperty("showDayCounter", String.valueOf(showDays));
+        p.setProperty("wristPanel", String.valueOf(wristPanel));
         File dir = FILE.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return;
         try (OutputStream out = new FileOutputStream(FILE)) {

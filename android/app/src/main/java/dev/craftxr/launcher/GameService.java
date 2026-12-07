@@ -209,6 +209,15 @@ public final class GameService extends Service {
             } catch (IOException e) {
                 Log.w(TAG, "Could not apply launcher settings to the game configs", e); // play anyway
             }
+            if (req.autoBackup) {
+                try {
+                    List<String> saved = dev.craftxr.minecraft.WorldBackups.autoBackup(env.gameDir, AUTO_BACKUPS_KEPT, System.currentTimeMillis());
+                    if (!saved.isEmpty()) Log.i(TAG, "Automatic world backups: " + saved);
+                } catch (IOException e) {
+                    Log.w(TAG, "Automatic world backup failed (playing anyway)", e);
+                }
+            }
+            startPlayClock(env.gameDir, t0);
             int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
             if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
             File logFile = app.logFile();
@@ -216,6 +225,7 @@ public final class GameService extends Service {
             code = JvmBridge.nativeRun(home.getPath(), libPath, plan.jvmArgs.toArray(new String[0]), plan.mainClass,
                     plan.gameArgs.toArray(new String[0]), logFile == null ? null : logFile.getPath(), err);
             error = err[0];
+            stopPlayClock();
             Log.i(TAG, "Minecraft exited with " + code + (error != null ? " (" + error + ")" : ""));
         } catch (LaunchPlanner.LaunchException e) {
             Log.w(TAG, "Cannot launch: " + e.getMessage());
@@ -226,12 +236,14 @@ public final class GameService extends Service {
             code = -100;
             error = e.toString();
         }
+        stopPlayClock();
         JsonObject o = new JsonObject();
         o.addProperty("minecraftVersion", req.minecraftVersion);
         o.addProperty("instanceId", req.instanceId);
         o.addProperty("exitCode", code);
         if (error != null) o.addProperty("error", error);
         o.addProperty("wallMs", System.currentTimeMillis() - t0);
+        o.addProperty("startedAt", t0);
         try {
             File parent = result.getParentFile();
             if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
@@ -239,5 +251,31 @@ public final class GameService extends Service {
         } catch (IOException e) {
             Log.e(TAG, "Cannot write session result", e);
         }
+    }
+
+    /** Automatic backups kept per world (manual backups are never removed). */
+    static final int AUTO_BACKUPS_KEPT = 3;
+    private java.util.Timer playClock;
+
+    /** Play time: the session's end is written every 30 s, so quitting from the Quest menu (a kill) loses little. */
+    private void startPlayClock(File gameDir, long start) {
+        playClock = new java.util.Timer("craftxr-playtime", true);
+        playClock.scheduleAtFixedRate(new java.util.TimerTask() {
+            @Override
+            public void run() {
+                try {
+                    dev.craftxr.minecraft.PlayStats.touch(gameDir, start, System.currentTimeMillis());
+                } catch (IOException e) {
+                    Log.w(TAG, "Cannot record play time", e);
+                }
+            }
+        }, 0, 30_000);
+    }
+
+    private void stopPlayClock() {
+        java.util.Timer t = playClock;
+        if (t == null) return;
+        t.cancel();
+        playClock = null;
     }
 }

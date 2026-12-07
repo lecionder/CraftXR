@@ -41,6 +41,8 @@ public final class LaunchContract {
         public boolean transitionTestOnly;
         /** Put CraftXR's own mods (CraftXR Tools) in the instance; false removes them. */
         public boolean craftxrMods = true;
+        /** Back up changed worlds before the game starts. */
+        public boolean autoBackup = true;
         /**
          * Debug builds only: start Minecraft with an offline session under this name (no Microsoft sign-in,
          * singleplayer only) for testing with game files imported from the owner's PC. Ignored in release.

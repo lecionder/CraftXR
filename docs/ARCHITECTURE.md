@@ -65,7 +65,9 @@ PLAY → `Accounts.ensureFresh` (silent refresh) → `InstallPlanner.plan` (meta
 asset index, Fabric profile, Modrinth listings) → confirm size → one `Downloads` batch (client, libraries,
 assets, Fabric libs, mods; all hashed) → `InstallPlanner.finish` (markers, stale managed mods removed).
 Game files are planned only for an account whose Minecraft profile exists. Shared files live in
-`minecraft/`; mods per instance in `instances/<id>/mods/`.
+`minecraft/`; mods per instance in `instances/<id>/mods/`. Per instance CraftXR also keeps `backups/` (world
+zips, WorldBackups), `craftxr-sessions.txt` (play time, PlayStats) and, written by CraftXR Tools,
+`config/craftxr-perf.json` (fps per second in a world, read by PerfAdvisor after the session).
 
 ### Download pipeline
 `DownloadManager` (pure Java, 4 workers) → `DownloadBatch` snapshots every 200 ms → app `Downloads`

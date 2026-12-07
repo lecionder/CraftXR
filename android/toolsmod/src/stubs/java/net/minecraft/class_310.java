@@ -31,6 +31,12 @@ public class class_310 {
     /** getServer (the integrated server in singleplayer, else null) */
     public class_1132 method_1576() { throw new AssertionError(); }
 
+    /** getCurrentFps */
+    public int method_47599() { throw new AssertionError(); }
+
+    /** getBufferBuilders */
+    public class_4599 method_22940() { throw new AssertionError(); }
+
     /** tick */
     public void method_1574() { throw new AssertionError(); }
 }

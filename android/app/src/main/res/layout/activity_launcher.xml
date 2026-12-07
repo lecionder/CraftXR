@@ -590,6 +590,19 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/worldsStats"
+                style="@style/CX.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:drawableStart="@drawable/ic_clock"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/cx_purple_light"
+                android:gravity="center_vertical"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
             <ScrollView
                 android:id="@+id/worldsScroll"
                 android:layout_width="match_parent"
@@ -672,7 +685,7 @@
                         android:clickable="true"
                         android:contentDescription="@string/skin_open"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackgroundBorderless">
+                        android:foreground="@drawable/cx_surface_focus">
 
                         <TextView
                             android:id="@+id/avatar"

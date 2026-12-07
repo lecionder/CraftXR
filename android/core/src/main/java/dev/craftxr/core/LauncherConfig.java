@@ -40,6 +40,12 @@ public final class LauncherConfig {
     /** CraftXR's own in-game mods (CraftXR Menu: F3, quick commands, HUD). Off = vanilla Vivecraft. */
     public boolean craftxrMods = true;
 
+    /** Back up every changed world before playing (newest 3 automatic backups kept per world). */
+    public boolean autoBackup = true;
+
+    /** The first-launch guide was shown (or skipped). */
+    public boolean onboardingDone = false;
+
     /** Minecraft particles: decreased instead of all. */
     public boolean reducedParticles = false;
 

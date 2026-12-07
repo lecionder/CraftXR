@@ -192,6 +192,19 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   point. v2 loads on the headset and renamed the v1 radial slot; the new submenus are not tried yet
 - 🟡 Settings → "CraftXR mods" switch: off removes CraftXR Tools from the instance at the next launch (builds +
   unit-tested)
+- 🟡 World backups: My Worlds → ⋯ → back up now / list / restore / delete (zip in the instance's `backups/`, same
+  layout as Minecraft's "Make Backup"); automatic backup of changed worlds before each launch, newest 3 kept
+  (Settings switch). Restore backs up the current state first. WorldBackups unit-tested; not tried on the headset
+- 🟡 Play time: sessions per instance (`craftxr-sessions.txt`, refreshed every 30 s by GameService) and per world
+  (Minecraft's own stats) in My Worlds. PlayStats unit-tested; not tried on the headset
+- 🟡 Crash help: one-tap fixes that also start the game again (turn off the mod, more memory, shorter render
+  distance, repair), plus "turn off the mod you added last" when nothing more specific is known. Builds; not tried
+- 🟡 Performance suggestion after a session: CraftXR Tools logs fps per second in a world
+  (`config/craftxr-perf.json`); PerfAdvisor (unit-tested) suggests 72 Hz / a lighter profile / shorter distance, or a
+  heavier profile when there was room. Needs CraftXR mods on. Not tried on the headset
+- 🟡 First-launch guide (3 pages; Settings → show again). Builds; not seen on the headset
+- 🟡 Wrist panel (CraftXR Tools 2.1, VR): back of the off hand towards the face shows real time, world day/time,
+  position and facing above the wrist (Vivecraft public API + WorldRenderer TAIL). Builds; not tried on the headset
 - 🟡 Own widget set (`launcher/ui`): dialogs, toasts, menus, switches, sliders, segmented choices, chips, text fields
   and spinner replace Material/system widgets; Material Components dependency removed (builds + lint; not yet seen
   on the headset)

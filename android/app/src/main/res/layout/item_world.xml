@@ -7,7 +7,6 @@
     android:background="@drawable/bg_version_item"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="10dp"
@@ -41,6 +40,18 @@
         android:layout_marginStart="10dp"
         android:textColor="@color/cx_text_faint"
         android:textSize="12sp" />
+    <ImageView
+        android:id="@+id/worldMore"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_icon_button"
+        android:clickable="true"
+        android:contentDescription="@string/world_options"
+        android:focusable="true"
+        android:padding="8dp"
+        android:src="@drawable/ic_more"
+        app:tint="@color/cx_text_dim" />
     <ImageView
         android:layout_width="18dp"
         android:layout_height="18dp"

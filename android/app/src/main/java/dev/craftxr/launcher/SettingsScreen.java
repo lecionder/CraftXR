@@ -53,6 +53,10 @@ final class SettingsScreen {
 
         bindSwitch(R.id.perfModsSwitch, c.performanceMods, v -> c.performanceMods = v, app);
         bindSwitch(R.id.craftxrModsSwitch, c.craftxrMods, v -> c.craftxrMods = v, app);
+        bindSwitch(R.id.autoBackupSwitch, c.autoBackup, v -> c.autoBackup = v, app);
+        findViewById(R.id.showGuideButton).setOnClickListener(v -> {
+            if (a instanceof LauncherActivity) ((LauncherActivity) a).showGuide();
+        });
         bindSwitch(R.id.devImmersiveSwitch, c.devImmersiveTest, v -> c.devImmersiveTest = v, app);
         bindSwitch(R.id.verboseSwitch, c.verboseLogging, v -> c.verboseLogging = v, app);
 
@@ -183,6 +187,13 @@ final class SettingsScreen {
         return a.getString(id, args);
     }
 
+    private Runnable reloadPerformance;
+
+    /** Shows the config again after something outside this screen changed it (e.g. a performance suggestion). */
+    void reload() {
+        if (reloadPerformance != null) reloadPerformance.run();
+    }
+
     /** True while the screen itself moves controls (a profile was picked): do not mark the profile custom. */
     private boolean syncing;
 
@@ -206,6 +217,7 @@ final class SettingsScreen {
             showProfile(c);
             syncing = false;
         };
+        reloadPerformance = show;
         // Any single change: keep the value, the profile becomes whatever it now matches (usually custom).
         Runnable changed = () -> {
             if (syncing) return;
