@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Buttons on a circle around a center button (Back in a submenu, Close in the main menu). The menus themselves are
- * built by {@link Menus}.
+ * A CraftXR menu page: its buttons in an evenly spaced grid, Back (submenu) or Close (main menu) below. The menus
+ * themselves are built by {@link Menus}. (The name is from the first version, which placed buttons on a ring.)
  */
 public final class RadialScreen extends class_437 {
     interface Action {
@@ -65,27 +65,50 @@ public final class RadialScreen extends class_437 {
         this.centerLabel = back != null ? (turkish ? "‹ Geri" : "‹ Back") : (turkish ? "Kapat" : "Close");
     }
 
+    /** Space between buttons (GUI pixels). */
+    private static final int GAP = 6;
+    private static final int BH = 20;
+
+    /**
+     * A tidy grid instead of a ring: 1–3 columns of equal-width buttons, sized to the longest label and to the
+     * screen, rows spaced so nothing touches; Back / Close sits alone below the grid.
+     */
     @Override
     protected void method_25426() {
         int w = field_22789, h = field_22790;
-        int bw = Math.min(140, Math.max(80, w / 3 - 8)), bh = 20;
-        int cx = w / 2, cy = h / 2 + 6;
-        double rx = Math.max(bw * 0.8, Math.min(150, w / 2.0 - bw / 2.0 - 6));
-        double ry = Math.max(bh * 2, Math.min(80, h / 2.0 - bh - 18));
         int n = entries.size();
+        int longest = 0;
+        for (Entry e : entries) longest = Math.max(longest, field_22793.method_1727(e.label));
+        int want = Math.max(110, longest + 24);
+        int top = 26, bottomRow = BH + GAP * 2 + 4;
+        int availH = h - top - bottomRow;
+        int cols = 1;
+        // More columns only when the rows would not fit, or when there is room for two comfortably.
+        while (cols < 3 && (rows(n, cols) * (BH + GAP) - GAP > availH || (cols == 1 && n > 4 && w >= 2 * want + 3 * GAP))) cols++;
+        int bw = Math.min(want, (w - (cols + 1) * GAP) / cols);
+        int rows = rows(n, cols);
+        int gridW = cols * bw + (cols - 1) * GAP;
+        int gridH = rows * (BH + GAP) - GAP;
+        int x0 = (w - gridW) / 2;
+        int y0 = top + Math.max(0, (availH - gridH) / 2);
         for (int i = 0; i < n; i++) {
-            double a = -Math.PI / 2 + i * 2 * Math.PI / n;
-            int x = (int) Math.round(cx + rx * Math.cos(a) - bw / 2.0);
-            int y = (int) Math.round(cy + ry * Math.sin(a) - bh / 2.0);
+            // Fill column by column, so related items (listed together in Menus) stay together.
+            int col = i / rows, row = i % rows;
+            int x = x0 + col * (bw + GAP);
+            int y = y0 + row * (BH + GAP);
             Entry e = entries.get(i);
             method_37063(class_4185.method_46430(class_2561.method_43470(e.label), b -> press(e))
-                    .method_46434(x, y, bw, bh).method_46431());
+                    .method_46434(x, y, bw, BH).method_46431());
         }
-        int centerW = 64;
+        int centerW = Math.max(80, field_22793.method_1727(centerLabel) + 24);
         method_37063(class_4185.method_46430(class_2561.method_43470(centerLabel), b -> {
             if (back != null) field_22787.method_1507(back.apply(field_22787));
             else method_25419();
-        }).method_46434(cx - centerW / 2, cy - bh / 2, centerW, bh).method_46431());
+        }).method_46434(w / 2 - centerW / 2, Math.min(h - BH - 6, y0 + gridH + GAP * 2 + 4), centerW, BH).method_46431());
+    }
+
+    private static int rows(int n, int cols) {
+        return (n + cols - 1) / cols;
     }
 
     private void press(Entry e) {
@@ -99,7 +122,7 @@ public final class RadialScreen extends class_437 {
     @Override
     public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
         super.method_25394(context, mouseX, mouseY, delta);
-        context.method_27534(field_22793, field_22785, field_22789 / 2, 8, 0xFFFFFF);
+        context.method_27534(field_22793, field_22785, field_22789 / 2, 10, 0xFFFFFF);
     }
 
     /** Keep the world running so changes show at once. */

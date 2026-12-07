@@ -9,6 +9,7 @@ import net.minecraft.class_4597;
 import net.minecraft.class_746;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 import org.vivecraft.api.client.VRClientAPI;
@@ -18,16 +19,18 @@ import org.vivecraft.api.data.VRPose;
 import java.time.LocalTime;
 
 /**
- * VR only: turn the off hand's back towards your face (like checking a watch) and a small panel appears above the
- * wrist: real time, frame rate (green / amber / red against the headset's refresh rate) and battery, the world's
- * day and time, position and facing. It fades in with the angle, faces the eye, and
- * is drawn in the world after it (so blocks in front still hide it). Off with CraftXR Menu → "Wrist panel".
+ * VR only: a small watch strapped to the off-hand wrist. Turn the back of that hand towards your face and it fades
+ * in: real time, frame rate (green / amber / red against the headset's refresh rate) and battery, the world's day,
+ * time and facing, and your position. It is fixed to the controller like a real watch (no turning towards the eye),
+ * hidden while a menu or the inventory is open, and drawn in the world (blocks in front still hide it). Off with CraftXR Menu → "Wrist panel".
  * Uses Vivecraft's public API (org.vivecraft.api); without Vivecraft it does nothing.
  */
 public final class WristPanel {
     private static final int LIGHT = 0xF000F0; // full bright
-    /** Metres per font pixel at world scale 1 (a line is ~2 cm). */
-    private static final float SCALE = 0.0022f;
+    /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
+    private static final float SCALE = 0.0009f;
+    /** Where a watch sits, from the controller's origin: towards the wrist and just above its surface (metres). */
+    private static final float WRIST_BACK = 0.105f, WRIST_UP = 0.042f;
     private static boolean broken;
 
     private WristPanel() {}
@@ -46,6 +49,7 @@ public final class WristPanel {
         class_310 mc = class_310.method_1551();
         class_746 player = mc.field_1724;
         if (player == null || mc.field_1687 == null || mc.field_1690.field_1842 || !Prefs.get().wristPanel) return;
+        if (mc.field_1755 != null) return; // menus / inventory open: stay out of the way
         VRClientAPI vr = VRClientAPI.instance();
         if (vr == null || !vr.isVRActive()) return;
         VRPose pose = vr.getWorldRenderPose();
@@ -55,21 +59,22 @@ public final class WristPanel {
         if (hand == null || head == null) return;
         float s = vr.getWorldScale();
 
+        // Controller axes (OpenVR convention): +Y = top of the controller = back of the hand, +Z = towards the wrist.
         Quaternionfc rot = hand.getRotation();
         Vector3f up = rot.transform(0f, 1f, 0f, new Vector3f());
-        Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f()); // towards the wrist (controllers point along -Z)
+        Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
         class_243 hp = hand.getPos();
-        double px = hp.field_1352 + (back.x * 0.09f + up.x * 0.05f) * s;
-        double py = hp.field_1351 + (back.y * 0.09f + up.y * 0.05f) * s;
-        double pz = hp.field_1350 + (back.z * 0.09f + up.z * 0.05f) * s;
+        double px = hp.field_1352 + (back.x * WRIST_BACK + up.x * WRIST_UP) * s;
+        double py = hp.field_1351 + (back.y * WRIST_BACK + up.y * WRIST_UP) * s;
+        double pz = hp.field_1350 + (back.z * WRIST_BACK + up.z * WRIST_UP) * s;
 
         class_243 eye = head.getPos();
         double dx = eye.field_1352 - px, dy = eye.field_1351 - py, dz = eye.field_1350 - pz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < 1e-4 || dist > 0.9 * s) return;
-        double facing = (up.x * dx + up.y * dy + up.z * dz) / dist; // 1 = back of the hand straight at the eye
-        if (facing < 0.5) return;
-        int alpha = (int) Math.round(Math.min(1.0, (facing - 0.5) / 0.25) * 255);
+        if (dist < 1e-4 || dist > 0.8 * s) return;
+        double facing = (up.x * dx + up.y * dy + up.z * dz) / dist; // 1 = watch face straight at the eye
+        if (facing < 0.35) return;
+        int alpha = (int) Math.round(Math.min(1.0, (facing - 0.35) / 0.25) * 255);
         if (alpha < 8) return;
 
         boolean tr = CraftXRTools.turkish(mc);
@@ -80,36 +85,38 @@ public final class WristPanel {
         LocalTime now = LocalTime.now();
         int fps = mc.method_47599();
         readDevice();
-        String status = fps + " FPS" + (battery >= 0 ? "  ·  " + (tr ? "Pil %" + battery : battery + "%")
-                + (charging ? (tr ? " şarjda" : " charging") : "") : "");
+        String status = fps + " FPS" + (battery >= 0 ? "  " + (tr ? "%" + battery : battery + "%") + (charging ? "+" : "") : "");
         String[] lines = {
-                String.format("%02d:%02d", now.getHour(), now.getMinute()),
-                status,
-                (tr ? "Gün " : "Day ") + (t / 24000L) + "  ·  " + String.format("%02d:%02d", hour, minute),
-                player.method_31477() + ", " + player.method_31478() + ", " + player.method_31479(),
-                Hud.facing(tr, player.method_36454())};
+                // Legacy colour codes (the String draw call understands them): green / yellow / red frame rate.
+                String.format("%02d:%02d", now.getHour(), now.getMinute()) + "   " + colourCode(statusColor(fps)) + status,
+                (tr ? "Gün " : "Day ") + (t / 24000L) + " · " + String.format("%02d:%02d", hour, minute)
+                        + " · " + Hud.facing(tr, player.method_36454()),
+                player.method_31477() + " " + player.method_31478() + " " + player.method_31479()};
 
         class_327 font = mc.field_1772;
         class_243 cam = camera.method_19326();
         class_4587 m = new class_4587();
         m.method_34425(positionMatrix);
         m.method_22904(px - cam.field_1352, py - cam.field_1351, pz - cam.field_1350);
-        m.method_22907(camera.method_23767()); // face the eye, like name tags
+        // Strapped to the wrist like a watch: follows the controller exactly instead of turning to the eye.
+        m.method_22907(new Quaternionf(rot));
+        boolean leftWrist = !vr.isLeftHanded();
+        // Text runs along the forearm (towards the hand on the left wrist, away from it on the right), its top
+        // points away from the body, and the face looks out of the back of the hand (+Y).
+        m.method_22907(leftWrist ? new Quaternionf(-0.5f, 0.5f, 0.5f, 0.5f) : new Quaternionf(-0.5f, -0.5f, -0.5f, 0.5f));
         float k = SCALE * s;
         m.method_22905(k, -k, k);
         class_4597.class_4598 buffers = mc.method_22940().method_23000();
         int width = 0;
         for (String l : lines) width = Math.max(width, font.method_1727(l));
-        int bg = (Math.min(alpha, 200) << 24) | 0x140F24;
+        int bg = (Math.min(alpha, 210) << 24) | 0x140F24;
         float y = -lines.length * 10 / 2f;
         for (int i = 0; i < lines.length; i++) {
             String l = lines[i];
-            int rgb = i == 0 ? 0xFFFFFF : i == 1 ? statusColor(fps) : i == 2 ? 0xC4B5FD : 0xD0D0E0;
-            int color = (alpha << 24) | rgb;
-            // pad every line to the same width so the backgrounds form one card
+            int rgb = i == 0 ? 0xFFFFFF : i == 1 ? 0xC4B5FD : 0xD0D0E0;
             float x = -width / 2f;
             Matrix4f mat = m.method_23760().method_23761();
-            font.method_27521(pad(font, l, width), x, y, color, false, mat, buffers, class_327.class_6415.field_33993, bg, LIGHT);
+            font.method_27521(pad(font, l, width), x, y, (alpha << 24) | rgb, false, mat, buffers, class_327.class_6415.field_33993, bg, LIGHT);
             y += 10;
         }
         buffers.method_22993();
@@ -136,6 +143,10 @@ public final class WristPanel {
         } catch (java.io.IOException | RuntimeException e) {
             battery = -1;
         }
+    }
+
+    private static String colourCode(int rgb) {
+        return rgb == 0x34D399 ? "§a" : rgb == 0xFBBF24 ? "§e" : "§c";
     }
 
     /** Green when the frame rate keeps up with the display, amber when it lags, red when it is far below; red too on low battery. */

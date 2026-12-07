@@ -12,4 +12,6 @@ public interface VRClientAPI {
     VRPose getWorldRenderPose();
 
     float getWorldScale();
+
+    boolean isLeftHanded();
 }
