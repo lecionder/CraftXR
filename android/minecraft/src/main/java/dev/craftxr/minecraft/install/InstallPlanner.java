@@ -306,8 +306,19 @@ public final class InstallPlanner {
     private static void writeBytes(File f, byte[] b) throws IOException {
         File parent = f.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("Cannot create " + parent);
-        try (FileOutputStream out = new FileOutputStream(f)) {
+        // New file + rename: replaces a copy this app may not write to (e.g. one adb pushed for the dev import),
+        // and a reader never sees half a file.
+        File tmp = new File(parent, f.getName() + ".part");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(b);
+        }
+        try {
+            java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw e;
         }
     }
 
