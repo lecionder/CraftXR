@@ -88,9 +88,6 @@ a controlled benchmark: the Minecraft versions and mod sets differ, and each col
 | Launcher open (tap → menu) | ~6 s | 0.8 s |
 | Fabric start → game window | 25 s | 13 s |
 | Fabric start → VR ready | 64 s | 26 s |
-| Frame rate in a world | *being measured* | *being measured* |
-
-Frame rates will be measured for both with Meta's OVR Metrics Tool, in the same way, before they are added here.
 
 ---
 
