@@ -17,6 +17,7 @@ final class Prefs {
     boolean showCoords;
     boolean showDays;
     boolean wristPanel;
+    int camMode, camSmooth = 1, camDist = 1;
 
     static synchronized Prefs get() {
         if (instance == null) {
@@ -32,6 +33,9 @@ final class Prefs {
             instance.showCoords = Boolean.parseBoolean(p.getProperty("showCoordinates", "false"));
             instance.showDays = Boolean.parseBoolean(p.getProperty("showDayCounter", "false"));
             instance.wristPanel = Boolean.parseBoolean(p.getProperty("wristPanel", "true"));
+            instance.camMode = intOf(p, "cameraMode", FloatCam.FIXED);
+            instance.camSmooth = intOf(p, "cameraSmoothing", 1);
+            instance.camDist = intOf(p, "cameraDistance", 1);
             // Tools 2.3 rebuilt the wrist panel (strapped to the wrist, smaller): turn it back on once, since the
             // old one may have been switched off for being in the way (or by a mis-tap in the old crowded menu).
             if (!p.containsKey(WRIST_V2)) {
@@ -40,6 +44,21 @@ final class Prefs {
             }
         }
         return instance;
+    }
+
+    private static int intOf(Properties p, String key, int def) {
+        try {
+            return Integer.parseInt(p.getProperty(key, String.valueOf(def)).trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    void setCam(int mode, int smooth, int dist) {
+        camMode = mode;
+        camSmooth = smooth;
+        camDist = dist;
+        save();
     }
 
     void setShowCoords(boolean v) {
@@ -63,6 +82,9 @@ final class Prefs {
         p.setProperty("showDayCounter", String.valueOf(showDays));
         p.setProperty("wristPanel", String.valueOf(wristPanel));
         p.setProperty(WRIST_V2, "true");
+        p.setProperty("cameraMode", String.valueOf(camMode));
+        p.setProperty("cameraSmoothing", String.valueOf(camSmooth));
+        p.setProperty("cameraDistance", String.valueOf(camDist));
         File dir = FILE.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) return;
         try (OutputStream out = new FileOutputStream(FILE)) {

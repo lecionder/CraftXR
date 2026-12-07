@@ -49,6 +49,7 @@ final class Menus {
                 // Vanilla's F3 + F4 switcher only works while F3 is held down, which VR can't do: this menu sends the
                 // same /gamemode command it sends.
                 Entry.open(t(tr, "Game mode", "Oyun modu"), c -> gameModes(c, Menus::main)),
+                Entry.open(t(tr, "Camera", "Kamera"), Menus::camera),
                 Entry.toggle(t(tr, "Coordinates: ", "Koordinatlar: ") + onOff(tr, p.showCoords), c -> p.setShowCoords(!p.showCoords)),
                 Entry.toggle(t(tr, "Day counter: ", "Gün sayacı: ") + onOff(tr, p.showDays), c -> p.setShowDays(!p.showDays)),
                 Entry.toggle(t(tr, "Wrist panel: ", "Bilek paneli: ") + onOff(tr, p.wristPanel), c -> p.setWristPanel(!p.wristPanel)),
@@ -56,6 +57,41 @@ final class Menus {
                         c -> c.field_1690.field_1842 = !c.field_1690.field_1842),
                 Entry.run(t(tr, "Last death point", "Son ölüm yeri"), Menus::showDeathPoint));
         return new RadialScreen("CraftXR Menu", e, Menus::main, null, tr);
+    }
+
+    // ---- Camera -----------------------------------------------------------------------------------------
+
+    static class_437 camera(class_310 mc) {
+        boolean tr = CraftXRTools.turkish(mc);
+        Prefs p = Prefs.get();
+        if (!FloatCam.available()) {
+            return new RadialScreen(t(tr, "Camera", "Kamera"), Arrays.asList(
+                    Entry.run(t(tr, "Needs Vivecraft in VR", "VR’da Vivecraft gerekli"), c -> { })), Menus::camera, Menus::main, tr);
+        }
+        boolean on = FloatCam.visible();
+        String[] modes = tr ? new String[]{"Sabit", "Takip", "Selfie", "Sabitlenmiş bakış"}
+                : new String[]{"Fixed", "Follow", "Selfie", "Steady view"};
+        String[] levels = tr ? new String[]{"Az", "Orta", "Çok"} : new String[]{"Low", "Medium", "High"};
+        String[] dists = tr ? new String[]{"Yakın", "Orta", "Uzak"} : new String[]{"Near", "Medium", "Far"};
+        int fov = FloatCam.fov();
+        int nextFov = FloatCam.FOVS[0];
+        for (int k = 0; k < FloatCam.FOVS.length; k++) if (FloatCam.FOVS[k] > fov) {
+            nextFov = FloatCam.FOVS[k];
+            break;
+        }
+        int nf = nextFov;
+        List<Entry> e = new java.util.ArrayList<>();
+        e.add(Entry.toggle(t(tr, "Camera: ", "Kamera: ") + onOff(tr, on), FloatCam::toggle));
+        e.add(Entry.toggle(t(tr, "Mode: ", "Mod: ") + modes[Math.max(0, Math.min(3, p.camMode))],
+                c -> p.setCam((p.camMode + 1) % 4, p.camSmooth, p.camDist)));
+        e.add(Entry.toggle(t(tr, "Smoothing: ", "Yumuşaklık: ") + levels[Math.max(0, Math.min(2, p.camSmooth))],
+                c -> p.setCam(p.camMode, (p.camSmooth + 1) % 3, p.camDist)));
+        e.add(Entry.toggle(t(tr, "Distance: ", "Mesafe: ") + dists[Math.max(0, Math.min(2, p.camDist))],
+                c -> p.setCam(p.camMode, p.camSmooth, (p.camDist + 1) % 3)));
+        e.add(Entry.toggle(t(tr, "Field of view: ", "Görüş açısı: ") + fov + "°", c -> FloatCam.setFov(nf)));
+        e.add(Entry.toggle(t(tr, "Bring it here", "Önüme getir"), c -> FloatCam.bringHere()));
+        e.add(Entry.run(t(tr, "Take a photo", "Fotoğraf çek"), c -> FloatCam.photo()));
+        return new RadialScreen(t(tr, "Camera", "Kamera"), e, Menus::camera, Menus::main, tr);
     }
 
     // ---- F3 ---------------------------------------------------------------------------------------------

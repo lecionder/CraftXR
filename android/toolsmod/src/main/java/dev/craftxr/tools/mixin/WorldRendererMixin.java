@@ -1,6 +1,6 @@
 package dev.craftxr.tools.mixin;
 
-import dev.craftxr.tools.WristPanel;
+import dev.craftxr.tools.CraftXRTools;
 
 import net.minecraft.class_4184;
 import net.minecraft.class_757;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** WorldRenderer: after the world is drawn (once per eye in VR), draw the wrist panel. */
+/** WorldRenderer: after the world is drawn (once per eye in VR), draw the wrist panel and move the CraftXR camera. */
 @Mixin(value = class_761.class, remap = false)
 public abstract class WorldRendererMixin {
     /** render */
@@ -22,6 +22,6 @@ public abstract class WorldRendererMixin {
             at = @At("TAIL"), remap = false)
     private void craftxr$wrist(class_9779 tick, boolean outlines, class_4184 camera, class_757 gameRenderer, class_765 lightmap,
                                Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo ci) {
-        WristPanel.render(camera, positionMatrix);
+        CraftXRTools.afterWorld(camera, positionMatrix);
     }
 }

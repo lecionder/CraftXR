@@ -30,7 +30,7 @@ public final class WristPanel {
     /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
     private static final float SCALE = 0.0009f;
     /** Where a watch sits, from the controller's origin: towards the wrist and just above its surface (metres). */
-    private static final float WRIST_BACK = 0.105f, WRIST_UP = 0.042f;
+    private static final float WRIST_BACK = 0.08f, WRIST_UP = 0.085f;
     private static boolean broken;
 
     private WristPanel() {}
@@ -71,8 +71,9 @@ public final class WristPanel {
         class_243 eye = head.getPos();
         double dx = eye.field_1352 - px, dy = eye.field_1351 - py, dz = eye.field_1350 - pz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        double facing = dist < 1e-4 ? 0 : (up.x * dx + up.y * dy + up.z * dz) / dist; // 1 = face straight at the eye
+        trace(dist / s, facing);
         if (dist < 1e-4 || dist > 0.8 * s) return;
-        double facing = (up.x * dx + up.y * dy + up.z * dz) / dist; // 1 = watch face straight at the eye
         if (facing < 0.35) return;
         int alpha = (int) Math.round(Math.min(1.0, (facing - 0.35) / 0.25) * 255);
         if (alpha < 8) return;
@@ -105,21 +106,37 @@ public final class WristPanel {
         // points away from the body, and the face looks out of the back of the hand (+Y).
         m.method_22907(leftWrist ? new Quaternionf(-0.5f, 0.5f, 0.5f, 0.5f) : new Quaternionf(-0.5f, -0.5f, -0.5f, 0.5f));
         float k = SCALE * s;
-        m.method_22905(k, -k, k);
         class_4597.class_4598 buffers = mc.method_22940().method_23000();
         int width = 0;
         for (String l : lines) width = Math.max(width, font.method_1727(l));
         int bg = (Math.min(alpha, 210) << 24) | 0x140F24;
-        float y = -lines.length * 10 / 2f;
-        for (int i = 0; i < lines.length; i++) {
-            String l = lines[i];
-            int rgb = i == 0 ? 0xFFFFFF : i == 1 ? 0xC4B5FD : 0xD0D0E0;
-            float x = -width / 2f;
+        // Both faces (text is culled from behind), drawn over the arm model: a watch must stay readable.
+        for (int side = 0; side < 2; side++) {
+            m.method_22903();
+            if (side == 1) m.method_22907(new Quaternionf(0f, 1f, 0f, 0f)); // 180° about the text's up axis
+            m.method_22905(k, -k, k);
             Matrix4f mat = m.method_23760().method_23761();
-            font.method_27521(pad(font, l, width), x, y, (alpha << 24) | rgb, false, mat, buffers, class_327.class_6415.field_33993, bg, LIGHT);
-            y += 10;
+            float y = -lines.length * 10 / 2f;
+            for (int i = 0; i < lines.length; i++) {
+                int rgb = i == 0 ? 0xFFFFFF : i == 1 ? 0xC4B5FD : 0xD0D0E0;
+                font.method_27521(pad(font, lines[i], width), -width / 2f, y, (alpha << 24) | rgb, false, mat, buffers,
+                        class_327.class_6415.field_33994, bg, LIGHT);
+                y += 10;
+            }
+            m.method_22909();
         }
         buffers.method_22993();
+    }
+
+    private static long traceAt, traceUntil;
+
+    /** For the first minutes of a session, every 10 s: where the watch is relative to the eye (game log). */
+    private static void trace(double distMetres, double facing) {
+        long now = System.currentTimeMillis();
+        if (traceUntil == 0) traceUntil = now + 180_000;
+        if (now > traceUntil || now - traceAt < 10_000) return;
+        traceAt = now;
+        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, facing %.2f (shows above 0.35)", distMetres, facing));
     }
 
     private static int battery = -1;

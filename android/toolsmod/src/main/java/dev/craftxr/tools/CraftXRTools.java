@@ -47,6 +47,12 @@ public final class CraftXRTools {
         return out;
     }
 
+    /** WorldRenderer.render TAIL (each eye / camera pass). */
+    public static void afterWorld(net.minecraft.class_4184 camera, org.joml.Matrix4f positionMatrix) {
+        FloatCam.frame();
+        WristPanel.render(camera, positionMatrix);
+    }
+
     /** MinecraftClient.tick HEAD. */
     public static void tick(class_310 mc) {
         PerfLog.tick(mc);
