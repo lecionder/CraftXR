@@ -1,5 +1,6 @@
 package dev.craftxr.launcher;
 
+import dev.craftxr.launcher.ui.Motion;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -103,6 +104,7 @@ final class ServersPane {
         LinearLayout box = pane.findViewById(R.id.serversList);
         box.removeAllViews();
         LayoutInflater inflater = a.getLayoutInflater();
+        int k = 0;
         for (ServerList.Server s : list) {
             View row = inflater.inflate(R.layout.item_server, box, false);
             ((TextView) row.findViewById(R.id.serverName)).setText(s.name);
@@ -119,6 +121,7 @@ final class ServersPane {
                 return true;
             });
             box.addView(row);
+            Motion.enter(row, k++);
             pingInto(s, row, g);
         }
         pane.findViewById(R.id.serversEmpty).setVisibility(list.isEmpty() && instance != null ? View.VISIBLE : View.GONE);

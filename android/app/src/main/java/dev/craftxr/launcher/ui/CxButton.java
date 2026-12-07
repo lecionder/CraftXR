@@ -28,6 +28,7 @@ public class CxButton extends TextView implements Checkable {
     @Nullable private Drawable icon;
     @Nullable private ColorStateList iconTint;
     private int iconSize;
+    private boolean pressScale = true;
 
     public CxButton(Context c) {
         this(c, null);
@@ -103,6 +104,22 @@ public class CxButton extends TextView implements Checkable {
         canvas.translate(space / 2f, 0);
         super.onDraw(canvas);
         canvas.restore();
+    }
+
+    /** Off for buttons whose group animates the selection itself (segments). */
+    public void setPressScale(boolean on) {
+        pressScale = on;
+        if (!on) {
+            animate().cancel();
+            setScaleX(1f);
+            setScaleY(1f);
+        }
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        if (pressScale && isEnabled()) Motion.press(this, isPressed(), isHovered());
     }
 
     // ---- Checkable (used by CxSegmented and CxChips) ----

@@ -87,7 +87,7 @@ public final class DownloadsActivity extends AppCompatActivity implements Downlo
         summary.setText(batch.name + "\n" + s.filesDone + " of " + s.filesTotal + " files · " + bytes
                 + (s.filesFailed > 0 ? " · " + s.filesFailed + " failed" : "")
                 + " · " + s.state.name().toLowerCase(java.util.Locale.ROOT));
-        overall.setProgress((int) (s.fraction() * 1000));
+        overall.setProgress((int) (s.fraction() * 1000), true);
         adapter.submit(batch.tasks());
     }
 
@@ -126,7 +126,7 @@ public final class DownloadsActivity extends AppCompatActivity implements Downlo
             h.state.setText(state);
             h.state.setTextColor(ContextCompat.getColor(h.itemView.getContext(), color));
             int pct = t.isSuccessful() ? 1000 : total > 0 ? (int) Math.min(1000, t.bytesDone() * 1000 / total) : 0;
-            h.bar.setProgress(pct);
+            h.bar.setProgress(pct, true);
             if (t.state() == DownloadTask.State.FAILED && t.error() != null) {
                 UserError e = UserError.from(t.error());
                 h.error.setText(e.title + " - " + t.error().getMessage());

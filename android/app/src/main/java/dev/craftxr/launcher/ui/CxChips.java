@@ -43,7 +43,10 @@ public class CxChips extends ViewGroup {
     }
 
     public void check(int id) {
+        boolean changed = checkedId != id && checkedId != View.NO_ID;
         checkedId = id;
+        View picked = findViewById(id);
+        if (changed && picked != null && isLaidOut()) Motion.pop(picked);
         for (int k = 0; k < getChildCount(); k++) {
             View v = getChildAt(k);
             if (v instanceof CxButton) ((CxButton) v).setChecked(v.getId() == id);

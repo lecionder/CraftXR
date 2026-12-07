@@ -6,7 +6,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.ScrollView;
@@ -100,6 +99,9 @@ public final class CxMenu {
         window.showAsDropDown(anchor, 0, Math.round(6 * dp), Gravity.START);
         sv.setAlpha(0f);
         sv.setTranslationY(-8 * dp);
-        sv.animate().alpha(1f).translationY(0).setDuration(150).setInterpolator(new DecelerateInterpolator()).start();
+        sv.setPivotY(0);
+        sv.setScaleY(0.92f);
+        sv.animate().alpha(1f).translationY(0).scaleY(1f).setDuration(180).setInterpolator(Motion.EASE).start();
+        Motion.enterChildren(list);
     }
 }

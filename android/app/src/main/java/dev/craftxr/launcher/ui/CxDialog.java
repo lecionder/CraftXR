@@ -9,7 +9,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -32,6 +31,7 @@ public class CxDialog extends Dialog {
     public static final int BUTTON_NEUTRAL = DialogInterface.BUTTON_NEUTRAL;
 
     private final View card;
+    private boolean closing;
     private CxButton positive, negative, neutral;
 
     private CxDialog(Context c, View content, View card) {
@@ -52,6 +52,29 @@ public class CxDialog extends Dialog {
         }
     }
 
+    /** Closes with a short fade-and-shrink instead of vanishing. */
+    @Override
+    public void dismiss() {
+        if (closing) return;
+        if (!isShowing() || !card.isAttachedToWindow()) {
+            super.dismiss();
+            return;
+        }
+        closing = true;
+        card.animate().cancel();
+        card.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(130).setInterpolator(Motion.EASE)
+                .withEndAction(this::reallyDismiss).start();
+    }
+
+    private void reallyDismiss() {
+        try {
+            super.dismiss();
+        } catch (IllegalArgumentException ignored) {
+            // the activity went away meanwhile
+        }
+        closing = false;
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
@@ -64,9 +87,10 @@ public class CxDialog extends Dialog {
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         }
         card.setAlpha(0f);
-        card.setScaleX(0.94f);
-        card.setScaleY(0.94f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(new DecelerateInterpolator()).start();
+        card.setScaleX(0.92f);
+        card.setScaleY(0.92f);
+        card.setTranslationY(12 * getContext().getResources().getDisplayMetrics().density);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220).setInterpolator(Motion.EASE).start();
     }
 
     public static class Builder {

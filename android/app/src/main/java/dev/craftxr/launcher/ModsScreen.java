@@ -44,6 +44,7 @@ import dev.craftxr.minecraft.content.InstalledContent;
 import dev.craftxr.minecraft.content.ModrinthContent;
 import dev.craftxr.minecraft.content.Modpacks;
 import dev.craftxr.minecraft.install.InstallPlanner;
+import dev.craftxr.launcher.ui.Motion;
 import dev.craftxr.launcher.ui.CxDialog;
 import dev.craftxr.launcher.ui.CxToast;
 import dev.craftxr.launcher.ui.CxSegmented;
@@ -89,6 +90,8 @@ final class ModsScreen {
         status = findViewById(R.id.status);
         searchField = findViewById(R.id.searchField);
         RecyclerView list = findViewById(R.id.results);
+        results = list;
+        list.setLayoutAnimation(Motion.listIn(list));
         LinearLayoutManager lm = new LinearLayoutManager(a);
         list.setLayoutManager(lm);
         list.setAdapter(adapter);
@@ -172,6 +175,8 @@ final class ModsScreen {
 
     // ---- Search / installed list ------------------------------------------------------------
 
+    private RecyclerView results;
+
     private void search(boolean fresh) {
         if (fresh) {
             generation++;
@@ -200,6 +205,7 @@ final class ModsScreen {
                     offset += hits.size();
                     if (hits.size() < PAGE) endReached = true;
                     adapter.addProjects(hits);
+                    if (from == 0) results.scheduleLayoutAnimation();
                     status.setText(adapter.getItemCount() == 0 ? a.getString(R.string.mods_nothing_found, instance.minecraftVersion)
                             : t == ContentType.MODPACK ? a.getString(R.string.mods_modpack_hint)
                             : a.getString(R.string.mods_results, adapter.getItemCount(), src.displayName()));
@@ -238,6 +244,7 @@ final class ModsScreen {
         updates.setVisibility(c.entries.isEmpty() ? View.GONE : View.VISIBLE);
         updates.setOnClickListener(v -> checkUpdates());
         adapter.setInstalled(c.entries);
+        if (lookUpIcons) results.scheduleLayoutAnimation();
         String pack = c.modpack != null ? a.getString(R.string.mods_from_modpack, (c.modpack.title + " " + nz(c.modpack.versionName)).trim()) + " · " : "";
         status.setText(pack + (c.entries.isEmpty() ? a.getString(R.string.mods_nothing_added)
                 : a.getString(R.string.mods_added_count, c.entries.size())));

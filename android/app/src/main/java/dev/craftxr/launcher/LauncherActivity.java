@@ -71,6 +71,7 @@ import dev.craftxr.minecraft.install.InstallPlanner;
 import dev.craftxr.minecraft.install.Modrinth;
 import dev.craftxr.vr.XrDevice;
 import android.widget.EditText;
+import dev.craftxr.launcher.ui.Motion;
 import dev.craftxr.launcher.ui.CxDialog;
 import dev.craftxr.launcher.ui.CxToast;
 import dev.craftxr.launcher.ui.CxSegmented;
@@ -435,6 +436,12 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     : R.string.install_state_press_play); break;
         }
         boolean running = snap.running;
+        if (lastRunning != null && lastRunning != running) {
+            Motion.pop(playButton);
+            if (running) Motion.swap(findViewById(R.id.runningChip));
+            else Motion.swap(installInfo);
+        }
+        lastRunning = running;
         // Three short lines: the PLAY button must stay fully visible in the 1024x640 panel.
         installInfo.setText(installText
                 + "\nFabric + Vivecraft · Java " + java + (st.javaRuntimePresent ? " ready" : " not installed")
@@ -748,12 +755,18 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     /** The selected instance's singleplayer worlds, most recently played first. */
+    private Boolean lastRunning;
+    private java.util.Set<String> shownWorlds = new java.util.HashSet<>();
+
     private void showWorlds(Instance i, Snapshot snap) {
         android.widget.LinearLayout list = findViewById(R.id.worldsList);
         list.removeAllViews();
         List<Worlds.World> worlds = snap.worlds;
         long now = System.currentTimeMillis();
         android.view.LayoutInflater inflater = getLayoutInflater();
+        java.util.Set<String> before = shownWorlds;
+        shownWorlds = new java.util.HashSet<>();
+        int fresh = 0;
         for (int n = 0; n < Math.min(MAX_WORLDS, worlds.size()); n++) {
             Worlds.World w = worlds.get(n);
             View row = inflater.inflate(R.layout.item_world, list, false);
@@ -769,6 +782,9 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             View more = row.findViewById(R.id.worldMore);
             more.setOnClickListener(v -> BackupDialogs.worldMenu(this, disk, store.dirOf(i), w.folder, more, backupHost(i)));
             list.addView(row);
+            shownWorlds.add((i == null ? "" : i.id) + "/" + w.folder);
+            // Status refreshes rebuild the list every few seconds: only rows that were not there before move.
+            if (!before.contains((i == null ? "" : i.id) + "/" + w.folder)) Motion.enter(row, fresh++);
         }
         TextView stats = findViewById(R.id.worldsStats);
         dev.craftxr.minecraft.PlayStats.Summary s = snap.stats;
@@ -849,6 +865,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         findViewById(R.id.worldsScroll).setVisibility(serversTab ? View.GONE : View.VISIBLE);
         findViewById(R.id.serversScroll).setVisibility(serversTab ? View.VISIBLE : View.GONE);
         findViewById(R.id.addServerButton).setVisibility(serversTab ? View.VISIBLE : View.GONE);
+        Motion.swap(findViewById(serversTab ? R.id.serversScroll : R.id.worldsScroll));
         if (serversTab) {
             findViewById(R.id.worldsEmpty).setVisibility(View.GONE);
             ((TextView) findViewById(R.id.worldsLabel)).setText("");
@@ -1864,7 +1881,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         progressLabel.setVisibility(View.VISIBLE);
         progress.setVisibility(View.VISIBLE);
         downloadControls.setVisibility(View.VISIBLE);
-        progress.setProgress((int) (s.fraction() * 1000));
+        progress.setProgress((int) (s.fraction() * 1000), true);
         String bytes = s.totalBytes > 0 ? " · " + Format.bytes(s.doneBytes) + " / " + Format.bytes(s.totalBytes)
                 : s.doneBytes > 0 ? " · " + Format.bytes(s.doneBytes) : "";
         switch (s.state) {

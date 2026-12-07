@@ -124,6 +124,10 @@ public class CxTextField extends LinearLayout {
         error.setText(msg);
         error.setVisibility(msg == null ? View.GONE : View.VISIBLE);
         edit.setActivated(msg != null);
-        if (msg != null) edit.requestFocus();
+        if (msg != null) {
+            edit.requestFocus();
+            Motion.shake(edit);
+            Motion.swap(error);
+        }
     }
 }

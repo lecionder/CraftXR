@@ -7,7 +7,6 @@ import android.graphics.Rect;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -96,7 +95,7 @@ public final class CxToast {
 
         pill.setAlpha(0f);
         pill.setTranslationY(16 * dp);
-        pill.animate().alpha(1f).translationY(0).setDuration(200).setInterpolator(new DecelerateInterpolator()).start();
+        pill.animate().alpha(1f).translationY(0).setDuration(200).setInterpolator(Motion.EASE).start();
         pill.postDelayed(() -> pill.animate().alpha(0f).translationY(8 * dp).setDuration(220).withEndAction(() -> {
             content.removeView(pill);
             if (content.getTag(R.id.cx_toast) == pill) content.setTag(R.id.cx_toast, null);

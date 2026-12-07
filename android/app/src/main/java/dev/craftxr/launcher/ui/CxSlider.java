@@ -42,6 +42,8 @@ public class CxSlider extends View {
     private final int purple, blue, trackOff, focusColor, bubble;
     private float from, to, step, value;
     private boolean dragging;
+    private float grow; // 0 idle → 1 dragged
+    @Nullable private android.animation.ValueAnimator growAnim;
     @Nullable private LabelFormatter formatter;
 
     public CxSlider(Context c, @Nullable AttributeSet attrs) {
@@ -159,22 +161,37 @@ public class CxSlider extends View {
         boolean active = dragging || isHovered() || isFocused();
         if (active && enabled) {
             paint.setColor(isFocused() && !dragging ? (focusColor & 0x00FFFFFF) | 0x55000000 : 0x338B5CF6);
-            canvas.drawCircle(x, cy, 18 * dp, paint);
+            canvas.drawCircle(x, cy, (15 + 5 * grow) * dp, paint);
         }
         paint.setColor(enabled ? 0xFFFFFFFF : 0xFF62627A);
-        canvas.drawCircle(x, cy, (dragging ? 10 : 9) * dp, paint);
+        canvas.drawCircle(x, cy, (9 + 2.5f * grow) * dp, paint);
         paint.setColor(purple);
         canvas.drawCircle(x, cy, 4 * dp, paint);
 
-        if (dragging) {
+        if (grow > 0.05f) {
+            text.setAlpha(Math.round(255 * grow));
             String label = formatter != null ? formatter.format(value) : plain(value);
             float w = Math.max(34 * dp, text.measureText(label) + 16 * dp);
             float bx = Math.max(w / 2, Math.min(getWidth() - w / 2, x));
-            rect.set(bx - w / 2, cy - 34 * dp, bx + w / 2, cy - 14 * dp);
+            float lift = (1 - grow) * 6 * dp;
+            rect.set(bx - w / 2, cy - 34 * dp + lift, bx + w / 2, cy - 14 * dp + lift);
             paint.setColor(bubble);
+            paint.setAlpha(Math.round(255 * grow));
             canvas.drawRoundRect(rect, 10 * dp, 10 * dp, paint);
             canvas.drawText(label, bx, rect.centerY() - (text.descent() + text.ascent()) / 2, text);
         }
+    }
+
+    private void animateGrow(float target) {
+        if (growAnim != null) growAnim.cancel();
+        growAnim = android.animation.ValueAnimator.ofFloat(grow, target);
+        growAnim.setDuration(target > grow ? 140 : 220);
+        growAnim.setInterpolator(Motion.EASE);
+        growAnim.addUpdateListener(a -> {
+            grow = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        growAnim.start();
     }
 
     private static String plain(float v) {
@@ -196,6 +213,7 @@ public class CxSlider extends View {
                 if (p != null) p.requestDisallowInterceptTouchEvent(true);
                 dragging = true;
                 setPressed(true);
+                animateGrow(1f);
                 setFromX(e.getX());
                 invalidate();
                 return true;
@@ -209,6 +227,7 @@ public class CxSlider extends View {
             case MotionEvent.ACTION_CANCEL:
                 dragging = false;
                 setPressed(false);
+                animateGrow(0f);
                 invalidate();
                 return true;
             default:

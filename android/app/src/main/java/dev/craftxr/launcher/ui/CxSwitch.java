@@ -9,7 +9,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.Gravity;
-import android.view.animation.DecelerateInterpolator;
 import android.widget.CompoundButton;
 
 import androidx.annotation.Nullable;
@@ -27,7 +26,8 @@ public class CxSwitch extends CompoundButton {
     private final RectF rect = new RectF();
     private final int purple, blue, off, offStroke, knobOff, focus;
     private float pos; // 0 = off, 1 = on
-    @Nullable private ValueAnimator anim;
+    private float lift; // 0 = idle, 1 = hovered or pressed
+    @Nullable private ValueAnimator anim, liftAnim;
 
     public CxSwitch(Context c) {
         this(c, null);
@@ -75,13 +75,28 @@ public class CxSwitch extends CompoundButton {
             return;
         }
         anim = ValueAnimator.ofFloat(pos, target);
-        anim.setDuration(160);
-        anim.setInterpolator(new DecelerateInterpolator());
+        anim.setDuration(220);
+        anim.setInterpolator(Motion.EASE);
         anim.addUpdateListener(a -> {
             pos = (float) a.getAnimatedValue();
             invalidate();
         });
         anim.start();
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        float target = isEnabled() && (isPressed() || isHovered()) ? 1f : 0f;
+        if (dp == 0 || target == lift && liftAnim == null) return;
+        if (liftAnim != null) liftAnim.cancel();
+        liftAnim = ValueAnimator.ofFloat(lift, target);
+        liftAnim.setDuration(140);
+        liftAnim.addUpdateListener(a -> {
+            lift = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        liftAnim.start();
     }
 
     @Override
@@ -112,12 +127,19 @@ public class CxSwitch extends CompoundButton {
         canvas.drawRoundRect(rect, r, r, paint);
 
         // knob
-        float knobR = trackH / 2f - 4 * dp + (isHovered() || isPressed() ? 1 * dp : 0);
+        float knobR = trackH / 2f - 4 * dp + lift * 1.5f * dp;
         float cx = left + r + (trackW - 2 * r) * pos;
+        // while travelling the knob stretches along the track (fastest in the middle)
+        float stretch = (float) Math.sin(Math.PI * pos) * 5 * dp * (anim != null && anim.isRunning() ? 1f : 0f);
         paint.setStyle(Paint.Style.FILL);
+        if (lift > 0 && enabled) {
+            paint.setColor((int) (0x30 * lift) << 24 | 0xFFFFFF);
+            canvas.drawCircle(cx, top + r, knobR + 5 * dp * lift, paint);
+        }
         int knob = blend(knobOff, 0xFFFFFFFF, pos);
         paint.setColor(enabled ? knob : (knob & 0x00FFFFFF) | 0x66000000);
-        canvas.drawCircle(cx, top + r, knobR, paint);
+        rect.set(cx - knobR - stretch / 2, top + r - knobR, cx + knobR + stretch / 2, top + r + knobR);
+        canvas.drawRoundRect(rect, knobR, knobR, paint);
     }
 
     private static int blend(int a, int b, float t) {
