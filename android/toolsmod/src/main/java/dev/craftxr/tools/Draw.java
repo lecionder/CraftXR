@@ -1,7 +1,6 @@
 package dev.craftxr.tools;
 
 import net.minecraft.class_1921;
-import net.minecraft.class_310;
 import net.minecraft.class_2960;
 import net.minecraft.class_327;
 import net.minecraft.class_4588;
@@ -13,6 +12,13 @@ import org.joml.Matrix4f;
  * Flat shapes for panels drawn in the world (wrist panel, camera): rectangles, textured rectangles and text, in a
  * matrix whose units are "panel pixels" (+x right, +y down, like GUI code). Both faces are emitted, so culling
  * never hides a panel seen at an angle.
+ *
+ * <p>Stacking: all of these layers are translucent, and Minecraft sorts a translucent batch back to front by each
+ * quad's centre (distance to the eye) when it is flushed ({@code VertexConsumerProvider.Immediate}). Two shapes that
+ * overlap in one batch are therefore drawn in whichever order that sort picks, and for shapes sharing a centre (a
+ * rim behind a card) it changes with every tiny head movement and differs between the eyes: a flashing panel. So a
+ * shape that must be on top of another goes into a later batch (flush the buffers in between), and shapes inside
+ * one batch never overlap.</p>
  */
 final class Draw {
     static final int LIGHT = 0xF000F0;
@@ -74,17 +80,5 @@ final class Draw {
     static void text(Matrix4f m, class_4597 buffers, class_327 font, String s, float x, float y, int argb, boolean onTop) {
         font.method_27521(s, x, y, argb, false, m, buffers,
                 onTop ? class_327.class_6415.field_33994 : class_327.class_6415.field_33995, 0, LIGHT);
-    }
-
-    /**
-     * Binds Minecraft's light map before drawing: these layers multiply by it, and after the world pass another
-     * texture can be left in its slot, which made the panels flash (purple brighter / darker from frame to frame).
-     */
-    static void lightMapOn(class_310 mc) {
-        try {
-            if (mc.field_1773 != null) mc.field_1773.method_22974().method_3316();
-        } catch (RuntimeException | LinkageError e) {
-            // keep drawing without it
-        }
     }
 }

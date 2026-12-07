@@ -74,7 +74,6 @@ public final class CraftXRTools {
     public static void tick(class_310 mc) {
         PerfLog.tick(mc);
         CameraRig.tick(mc);
-        WristPanel.tick(mc);
         if (key == null) return;
         RadialSlot.tick();
         boolean pressed = false;

@@ -19,23 +19,39 @@ import org.vivecraft.api.data.VRPose;
 import java.time.LocalTime;
 
 /**
- * VR only: a small watch strapped to the off-hand wrist. Turn the back of that hand towards your face and it fades
- * in: real time, frame rate (green / amber / red against the headset's refresh rate) and battery, the world's day,
- * time and facing, and your position. It is fixed to the controller like a real watch (no turning towards the eye),
- * hidden while a menu or the inventory is open, and drawn in the world (blocks in front still hide it). Off with CraftXR Menu → "Wrist panel".
+ * VR only: a watch on the off-hand wrist. Look at it and it fades in: real time, frame rate (green / amber / red
+ * against the headset's refresh rate) and battery, the world's day, time and facing. It is rigid on the arm like a real
+ * watch, hidden while a menu or the inventory is open. Off with CraftXR Menu → "Wrist panel".
  * Uses Vivecraft's public API (org.vivecraft.api); without Vivecraft it does nothing.
+ *
+ * <p>Where it sits is worked out from the arm Vivecraft draws, so there is nothing to set up. Its first-person arm
+ * (ItemInHandRendererVRMixin: the vanilla arm cuboid scaled by 0.4 and turned to lie along the controller) is a box in
+ * the controller's frame: 10 cm wide (7.5 cm with slim skins), 10 cm deep, from the controller's origin 30 cm back
+ * towards the elbow (+Z). Its outer side (-X on the left hand) is the back of the wrist; its top (+Y) is the thumb side,
+ * which is what faces you when you raise a controller to look at your wrist, and where Vivecraft's wrist HUD lies
+ * (hotbar, health and food along the forearm, about 1 cm above the top). So the watch sits on the edge between the
+ * two, at the wrist, its face turned 45° from the back of the wrist towards the top: it faces you whether you look over
+ * the top of the arm or turn the back of the wrist to you, and the HUD stays clear beside it.</p>
  */
 public final class WristPanel {
-    private static final int LIGHT = 0xF000F0; // full bright
-    /** Metres per font pixel at world scale 1: a line is ~9 mm, the panel about watch-strap sized. */
-    private static final float SCALE = 0.0011f;
-    /**
-     * Where a watch sits (metres): this far behind the controller's origin along the forearm, and this far out
-     * of the controller's top (where Vivecraft's arm model has its surface, about 5.5 cm, plus a gap). Vivecraft's
-     * own wrist HUD (hotbar) hangs further up the forearm and off to the side, so they do not overlap.
-     */
-    private static final float WRIST_BACK = 0.10f, WRIST_OUT = 0.075f;
+    /** Metres per panel pixel at world scale 1: a text line is about 9 mm, the clock digits 14 mm. */
+    private static final float SCALE = 0.001f;
+    /** Half the arm's width (wide / slim skins) and half its depth in Vivecraft's first-person arm, metres. */
+    private static final float ARM_HALF_WIDE = 0.05f, ARM_HALF_SLIM = 0.0375f, ARM_HALF_DEPTH = 0.05f;
+    /** The wrist: this far from the controller's origin (the hand end of the arm) towards the elbow. */
+    private static final float WRIST_Z = 0.08f;
+    /** The face's turn from the back of the wrist towards the top of the arm. */
+    private static final double TILT = Math.toRadians(45);
+    /** Clear of the arm's edge (and of a skin's sleeve layer, 6 mm out), and slid this far down the outer side, away from the HUD. */
+    private static final float GAP = 0.008f, SLIDE = 0.006f;
+    private static final int MIN_WIDTH = 84, HEIGHT = 44;
+
     private static boolean broken;
+    /** Whether it is being looked at (with hysteresis), and how far it has faded in (0..1). */
+    private static boolean showing;
+    private static float shown;
+    private static long shownAt;
+    private static Quaternionf faceLeft, faceRight;
 
     private WristPanel() {}
 
@@ -52,8 +68,12 @@ public final class WristPanel {
     private static void draw(class_4184 camera, Matrix4f positionMatrix) {
         class_310 mc = class_310.method_1551();
         class_746 player = mc.field_1724;
-        if (player == null || mc.field_1687 == null || mc.field_1690.field_1842 || !Prefs.get().wristPanel) return;
-        if (mc.field_1755 != null) return; // menus / inventory open: stay out of the way
+        if (player == null || mc.field_1687 == null || mc.field_1690.field_1842 || !Prefs.get().wristPanel
+                || mc.field_1755 != null) { // menus / inventory open: out of the way
+            showing = false;
+            shown = 0;
+            return;
+        }
         VRClientAPI vr = VRClientAPI.instance();
         if (vr == null || !vr.isVRActive()) return;
         VRPose pose = vr.getWorldRenderPose();
@@ -63,43 +83,37 @@ public final class WristPanel {
         if (hand == null || head == null) return;
         float s = vr.getWorldScale();
 
-        // Strapped to the wrist, just behind the hand (controller +Z points towards the elbow). Its angle on the arm is
-        // learned: while you look at it, the face slowly turns to where your eye usually is in the controller's
-        // frame, and is saved. After that it is rigid on the arm, like a real watch.
+        // In the controller's frame (metres at world scale 1): the face's normal n and the axis t across it (towards
+        // the top of the arm); the centre is the arm's top outer edge at the wrist, moved out along n, down along t.
+        int side = vr.isLeftHanded() ? -1 : 1; // 1: on the left wrist, whose outer side is the controller's -X
+        float half = slimArms(player) ? ARM_HALF_SLIM : ARM_HALF_WIDE;
+        float c = (float) Math.cos(TILT), sn = (float) Math.sin(TILT);
+        float nx = -side * c, ny = sn;
+        float tx = side * sn, ty = c;
         Quaternionfc rot = hand.getRotation();
-        Quaternionf inv = new Quaternionf(rot).conjugate();
-        Vector3f back = rot.transform(0f, 0f, 1f, new Vector3f());
+        Vector3f at = rot.transform(-side * half + nx * GAP - tx * SLIDE, ARM_HALF_DEPTH + ny * GAP - ty * SLIDE, WRIST_Z,
+                new Vector3f());
+        Vector3f normal = rot.transform(nx, ny, 0f, new Vector3f());
         class_243 hp = hand.getPos();
+        double px = hp.field_1352 + at.x * s, py = hp.field_1351 + at.y * s, pz = hp.field_1350 + at.z * s;
+
         class_243 eye = head.getPos();
-        float[] at = Prefs.get().wristPos;
-        Vector3f off = at != null ? rot.transform(at[0], at[1], at[2], new Vector3f()) : null;
-        double wx = hp.field_1352 + (off != null ? off.x : back.x * WRIST_BACK) * s;
-        double wy = hp.field_1351 + (off != null ? off.y : back.y * WRIST_BACK) * s;
-        double wz = hp.field_1350 + (off != null ? off.z : back.z * WRIST_BACK) * s;
-        double dx = eye.field_1352 - wx, dy = eye.field_1351 - wy, dz = eye.field_1350 - wz;
+        double dx = eye.field_1352 - px, dy = eye.field_1351 - py, dz = eye.field_1350 - pz;
         double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dist < 1e-4 || dist > 0.9 * s) {
-            showing = false;
-            return;
+        double facing = 0, look = 0;
+        if (dist > 1e-4) {
+            facing = (normal.x * dx + normal.y * dy + normal.z * dz) / dist; // 1 = the face straight at the eye
+            Vector3f fwd = head.getRotation().transform(0f, 0f, -1f, new Vector3f());
+            look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = the watch straight ahead
         }
-        Vector3f fwd = head.getRotation().transform(0f, 0f, -1f, new Vector3f());
-        double look = -(fwd.x * dx + fwd.y * dy + fwd.z * dz) / dist; // 1 = the wrist straight ahead
-        // Shown while you look at your wrist; on/off thresholds apart so it never flickers at the edge.
-        showing = showing ? look > 0.60 : look > 0.75;
-        trace(dist / s, look);
-        if (!showing) return;
-        Vector3f toEye = new Vector3f();
-        toEye.x = (float) (dx / dist);
-        toEye.y = (float) (dy / dist);
-        toEye.z = (float) (dz / dist);
-        learn(inv, toEye,
-                head.getRotation().transform(0f, 1f, 0f, new Vector3f()), look);
-        Vector3f top = rot.transform(0f, 1f, 0f, new Vector3f());
-        double out = (at != null ? 0.012 : WRIST_OUT) * s; // a shown spot is on the skin already: just off it
-        Vector3f nW = rot.transform(face[0], face[1], face[2], new Vector3f());
-        Vector3f dir = at != null ? nW : top;
-        double px = wx + dir.x * out, py = wy + dir.y * out, pz = wz + dir.z * out;
-        int alpha = 255;
+        // Shown while you look at it with its face towards you (never through the arm from behind); on/off thresholds
+        // apart so it never flickers at the edge.
+        boolean near = dist > 1e-4 && dist < 0.9 * s;
+        showing = near && (showing ? look > 0.60 && facing > 0.15 : look > 0.75 && facing > 0.30);
+        trace(dist / s, look, facing, half);
+        float a = ease(showing);
+        if (a < 0.03f) return; // (text with almost no alpha would be drawn opaque)
+        int alpha = Math.round(a * 255);
 
         boolean tr = CraftXRTools.turkish(mc);
         long t = mc.field_1687.method_8532();
@@ -109,36 +123,31 @@ public final class WristPanel {
         LocalTime now = LocalTime.now();
         int fps = mc.method_47599();
         readDevice();
-        String status = fps + " FPS" + (battery >= 0 ? "  " + (tr ? "%" + battery : battery + "%") + (charging ? "+" : "") : "");
         String clock = String.format("%02d:%02d", now.getHour(), now.getMinute());
-        String line1 = colourCode(statusColor(fps)) + status;
-        String line2 = (tr ? "Gün " : "Day ") + (t / 24000L) + " · " + String.format("%02d:%02d", hour, minute)
-                + " · " + Hud.facing(tr, player.method_36454());
+        String status = colourCode(statusColor(fps)) + fps + " FPS"
+                + (battery >= 0 ? "  " + (tr ? "%" + battery : battery + "%") + (charging ? "+" : "") : "");
+        String world = (tr ? "Gün " : "Day ") + (t / 24000L) + " · " + String.format("%02d:%02d", hour, minute)
+                + " · " + Hud.facing(tr, player.method_36454()).substring(0, 1);
 
         class_327 font = mc.field_1772;
+        int w = Math.max(MIN_WIDTH, Math.max(font.method_1727(clock) * 2, Math.max(font.method_1727(status), font.method_1727(world))) + 12);
+        int h = HEIGHT;
         class_243 cam = camera.method_19326();
         class_4587 m = new class_4587();
         m.method_34425(positionMatrix);
         m.method_22904(px - cam.field_1352, py - cam.field_1351, pz - cam.field_1350);
         m.method_22907(new Quaternionf(rot));
-        double[] zl = {face[0], face[1], face[2]};
-        double[] yl = {up[0], up[1], up[2]};
-        double[] xl = cross(yl, zl);
-        normalize(xl);
-        yl = cross(zl, xl);
-        double[] q = CameraRig.fromBasis(xl, yl, zl);
-        m.method_22907(new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]));
+        m.method_22907(face(side));
         float k = SCALE * s;
-        class_4597.class_4598 buffers = mc.method_22940().method_23000();
-        int w = Math.max(font.method_1727(clock) * 2, Math.max(font.method_1727(line1), font.method_1727(line2))) + 14;
-        int h = 46;
-        int a8 = Math.min(alpha, 235);
         m.method_22905(k, -k, k);
         m.method_22904(-w / 2.0, -h / 2.0, 0);
         Matrix4f mat = m.method_23760().method_23761();
-        Draw.lightMapOn(mc);
-        // Drawn over the arm model (see-through) so the watch stays readable; the card first, then the text on it.
-        Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x3B2A66, true); // dark rim
+        class_4597.class_4598 buffers = mc.method_22940().method_23000();
+        int a8 = Math.min(alpha, 235);
+        // Drawn over the arm model (see-through) so it stays readable. The rim, the face and the text are separate
+        // batches, flushed in order (see Draw): in one batch the rim could land on top of the face.
+        Draw.card(mat, buffers, -1.5f, -1.5f, w + 1.5f, h + 1.5f, 5, (a8 << 24) | 0x3B2A66, true);
+        buffers.method_22993();
         Draw.card(mat, buffers, 0, 0, w, h, 4, (a8 << 24) | 0x120E1E, true);
         buffers.method_22993();
         m.method_22903();
@@ -146,120 +155,71 @@ public final class WristPanel {
         m.method_22905(2f, 2f, 1f);
         Draw.textCentered(m.method_23760().method_23761(), buffers, font, clock, 0, 0, (alpha << 24) | 0xFFFFFF, true);
         m.method_22909();
-        Draw.textCentered(mat, buffers, font, line1, w / 2f, 24, (alpha << 24) | 0xFFFFFF, true);
-        Draw.textCentered(mat, buffers, font, line2, w / 2f, 34, (alpha << 24) | 0xC4B5FD, true);
+        Draw.textCentered(mat, buffers, font, status, w / 2f, 22, (alpha << 24) | 0xFFFFFF, true);
+        Draw.textCentered(mat, buffers, font, world, w / 2f, 32, (alpha << 24) | 0xC4B5FD, true);
         buffers.method_22993();
     }
 
-    private static boolean showing;
-    private static long calibrateUntil;
-
-    /** CraftXR Menu → "Place the watch": the next trigger press puts the watch where the main hand's tip is. */
-    static void calibrate(class_310 mc) {
-        calibrateUntil = System.currentTimeMillis() + 30_000;
-        Menus.chat(mc, CraftXRTools.turkish(mc)
-                ? "Sağ kumandanın ucunu sol bileğinde saatin duracağı yere koy ve tetiğe bas."
-                : "Put your main controller's tip where the watch should sit on your other wrist and pull the trigger.");
+    /**
+     * The face's axes in the controller's frame: text runs towards the hand on the left wrist and towards the elbow on
+     * the right one (left to right as you look at it either way), its top points down the outer side of the arm, and
+     * the face looks out of the arm's top outer edge.
+     */
+    private static Quaternionf face(int side) {
+        if (side > 0 && faceLeft != null) return faceLeft;
+        if (side < 0 && faceRight != null) return faceRight;
+        double c = Math.cos(TILT), s = Math.sin(TILT);
+        double[] q = CameraRig.fromBasis(new double[]{0, 0, -side}, new double[]{-side * s, -c, 0}, new double[]{-side * c, s, 0});
+        Quaternionf f = new Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]);
+        if (side > 0) faceLeft = f;
+        else faceRight = f;
+        return f;
     }
 
-    /** MinecraftClient.tick HEAD. */
-    static void tick(class_310 mc) {
-        if (calibrateUntil == 0 || mc.field_1690 == null || mc.field_1690.field_1886 == null) return;
-        if (System.currentTimeMillis() > calibrateUntil) {
-            calibrateUntil = 0;
-            return;
-        }
-        boolean pressed = false;
-        while (mc.field_1690.field_1886.method_1436()) pressed = true;
-        if (!pressed || calibrateUntil - System.currentTimeMillis() > 29_000) return; // not the press that chose the menu entry
-        calibrateUntil = 0;
-        try {
-            VRClientAPI vr = VRClientAPI.instance();
-            VRPose pose = vr == null ? null : vr.getWorldRenderPose();
-            if (pose == null || pose.getMainHand() == null || pose.getOffHand() == null) return;
-            float s = vr.getWorldScale();
-            class_243 mp = pose.getMainHand().getPos(), md = pose.getMainHand().getDir(), op = pose.getOffHand().getPos();
-            double tx = mp.field_1352 + md.field_1352 * 0.07 * s, ty = mp.field_1351 + md.field_1351 * 0.07 * s,
-                    tz = mp.field_1350 + md.field_1350 * 0.07 * s;
-            Quaternionf inv = new Quaternionf(pose.getOffHand().getRotation()).conjugate();
-            Vector3f local = inv.transform((float) ((tx - op.field_1352) / s), (float) ((ty - op.field_1351) / s),
-                    (float) ((tz - op.field_1350) / s), new Vector3f());
-            double len = Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
-            if (len > 0.35) {
-                Menus.chat(mc, CraftXRTools.turkish(mc) ? "Çok uzak: ucu bileğine değdir ve tekrar dene."
-                        : "Too far: touch your wrist with the tip and try again.");
-                return;
-            }
-            Prefs.get().setWristPos(new float[]{local.x, local.y, local.z});
-            CraftXRTools.log(String.format(java.util.Locale.ROOT, "watch placed at %.3f %.3f %.3f (off-hand frame)", local.x, local.y, local.z));
-            Menus.chat(mc, CraftXRTools.turkish(mc) ? "Saat buraya yerleşti." : "The watch is here now.");
-        } catch (RuntimeException | LinkageError e) {
-            CraftXRTools.log("watch placing failed: " + e);
-        }
-    }
-    /** Face normal and text-up in the controller's frame (unit vectors). */
-    private static float[] face, up;
-    private static long lastLearn, lastSave;
-
-    /** Turns the face towards the eye (and the text upright) as seen from the controller, slowly, while looked at. */
-    private static void learn(Quaternionf inv, Vector3f toEyeWorld, Vector3f headUpWorld, double look) {
-        Vector3f e = inv.transform(toEyeWorld.x, toEyeWorld.y, toEyeWorld.z, new Vector3f());
-        Vector3f u = inv.transform(headUpWorld.x, headUpWorld.y, headUpWorld.z, new Vector3f());
-        Prefs p = Prefs.get();
-        if (face == null) {
-            if (p.wristFace != null && p.wristUp != null) {
-                face = p.wristFace.clone();
-                up = p.wristUp.clone();
-            } else {
-                face = new float[]{e.x, e.y, e.z};
-                up = new float[]{u.x, u.y, u.z};
-            }
-        }
+    /** Eases {@link #shown} towards 1 (looked at) or 0 in about a tenth of a second, so it fades rather than pops. */
+    private static float ease(boolean on) {
         long now = System.nanoTime();
-        double dt = lastLearn == 0 ? 0 : Math.min(0.1, (now - lastLearn) / 1e9);
-        lastLearn = now;
-        if (look < 0.8 || dt <= 0) return;
-        double a = 1 - Math.exp(-dt / 4.0); // ~4 s to settle; afterwards it barely moves
-        blend(face, e, a);
-        blend(up, u, a);
-        if (now - lastSave > 15_000_000_000L) {
-            lastSave = now;
-            p.setWristAngle(face, up);
+        float dt = shownAt == 0 ? 0f : Math.min(0.1f, (now - shownAt) / 1e9f);
+        shownAt = now;
+        float target = on ? 1f : 0f;
+        shown += (target - shown) * (1f - (float) Math.exp(-dt / 0.06f));
+        if (Math.abs(target - shown) < 0.02f) shown = target;
+        return shown;
+    }
+
+    private static int skinOf;
+    private static long skinAt;
+    private static boolean slim;
+
+    /** Whether the skin has slim arms (Vivecraft's arm is then 7.5 cm wide), read like Vivecraft reads it; every 5 s. */
+    private static boolean slimArms(class_746 player) {
+        long now = System.currentTimeMillis();
+        int id = System.identityHashCode(player);
+        if (id == skinOf && now - skinAt < 5_000) return slim;
+        skinOf = id;
+        skinAt = now;
+        try {
+            // AbstractClientPlayerEntity.getSkinTextures().model().getName()
+            Object skin = player.getClass().getMethod("method_52814").invoke(player);
+            Object model = skin.getClass().getMethod("comp_1629").invoke(skin);
+            slim = "slim".equals(model.getClass().getMethod("method_52856").invoke(model));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            slim = false;
         }
-    }
-
-    private static void blend(float[] v, Vector3f t, double a) {
-        double x = v[0] + (t.x - v[0]) * a, y = v[1] + (t.y - v[1]) * a, z = v[2] + (t.z - v[2]) * a;
-        double len = Math.sqrt(x * x + y * y + z * z);
-        if (len < 1e-6) return;
-        v[0] = (float) (x / len);
-        v[1] = (float) (y / len);
-        v[2] = (float) (z / len);
-    }
-
-    private static double[] cross(double[] a, double[] b) {
-        return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-    }
-
-    private static void normalize(double[] v) {
-        double len = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        if (len < 1e-9) {
-            v[0] = 1;
-            v[1] = v[2] = 0;
-            return;
-        }
-        for (int k = 0; k < 3; k++) v[k] /= len;
+        return slim;
     }
 
     private static long traceAt, traceUntil;
 
     /** For the first minutes of a session, every 10 s: where the watch is relative to the eye (game log). */
-    private static void trace(double distMetres, double facing) {
+    private static void trace(double distMetres, double look, double facing, float half) {
         long now = System.currentTimeMillis();
         if (traceUntil == 0) traceUntil = now + 180_000;
         if (now > traceUntil || now - traceAt < 10_000) return;
         traceAt = now;
-        CraftXRTools.log(String.format(java.util.Locale.ROOT, "wrist panel: eye %.2f m away, look %.2f (shows above 0.75), angle learned %s", distMetres, facing, face != null));
+        CraftXRTools.log(String.format(java.util.Locale.ROOT,
+                "wrist watch: eye %.2f m away, look %.2f (shows above 0.75), facing %.2f (above 0.30), %s arm",
+                distMetres, look, facing, half < ARM_HALF_WIDE ? "slim" : "wide"));
     }
 
     private static int battery = -1;
@@ -296,18 +256,5 @@ public final class WristPanel {
         if (fps >= target * 0.9) return 0x34D399;
         if (fps >= target * 0.7) return 0xFBBF24;
         return 0xF87171;
-    }
-
-    /** The line centred in {@code width} pixels with spaces (backgrounds of all lines then line up). */
-    private static String pad(class_327 font, String l, int width) {
-        int space = Math.max(1, font.method_1727(" "));
-        int missing = Math.max(0, width - font.method_1727(l));
-        int left = missing / 2 / space;
-        int right = (missing - left * space) / space;
-        StringBuilder sb = new StringBuilder(l.length() + left + right);
-        for (int i = 0; i < left; i++) sb.append(' ');
-        sb.append(l);
-        for (int i = 0; i < right; i++) sb.append(' ');
-        return sb.toString();
     }
 }
