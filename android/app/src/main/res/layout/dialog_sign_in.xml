@@ -49,14 +49,14 @@
         android:layout_marginTop="14dp"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/openBrowser"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:text="@string/open_browser" />
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/copyCode"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"
@@ -72,9 +72,8 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <ProgressBar
+        <dev.craftxr.launcher.ui.CxSpinner
             android:id="@+id/spinner"
-            style="?android:attr/progressBarStyleSmall"
             android:layout_width="18dp"
             android:layout_height="18dp" />
 

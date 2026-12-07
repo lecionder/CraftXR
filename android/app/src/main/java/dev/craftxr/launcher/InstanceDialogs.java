@@ -5,21 +5,20 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.slider.Slider;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.IOException;
 
 import dev.craftxr.minecraft.Instance;
 import dev.craftxr.minecraft.InstanceStore;
 import dev.craftxr.minecraft.SupportedVersions;
+import android.widget.EditText;
+import dev.craftxr.launcher.ui.CxDialog;
+import dev.craftxr.launcher.ui.CxSwitch;
+import dev.craftxr.launcher.ui.CxSlider;
+import dev.craftxr.launcher.ui.CxSegmented;
+import dev.craftxr.launcher.ui.CxTextField;
+import dev.craftxr.launcher.ui.CxChips;
 
 /** Create / rename / memory / delete dialogs. Validation errors stay inline; the dialog stays open. */
 final class InstanceDialogs {
@@ -29,30 +28,24 @@ final class InstanceDialogs {
 
     static void create(Activity a, InstanceStore store, int defaultMemoryMb, Done done) {
         View v = LayoutInflater.from(a).inflate(R.layout.dialog_instance, null);
-        TextInputLayout nameLayout = v.findViewById(R.id.nameLayout);
-        TextInputEditText name = v.findViewById(R.id.nameInput);
+        CxTextField nameLayout = v.findViewById(R.id.nameLayout);
+        EditText name = v.findViewById(R.id.nameInput);
         name.setText(suggestName(store));
-        ChipGroup chips = v.findViewById(R.id.versionChips);
+        CxChips chips = v.findViewById(R.id.versionChips);
         for (SupportedVersions.Supported s : SupportedVersions.all()) {
-            Chip c = new Chip(a);
-            c.setId(View.generateViewId());
-            c.setTag(s.id);
-            c.setText(s.recommended ? s.id + " ★" : s.id);
-            c.setCheckable(true);
-            c.setChecked(s.recommended);
-            chips.addView(c);
+            chips.addChip(s.recommended ? s.id + " ★" : s.id, s.id, s.recommended);
         }
         MemoryBinding mem = MemoryBinding.bind(v, null, defaultMemoryMb);
 
-        AlertDialog d = new MaterialAlertDialogBuilder(a)
+        CxDialog d = new CxDialog.Builder(a)
                 .setTitle(R.string.create_instance)
                 .setView(v)
                 .setPositiveButton(R.string.create, null)
                 .setNegativeButton(R.string.cancel, null)
                 .create();
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
-            Chip checked = chips.findViewById(chips.getCheckedChipId());
-            String version = checked == null ? SupportedVersions.recommended().id : (String) checked.getTag();
+        d.setOnShowListener(x -> d.getButton(CxDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            Object checked = chips.getCheckedTag();
+            String version = checked == null ? SupportedVersions.recommended().id : (String) checked;
             try {
                 Instance i = store.create(String.valueOf(name.getText()), version, mem.value());
                 d.dismiss();
@@ -71,17 +64,17 @@ final class InstanceDialogs {
         View v = LayoutInflater.from(a).inflate(R.layout.dialog_instance, null);
         v.findViewById(R.id.versionSection).setVisibility(View.GONE);
         v.findViewById(R.id.memorySection).setVisibility(View.GONE);
-        TextInputLayout nameLayout = v.findViewById(R.id.nameLayout);
-        TextInputEditText name = v.findViewById(R.id.nameInput);
+        CxTextField nameLayout = v.findViewById(R.id.nameLayout);
+        EditText name = v.findViewById(R.id.nameInput);
         name.setText(instance.name);
         name.selectAll();
-        AlertDialog d = new MaterialAlertDialogBuilder(a)
+        CxDialog d = new CxDialog.Builder(a)
                 .setTitle(R.string.rename_instance)
                 .setView(v)
                 .setPositiveButton(R.string.save, null)
                 .setNegativeButton(R.string.cancel, null)
                 .create();
-        d.setOnShowListener(x -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+        d.setOnShowListener(x -> d.getButton(CxDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
             try {
                 store.rename(instance.id, String.valueOf(name.getText()));
                 d.dismiss();
@@ -104,14 +97,14 @@ final class InstanceDialogs {
         v.findViewById(R.id.perfSection).setVisibility(View.VISIBLE);
         MemoryBinding mem = MemoryBinding.bind(v, instance.memoryMbOverride, launcher.memoryMb);
 
-        com.google.android.material.button.MaterialButtonToggleGroup profiles = v.findViewById(R.id.instProfileGroup);
+        CxSegmented profiles = v.findViewById(R.id.instProfileGroup);
         String p = instance.perfProfileOverride;
         profiles.check(dev.craftxr.core.PerfProfile.BATTERY.equals(p) ? R.id.instProfileBattery
                 : dev.craftxr.core.PerfProfile.BALANCED.equals(p) ? R.id.instProfileBalanced
                 : dev.craftxr.core.PerfProfile.QUALITY.equals(p) ? R.id.instProfileQuality : R.id.instProfileDefault);
 
-        MaterialSwitch rdToggle = v.findViewById(R.id.customRenderSwitch);
-        Slider rd = v.findViewById(R.id.instRenderSlider);
+        CxSwitch rdToggle = v.findViewById(R.id.customRenderSwitch);
+        CxSlider rd = v.findViewById(R.id.instRenderSlider);
         TextView rdLabel = v.findViewById(R.id.renderValue);
         rd.setValue(instance.renderDistanceOverride != null ? instance.renderDistanceOverride : launcher.renderDistance);
         rdToggle.setChecked(instance.renderDistanceOverride != null);
@@ -126,7 +119,7 @@ final class InstanceDialogs {
         rd.addOnChangeListener((s, val, user) -> refresh.run());
         refresh.run();
 
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.instance_settings_title, instance.name))
                 .setView(v)
                 .setPositiveButton(R.string.save, (dd, w) -> {
@@ -147,9 +140,10 @@ final class InstanceDialogs {
     }
 
     static void delete(Activity a, InstanceStore store, Instance instance, Done done) {
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.delete_instance_title, instance.name))
                 .setMessage(R.string.delete_instance_body)
+                .setDestructive(true)
                 .setPositiveButton(R.string.delete, (d, w) -> {
                     try {
                         store.delete(instance.id);
@@ -176,8 +170,8 @@ final class InstanceDialogs {
 
     /** "Custom memory" switch + slider; value() is null when the launcher default applies. */
     private static final class MemoryBinding {
-        MaterialSwitch toggle;
-        Slider slider;
+        CxSwitch toggle;
+        CxSlider slider;
 
         static MemoryBinding bind(View root, Integer current, int defaultMb) {
             MemoryBinding m = new MemoryBinding();

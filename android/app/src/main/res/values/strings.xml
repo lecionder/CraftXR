@@ -16,6 +16,8 @@
     <string name="render_scale">Render scale</string>
     <string name="refresh_rate">Refresh rate</string>
     <string name="perf_mods">Performance mods (Sodium)</string>
+    <string name="craftxr_mods">CraftXR mods</string>
+    <string name="craftxr_mods_desc">CraftXR Menu in the Vivecraft radial menu: F3, quick commands, game rules, coordinates and a day counter on the HUD. Turn it off to play with plain Vivecraft (from the next launch).</string>
     <string name="perf_mods_desc">Installs performance mods alongside Fabric + Vivecraft.</string>
     <string name="developer">Developer</string>
     <string name="dev_immersive">VR + Java + OpenGL runtime test</string>

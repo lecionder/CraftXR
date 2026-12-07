@@ -12,7 +12,7 @@ import java.nio.file.StandardCopyOption;
  * CraftXR Tools ({@code craftxr-tools.jar}, built from {@code android/toolsmod}): the F3 menu for Vivecraft's
  * radial menu. It is written against Minecraft 1.21.1's names, so it is kept in the mods folder of 1.21.1
  * instances only and removed from others (Fabric would refuse to start with it there). A player who renamed it
- * to {@code craftxr-tools.jar.disabled} keeps it off.
+ * to {@code craftxr-tools.jar.disabled} keeps it off, and so does the launcher's "CraftXR mods" switch.
  */
 public final class ToolsMod {
     public static final String FILE = "craftxr-tools.jar";
@@ -26,10 +26,10 @@ public final class ToolsMod {
     private ToolsMod() {}
 
     /** @return true if the mod is in place for this launch. */
-    public static boolean sync(File gameDir, String minecraftVersion, Source jar) throws IOException {
+    public static boolean sync(File gameDir, String minecraftVersion, boolean enabled, Source jar) throws IOException {
         File mods = new File(gameDir, "mods");
         File target = new File(mods, FILE);
-        if (!MINECRAFT_VERSION.equals(minecraftVersion)) {
+        if (!enabled || !MINECRAFT_VERSION.equals(minecraftVersion)) {
             if (target.isFile() && !target.delete()) throw new IOException("Cannot remove " + target);
             return false;
         }

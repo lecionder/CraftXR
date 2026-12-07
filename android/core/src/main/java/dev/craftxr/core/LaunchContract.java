@@ -39,6 +39,8 @@ public final class LaunchContract {
         public String quickPlayServer;
         /** True for the M1/M6 transition test: open the immersive activity without a JVM. */
         public boolean transitionTestOnly;
+        /** Put CraftXR's own mods (CraftXR Tools) in the instance; false removes them. */
+        public boolean craftxrMods = true;
         /**
          * Debug builds only: start Minecraft with an offline session under this name (no Microsoft sign-in,
          * singleplayer only) for testing with game files imported from the owner's PC. Ignored in release.

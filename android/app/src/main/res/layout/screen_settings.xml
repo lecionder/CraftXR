@@ -41,20 +41,19 @@
 
                 <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/performance" />
 
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <dev.craftxr.launcher.ui.CxSegmented
                     android:id="@+id/profileGroup"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/profileBattery" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_battery" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/profileBalanced" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_balanced" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/profileQuality" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_quality" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:layout_marginTop="10dp">
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/profileBattery" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_battery" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/profileBalanced" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_balanced" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/profileQuality" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_quality" />
+                </dev.craftxr.launcher.ui.CxSegmented>
                 <TextView android:id="@+id/profileDesc" style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="12sp" />
 
                 <TextView android:id="@+id/renderScaleLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="15sp" />
-                <com.google.android.material.slider.Slider
+                <dev.craftxr.launcher.ui.CxSlider
                     android:id="@+id/renderScaleSlider"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -63,7 +62,7 @@
                     android:valueTo="1.5" />
 
                 <TextView android:id="@+id/renderDistanceLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
-                <com.google.android.material.slider.Slider
+                <dev.craftxr.launcher.ui.CxSlider
                     android:id="@+id/renderDistanceSlider"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -72,7 +71,7 @@
                     android:valueTo="16" />
 
                 <TextView android:id="@+id/simDistanceLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="15sp" />
-                <com.google.android.material.slider.Slider
+                <dev.craftxr.launcher.ui.CxSlider
                     android:id="@+id/simDistanceSlider"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -81,19 +80,17 @@
                     android:valueTo="16" />
 
                 <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/refresh_rate" android:textSize="15sp" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <dev.craftxr.launcher.ui.CxSegmented
                     android:id="@+id/refreshGroup"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz72" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="72 Hz" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90 Hz" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/hz120" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="120 Hz" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:layout_marginTop="8dp">
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/hz72" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="72 Hz" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/hz90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90 Hz" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/hz120" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="120 Hz" />
+                </dev.craftxr.launcher.ui.CxSegmented>
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/highCpuSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -102,7 +99,7 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/high_cpu_gpu_desc" android:textSize="12sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/particlesSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -124,20 +121,18 @@
                 <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/vr_comfort" />
 
                 <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/turning" android:textSize="15sp" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <dev.craftxr.launcher.ui.CxSegmented
                     android:id="@+id/turnGroup"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/turnSmooth" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/turn_smooth" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/turn36" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="36°" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/turn45" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="45°" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/turn90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90°" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:layout_marginTop="8dp">
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/turnSmooth" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/turn_smooth" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/turn36" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="36°" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/turn45" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="45°" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/turn90" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="90°" />
+                </dev.craftxr.launcher.ui.CxSegmented>
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/seatedSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -145,7 +140,7 @@
                     android:text="@string/seated_play"
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/freeMoveSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -154,7 +149,7 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/free_move_only_desc" android:textSize="12sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/headMoveSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -162,7 +157,7 @@
                     android:text="@string/move_with_head"
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/vignetteSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -171,7 +166,7 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/comfort_vignette_desc" android:textSize="12sp" />
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/leftHandSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -201,7 +196,7 @@
                 <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/general" />
 
                 <TextView android:id="@+id/memoryLabel" style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textSize="15sp" />
-                <com.google.android.material.slider.Slider
+                <dev.craftxr.launcher.ui.CxSlider
                     android:id="@+id/memorySlider"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -209,7 +204,7 @@
                     android:valueFrom="1024"
                     android:valueTo="4096" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/perfModsSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -219,18 +214,26 @@
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/perf_mods_desc" android:textSize="12sp" />
 
+                <dev.craftxr.launcher.ui.CxSwitch
+                    android:id="@+id/craftxrModsSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/craftxr_mods"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/craftxr_mods_desc" android:textSize="12sp" />
+
                 <TextView style="@style/CX.Title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/language" android:textSize="15sp" />
-                <com.google.android.material.button.MaterialButtonToggleGroup
+                <dev.craftxr.launcher.ui.CxSegmented
                     android:id="@+id/languageGroup"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/langSystem" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_system" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/langEnglish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_english" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/langTurkish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_turkish" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:layout_marginTop="6dp">
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/langSystem" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_system" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/langEnglish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_english" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/langTurkish" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/language_turkish" />
+                </dev.craftxr.launcher.ui.CxSegmented>
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/language_desc" android:textSize="12sp" />
             </LinearLayout>
 
@@ -245,7 +248,7 @@
 
                 <TextView style="@style/CX.Label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/developer" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/devImmersiveSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -255,7 +258,7 @@
                     android:textSize="15sp" />
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dev_immersive_desc" android:textSize="12sp" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/verboseSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -264,7 +267,7 @@
                     android:textColor="@color/cx_text"
                     android:textSize="15sp" />
 
-                <com.google.android.material.button.MaterialButton
+                <dev.craftxr.launcher.ui.CxButton
                     android:id="@+id/diagnosticsButton"
                     style="@style/CX.GhostButton"
                     android:layout_width="match_parent"
@@ -301,7 +304,7 @@
                 android:layout_marginTop="6dp"
                 android:orientation="vertical" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/clearCacheButton"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"

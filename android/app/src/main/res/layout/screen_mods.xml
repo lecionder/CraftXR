@@ -33,28 +33,26 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <dev.craftxr.launcher.ui.CxSegmented
             android:id="@+id/sourceGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:checkedButton="@id/sourceModrinth"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            app:cxChecked="@id/sourceModrinth">
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/sourceModrinth"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/source_modrinth" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/sourceCurseForge"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/source_curseforge" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        </dev.craftxr.launcher.ui.CxSegmented>
     </LinearLayout>
 
     <LinearLayout
@@ -64,42 +62,40 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <dev.craftxr.launcher.ui.CxSegmented
             android:id="@+id/typeGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:checkedButton="@id/typeMods"
-            app:selectionRequired="true"
-            app:singleSelection="true">
+            app:cxChecked="@id/typeMods">
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/typeMods"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/type_mods" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/typeModpacks"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/type_modpacks" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/typeResourcePacks"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/type_resource_packs" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/typeInstalled"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"
                 android:layout_height="46dp"
                 android:text="@string/type_installed" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        </dev.craftxr.launcher.ui.CxSegmented>
 
         <EditText
             android:id="@+id/searchField"
@@ -119,7 +115,7 @@
             android:textColorHint="@color/cx_text_faint"
             android:textSize="14sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/searchButton"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"
@@ -151,7 +147,7 @@
                 android:layout_weight="1"
                 android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/updatesButton"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"

@@ -16,6 +16,8 @@
     <string name="render_scale">Görüntü ölçeği</string>
     <string name="refresh_rate">Yenileme hızı</string>
     <string name="perf_mods">Performans modları (Sodium)</string>
+    <string name="craftxr_mods">CraftXR modları</string>
+    <string name="craftxr_mods_desc">Vivecraft dairesel menüsündeki CraftXR Menu: F3, hızlı komutlar, oyun kuralları, ekranda koordinat ve gün sayacı. Kapatırsan oyun düz Vivecraft ile açılır (bir sonraki açılıştan itibaren).</string>
     <string name="perf_mods_desc">Fabric + Vivecraft ile birlikte performans modlarını kurar.</string>
     <string name="developer">Geliştirici</string>
     <string name="dev_immersive">VR + Java + OpenGL çalışma testi</string>

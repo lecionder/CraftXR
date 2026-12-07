@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -21,13 +20,14 @@ import dev.craftxr.core.download.DownloadBatch;
 import dev.craftxr.core.download.DownloadException;
 import dev.craftxr.core.download.DownloadTask;
 import dev.craftxr.core.error.UserError;
+import dev.craftxr.launcher.ui.CxButton;
 
 /** Per-file view of the current download batch, with cancel and retry. */
 public final class DownloadsActivity extends AppCompatActivity implements Downloads.Observer {
     private Downloads downloads;
     private TextView summary, empty;
     private ProgressBar overall;
-    private Button retry, cancel;
+    private CxButton retry, cancel;
     private final TaskAdapter adapter = new TaskAdapter();
 
     @Override

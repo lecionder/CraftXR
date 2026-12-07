@@ -3,10 +3,10 @@ package dev.craftxr.launcher;
 import android.app.Activity;
 import android.content.Intent;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import dev.craftxr.core.Log;
 import dev.craftxr.core.error.UserError;
+import dev.craftxr.launcher.ui.CxDialog;
 
 /** Consistent error presentation: what happened, what to do, Retry when it can help, and the log. */
 final class ErrorDialogs {
@@ -19,7 +19,7 @@ final class ErrorDialogs {
     static void show(Activity a, UserError e, Runnable retry) {
         if (a.isFinishing() || a.isDestroyed()) return;
         Log.w("ErrorDialog", e.title + ": " + e.message, e.cause);
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(a)
+        CxDialog.Builder b = new CxDialog.Builder(a)
                 .setTitle(e.title)
                 .setMessage(e.message)
                 .setNeutralButton(R.string.view_log, (d, w) -> a.startActivity(new Intent(a, DiagnosticsActivity.class)));

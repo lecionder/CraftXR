@@ -21,7 +21,6 @@ import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.IOException;
@@ -37,6 +36,7 @@ import java.util.concurrent.Executors;
 
 import dev.craftxr.core.CraftXRPaths;
 import dev.craftxr.core.Log;
+import dev.craftxr.launcher.ui.CxToast;
 
 /** Lists launcher/game logs and crash reports; shows, copies and shares them. */
 public final class DiagnosticsActivity extends AppCompatActivity {
@@ -140,19 +140,19 @@ public final class DiagnosticsActivity extends AppCompatActivity {
 
     private void copy() {
         if (currentText.isEmpty()) {
-            Snackbar.make(viewer, R.string.nothing_to_share, Snackbar.LENGTH_SHORT).show();
+            CxToast.make(viewer, R.string.nothing_to_share, CxToast.SHORT).show();
             return;
         }
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         // Clipboard has practical size limits; keep the tail where errors usually are.
         String clip = currentText.length() > 64_000 ? currentText.substring(currentText.length() - 64_000) : currentText;
         cm.setPrimaryClip(ClipData.newPlainText(current == null ? "CraftXR" : current.getName(), clip));
-        Snackbar.make(viewer, R.string.copied, Snackbar.LENGTH_SHORT).show();
+        CxToast.make(viewer, R.string.copied, CxToast.SHORT).show();
     }
 
     private void share() {
         if (current == null) {
-            Snackbar.make(viewer, R.string.nothing_to_share, Snackbar.LENGTH_SHORT).show();
+            CxToast.make(viewer, R.string.nothing_to_share, CxToast.SHORT).show();
             return;
         }
         try {

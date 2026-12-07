@@ -10,7 +10,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,6 +19,7 @@ import dev.craftxr.core.Log;
 import dev.craftxr.core.net.Transport;
 import dev.craftxr.minecraft.auth.Account;
 import dev.craftxr.minecraft.auth.SkinLookup;
+import dev.craftxr.launcher.ui.CxDialog;
 
 /** Whole-body skin preview (front and back) of the signed-in player, or of any player looked up by name. */
 final class SkinDialog {
@@ -74,7 +74,7 @@ final class SkinDialog {
                     : a.getString(R.string.skin_default, account.name));
         }
 
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(R.string.skin_title)
                 .setView(v)
                 .setPositiveButton(R.string.close, null)

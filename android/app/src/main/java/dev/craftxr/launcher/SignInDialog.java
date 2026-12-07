@@ -11,15 +11,14 @@ import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import dev.craftxr.minecraft.auth.Account;
 import dev.craftxr.minecraft.auth.AuthException;
 import dev.craftxr.minecraft.auth.DeviceCode;
+import dev.craftxr.launcher.ui.CxDialog;
 
 /**
  * Device-code sign-in: shows the link and the code to enter there (on any device, or in the Quest browser via
@@ -49,7 +48,7 @@ final class SignInDialog {
         copyCode.setEnabled(false);
 
         AtomicBoolean cancel = new AtomicBoolean();
-        AlertDialog d = new MaterialAlertDialogBuilder(a)
+        CxDialog d = new CxDialog.Builder(a)
                 .setTitle(R.string.sign_in)
                 .setView(v)
                 .setNegativeButton(R.string.cancel, null)

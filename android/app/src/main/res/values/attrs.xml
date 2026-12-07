@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Attributes of CraftXR's own widgets (dev.craftxr.launcher.ui). -->
+<resources>
+    <declare-styleable name="CxButton">
+        <attr name="cxIcon" format="reference" />
+        <attr name="cxIconTint" format="color" />
+        <attr name="cxIconSize" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="CxSegmented">
+        <attr name="cxChecked" format="reference" />
+    </declare-styleable>
+    <declare-styleable name="CxSlider">
+        <attr name="android:valueFrom" />
+        <attr name="android:valueTo" />
+        <attr name="android:stepSize" />
+    </declare-styleable>
+    <declare-styleable name="CxTextField">
+        <attr name="cxCounter" format="integer" />
+    </declare-styleable>
+</resources>

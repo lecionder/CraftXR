@@ -12,7 +12,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/backButton"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"
@@ -29,7 +29,7 @@
             android:text="@string/downloads"
             android:textSize="24sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/retryButton"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"
@@ -37,7 +37,7 @@
             android:layout_marginEnd="8dp"
             android:text="@string/retry_failed" />
 
-        <com.google.android.material.button.MaterialButton
+        <dev.craftxr.launcher.ui.CxButton
             android:id="@+id/cancelButton"
             style="@style/CX.GhostButton"
             android:layout_width="wrap_content"

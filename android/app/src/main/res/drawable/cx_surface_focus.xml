@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:enterFadeDuration="110" android:exitFadeDuration="110">
+    <item android:state_focused="true">
+        <shape><solid android:color="#0FFFFFFF" /><stroke android:width="2dp" android:color="@color/cx_blue" /><corners android:radius="12dp" /></shape>
+    </item>
+    <item android:state_hovered="true">
+        <shape><solid android:color="#0AFFFFFF" /><corners android:radius="12dp" /></shape>
+    </item>
+    <item>
+        <shape><solid android:color="#00000000" /><corners android:radius="12dp" /></shape>
+    </item>
+</selector>

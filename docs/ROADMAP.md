@@ -190,6 +190,11 @@ Legend: ✅ done & verified · 🟡 done, not verified on headset · ⬜ not sta
   on the headset), quick commands (time, weather, heal, night vision, teleport to last death), game rules (live
   on/off in singleplayer), game mode; Bedrock-style coordinates and day counter on the HUD, hide HUD, last death
   point. v2 loads on the headset and renamed the v1 radial slot; the new submenus are not tried yet
+- 🟡 Settings → "CraftXR mods" switch: off removes CraftXR Tools from the instance at the next launch (builds +
+  unit-tested)
+- 🟡 Own widget set (`launcher/ui`): dialogs, toasts, menus, switches, sliders, segmented choices, chips, text fields
+  and spinner replace Material/system widgets; Material Components dependency removed (builds + lint; not yet seen
+  on the headset)
 - ⬜ Verify supported-version list against Vivecraft releases
 
 ## Milestone 6 — Flatscreen → VR transition

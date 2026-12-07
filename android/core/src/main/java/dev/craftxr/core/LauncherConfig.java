@@ -37,6 +37,9 @@ public final class LauncherConfig {
     /** Headset CPU/GPU level: sustained high (true) or sustained low, which saves battery and heat (false). */
     public boolean highCpuGpu = true;
 
+    /** CraftXR's own in-game mods (CraftXR Menu: F3, quick commands, HUD). Off = vanilla Vivecraft. */
+    public boolean craftxrMods = true;
+
     /** Minecraft particles: decreased instead of all. */
     public boolean reducedParticles = false;
 

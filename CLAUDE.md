@@ -103,6 +103,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/gradle.ps1 test assemb
 - Lint: `tools/gradle.ps1 lintDebug` must report 0 errors (i18n warnings are tolerated for now).
 - UI: colors/dimens/styles in `res/values` (`cx_*` tokens, `CX.*` styles). Dark, purple→blue accents,
   rounded 20dp cards. Panel default size 1024×640dp. Keep it original — do not copy QuestCraft's UI.
+- Widgets: only CraftXR's own (`app/.../launcher/ui`: CxButton, CxDialog, CxToast, CxMenu, CxSwitch, CxSlider,
+  CxSegmented, CxChips, CxTextField, CxSpinner). No Material Components (the dependency is gone) and no system
+  dialogs, toasts, popup menus, switches or spinners; AppCompat stays only as the activity base class.
 - Commit per logical step; message ends with the Co-Authored-By line the session provides.
 
 ## Ask the user before

@@ -3,4 +3,6 @@
     <!-- View tags used by Sidebar's page transitions. -->
     <item name="cx_anim_token" type="id" />
     <item name="cx_leaving_since" type="id" />
+    <!-- CxToast: the message on screen, on the content view. -->
+    <item name="cx_toast" type="id" />
 </resources>

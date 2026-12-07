@@ -27,9 +27,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
-import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -37,8 +35,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -74,6 +70,12 @@ import dev.craftxr.minecraft.install.FabricMeta;
 import dev.craftxr.minecraft.install.InstallPlanner;
 import dev.craftxr.minecraft.install.Modrinth;
 import dev.craftxr.vr.XrDevice;
+import android.widget.EditText;
+import dev.craftxr.launcher.ui.CxDialog;
+import dev.craftxr.launcher.ui.CxToast;
+import dev.craftxr.launcher.ui.CxSegmented;
+import dev.craftxr.launcher.ui.CxButton;
+import dev.craftxr.launcher.ui.CxMenu;
 
 /**
  * The genuine 2D flatscreen launcher (a Horizon OS panel). Entry point of the app.
@@ -93,7 +95,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     private TextView manifestStatus, selectedName, selectedVersion, installInfo, progressLabel, offlineBanner;
     private ProgressBar progress;
     private View downloadControls, downloadRetry, downloadCancel;
-    private Button playButton;
+    private CxButton playButton;
     private View playGlow;
     private ValueAnimator glowPulse;
     private VersionManifest manifest;
@@ -244,9 +246,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             SignInDialog.show(this, app.accounts(), acc -> snack(getString(R.string.signed_in_as, acc.name)));
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(R.string.sign_out)
                 .setMessage(getString(R.string.sign_out_confirm, a.name))
+                .setDestructive(true)
                 .setPositiveButton(R.string.sign_out, (d, w) -> app.accounts().signOut())
                 .setNegativeButton(R.string.cancel, null)
                 .show();
@@ -258,7 +261,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         TextView detail = findViewById(R.id.accountDetail);
         TextView avatar = findViewById(R.id.avatar);
         ImageView avatarImage = findViewById(R.id.avatarImage);
-        Button btn = findViewById(R.id.signInButton);
+        CxButton btn = findViewById(R.id.signInButton);
         ((TextView) findViewById(R.id.statusAccountName)).setText(a == null ? getString(R.string.not_signed_in) : a.name);
         if (a == null) {
             name.setText(R.string.not_signed_in);
@@ -290,7 +293,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private void snack(String text) {
-        Snackbar.make(findViewById(R.id.root), text, Snackbar.LENGTH_LONG).setAnchorView(R.id.footer).show();
+        CxToast.make(findViewById(R.id.root), text, CxToast.LONG).setAnchorView(R.id.footer).show();
     }
 
     // ---- Instances ----------------------------------------------------------------------
@@ -328,14 +331,15 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private void showInstanceMenu(Instance i, View anchor) {
-        PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add(0, 1, 0, R.string.rename);
-        m.getMenu().add(0, 2, 1, R.string.instance_settings);
-        m.getMenu().add(0, 3, 2, R.string.delete);
-        m.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case 1: InstanceDialogs.rename(this, store, i, x -> refreshInstances()); return true;
-                case 2: InstanceDialogs.settings(this, store, i, app.config(), x -> refreshInstances()); return true;
+        CxMenu m = new CxMenu(this, anchor)
+                .add(1, R.string.rename)
+                .add(2, R.string.instance_settings)
+                .addDivider()
+                .add(3, getText(R.string.delete), true);
+        m.setOnItemClickListener(itemId -> {
+            switch (itemId) {
+                case 1: InstanceDialogs.rename(this, store, i, x -> refreshInstances()); break;
+                case 2: InstanceDialogs.settings(this, store, i, app.config(), x -> refreshInstances()); break;
                 case 3: InstanceDialogs.delete(this, store, i, x -> {
                     if (store.list().isEmpty()) {
                         try {
@@ -345,8 +349,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                         }
                     }
                     refreshInstances();
-                }); return true;
-                default: return false;
+                }); break;
             }
         });
         m.show();
@@ -437,7 +440,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         else setStatus(getString(R.string.status_not_installed), R.color.cx_warn);
         ((TextView) findViewById(R.id.lastPlayed)).setText(i.lastPlayedAt > 0
                 ? Worlds.ago(i.lastPlayedAt, System.currentTimeMillis()) : getString(R.string.never));
-        ((com.google.android.material.button.MaterialButton) playButton).setIconResource(running ? R.drawable.ic_stop : R.drawable.ic_play);
+        playButton.setIconResource(running ? R.drawable.ic_stop : R.drawable.ic_play);
         playButton.setEnabled(running || !app.downloads().isBusy());
         playButton.setBackgroundResource(running ? R.drawable.bg_stop : R.drawable.bg_play);
         playButton.setText(running ? getString(R.string.stop_game_caps)
@@ -573,22 +576,21 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
 
     /** Quick switch between instances from the home card; the last entry opens the Versions pane. */
     private void showInstancePicker(View anchor) {
-        PopupMenu m = new PopupMenu(this, anchor);
+        CxMenu m = new CxMenu(this, anchor);
         List<Instance> all = new ArrayList<>(store.list());
         for (int k = 0; k < all.size(); k++) {
             Instance i = all.get(k);
-            m.getMenu().add(0, k, k, i.name + "  ·  " + i.minecraftVersion);
+            m.add(k, i.name + "  ·  " + i.minecraftVersion);
         }
-        m.getMenu().add(1, -1, all.size(), R.string.manage_instances);
-        m.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() < 0) {
+        m.addDivider().add(-1, R.string.manage_instances);
+        m.setOnItemClickListener(itemId -> {
+            if (itemId < 0) {
                 showPane(R.id.paneVersions);
-                return true;
+                return;
             }
-            app.config().selectedInstanceId = all.get(item.getItemId()).id;
+            app.config().selectedInstanceId = all.get(itemId).id;
             app.saveConfig();
             refreshInstances();
-            return true;
         });
         m.show();
     }
@@ -661,7 +663,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
         if (r.version.equals(prefs.getString("updateSeen", null))) return;
         prefs.edit().putString("updateSeen", r.version).apply();
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(getString(R.string.update_title, r.version))
                 .setMessage(getString(R.string.update_body, BuildConfig.VERSION_NAME)
                         + (r.notes.isEmpty() ? "" : "\n\n" + r.notes))
@@ -693,7 +695,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             if (sb.length() > 0) sb.append("\n\n");
             sb.append(item[0]).append("  ·  ").append(item[2]).append('\n').append(item[1]);
         }
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(R.string.whats_new)
                 .setMessage(sb)
                 .setPositiveButton(R.string.close, null)
@@ -749,7 +751,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 onPlay();
             }
         });
-        ((com.google.android.material.button.MaterialButtonToggleGroup) findViewById(R.id.worldsTabs))
+        ((CxSegmented) findViewById(R.id.worldsTabs))
                 .addOnButtonCheckedListener((g, id, checked) -> {
                     if (!checked) return;
                     serversTab = id == R.id.tabServers;
@@ -777,7 +779,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             snack(getString(R.string.quick_play_running));
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(getString(R.string.quick_play_title, world))
                 .setMessage(getString(R.string.quick_play_body, i.name, i.minecraftVersion))
                 .setPositiveButton(R.string.play, (d, w) -> {
@@ -813,9 +815,10 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     };
 
     private void confirmStopGame() {
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(R.string.stop_title)
                 .setMessage(R.string.stop_body)
+                .setDestructive(true)
                 .setPositiveButton(R.string.stop_game, (d, w) -> {
                     gamePending = false; // a stop is not a crash: no "game ended" dialog
                     GameProcess.stop(this);
@@ -960,7 +963,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         hideIdleProgress();
         updateSelection();
         if (isFinishing()) return;
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(getString(R.string.install_title, inst.minecraftVersion))
                 .setMessage(getString(R.string.install_body, plan.summary(), Format.bytes(plan.knownBytes + runtimeBytes(plan)),
                         plan.tasks.size() + (runtimeBytes(plan) > 0 ? 1 : 0)))
@@ -1003,7 +1006,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         refreshInstances();
         app.downloads().dismiss();
         if (isFinishing()) return;
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(getString(R.string.installed_title, inst.minecraftVersion))
                 .setMessage(getString(R.string.installed_body, plan.loaderVersion, plan.mods.size()))
                 .setPositiveButton(R.string.play, (d, w) -> play(inst))
@@ -1047,7 +1050,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         refreshInstances();
         app.downloads().dismiss();
         if (isFinishing()) return;
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(R.string.sign_in_to_install_title)
                 .setMessage(getString(R.string.sign_in_to_install_body, inst.minecraftVersion))
                 .setPositiveButton(R.string.sign_in, (d, w) -> SignInDialog.show(this, app.accounts(), acc -> {
@@ -1084,7 +1087,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             unpackRuntime(rt, () -> launchJvmProbe(inst));
             return;
         }
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(getString(R.string.runtime_download_title, rt.major))
                 .setMessage(getString(R.string.runtime_download_body, rt.major, Format.bytes(rt.size)))
                 .setPositiveButton(R.string.download, (d, w) -> {
@@ -1242,7 +1245,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         android.widget.FrameLayout box = new android.widget.FrameLayout(this);
         box.setPadding(pad, pad / 3, pad, 0);
         box.addView(nameField);
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle("Developer test: play offline")
                 .setMessage("Minecraft " + inst.minecraftVersion + " was imported from your PC. Play it offline"
                         + " (singleplayer only, debug build) with this player name:")
@@ -1342,6 +1345,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         req.perfLevel = PerfProfile.xrLevel(c);
         req.vivecraft = GameTuning.vivecraft(c);
         req.gameOptions = GameTuning.options(c);
+        req.craftxrMods = c.craftxrMods;
         req.transitionTestOnly = LaunchContract.MODE_TRANSITION.equals(mode);
         req.devOfflineName = BuildConfig.DEBUG ? devOfflineName : null;
         req.quickPlayWorld = pendingQuickPlay;
@@ -1424,7 +1428,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             if (v.isEmpty()) continue;
             sb.append(r[1]).append(": ").append(v).append('\n');
         }
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(ok ? R.string.jvm_probe_ok : R.string.jvm_probe_failed)
                 .setMessage(sb.toString().trim())
                 .setPositiveButton(R.string.ok, null)
@@ -1530,7 +1534,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 actionLabel = label;
             }
         }
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(this)
+        CxDialog.Builder b = new CxDialog.Builder(this)
                 .setTitle(R.string.game_failed_title)
                 .setMessage(msg)
                 .setNeutralButton(R.string.view_log, (d, w) -> startActivity(new Intent(this, DiagnosticsActivity.class)));
@@ -1580,23 +1584,23 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
             case RUNNING:
                 progressLabel.setText(batch.name + " · " + s.filesDone + "/" + s.filesTotal + " files" + bytes);
                 downloadRetry.setVisibility(View.GONE);
-                ((Button) downloadCancel).setText(R.string.cancel);
+                ((CxButton) downloadCancel).setText(R.string.cancel);
                 break;
             case FAILED:
                 progressLabel.setText(batch.name + " · " + s.filesFailed + " failed");
                 downloadRetry.setVisibility(View.VISIBLE);
-                ((Button) downloadCancel).setText(R.string.dismiss);
+                ((CxButton) downloadCancel).setText(R.string.dismiss);
                 if (finished) ErrorDialogs.show(this, s.firstError, this::retryDownloads);
                 break;
             case CANCELLED:
                 progressLabel.setText(batch.name + " · cancelled (resumes on retry)");
                 downloadRetry.setVisibility(View.VISIBLE);
-                ((Button) downloadCancel).setText(R.string.dismiss);
+                ((CxButton) downloadCancel).setText(R.string.dismiss);
                 break;
             case DONE:
                 progressLabel.setText(batch.name + " · done" + bytes);
                 downloadRetry.setVisibility(View.GONE);
-                ((Button) downloadCancel).setText(R.string.dismiss);
+                ((CxButton) downloadCancel).setText(R.string.dismiss);
                 break;
         }
         if (finished) refreshInstances();
@@ -1661,7 +1665,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         File crash = CrashReporter.latestSince(app.paths().crashDir(), seen);
         if (crash == null) return;
         getPreferences(MODE_PRIVATE).edit().putLong(PREF_LAST_CRASH_SEEN, crash.lastModified()).apply();
-        new MaterialAlertDialogBuilder(this)
+        new CxDialog.Builder(this)
                 .setTitle(R.string.crash_title)
                 .setMessage(getString(R.string.crash_body, crash.getName()))
                 .setPositiveButton(R.string.view_log, (d, w) -> startActivity(

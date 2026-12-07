@@ -1,21 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CraftXR" parent="Theme.Material3.Dark.NoActionBar">
+    <!-- AppCompat only for the activity base class: every widget on screen is CraftXR's own (dev.craftxr.launcher.ui). -->
+    <style name="Theme.CraftXR" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/cx_purple</item>
-        <item name="colorOnPrimary">@color/cx_text</item>
-        <item name="colorSecondary">@color/cx_blue</item>
-        <item name="colorSurface">@color/cx_surface</item>
-        <item name="colorOnSurface">@color/cx_text</item>
+        <item name="colorPrimaryDark">@color/cx_bg</item>
+        <item name="colorAccent">@color/cx_purple_light</item>
+        <item name="colorControlNormal">@color/cx_text_dim</item>
+        <item name="colorControlActivated">@color/cx_purple</item>
         <item name="android:colorBackground">@color/cx_bg</item>
         <item name="android:windowBackground">@drawable/bg_window</item>
         <item name="android:statusBarColor">@color/cx_bg</item>
         <item name="android:navigationBarColor">@color/cx_bg</item>
         <item name="android:fontFamily">sans-serif</item>
-        <item name="materialSwitchStyle">@style/Widget.CraftXR.Switch</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CraftXR.Dialog</item>
+        <item name="android:textColorHighlight">#668B5CF6</item>
+        <item name="android:scrollbarThumbVertical">@drawable/cx_scroll_thumb</item>
+        <item name="android:scrollbarThumbHorizontal">@drawable/cx_scroll_thumb</item>
+        <item name="android:scrollbarSize">4dp</item>
+        <item name="editTextStyle">@style/CX.Field</item>
+        <item name="android:editTextStyle">@style/CX.Field</item>
     </style>
 
-    <style name="Widget.CraftXR.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
+    <!-- Window of CxDialog: no frame, no title; the card is drawn by the dialog's own layout. -->
+    <style name="CX.DialogWindow" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowFrame">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.62</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:windowMinWidthMajor">0dp</item>
+        <item name="android:windowMinWidthMinor">0dp</item>
+        <item name="windowMinWidthMajor">0dp</item>
+        <item name="windowMinWidthMinor">0dp</item>
+        <item name="colorAccent">@color/cx_purple_light</item>
+        <item name="android:textColorHighlight">#668B5CF6</item>
+        <item name="android:scrollbarThumbVertical">@drawable/cx_scroll_thumb</item>
+        <item name="editTextStyle">@style/CX.Field</item>
+        <item name="android:editTextStyle">@style/CX.Field</item>
+    </style>
 
     <!-- Root of the CraftXR text/card style family (implicit parent of CX.*). -->
     <style name="CX" />
@@ -65,28 +90,84 @@
         <item name="android:textSize">14sp</item>
     </style>
 
-    <style name="CX.GhostButton" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="android:textColor">@color/cx_text</item>
-        <item name="strokeColor">@color/cx_stroke</item>
-        <item name="cornerRadius">@dimen/cx_radius_sm</item>
+    <!-- Buttons (CxButton). -->
+    <style name="CX.Button">
+        <item name="android:background">@drawable/cx_btn_ghost</item>
+        <item name="android:textColor">@color/cx_btn_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textAllCaps">false</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:minWidth">64dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:stateListAnimator">@null</item>
     </style>
 
-    <style name="CX.TextButton" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/cx_purple_light</item>
-        <item name="android:textAllCaps">false</item>
+    <style name="CX.GhostButton" parent="CX.Button" />
+
+    <style name="CX.PrimaryButton" parent="CX.Button">
+        <item name="android:background">@drawable/cx_btn_primary</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+
+    <style name="CX.DangerButton" parent="CX.Button">
+        <item name="android:background">@drawable/cx_btn_danger</item>
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+
+    <style name="CX.TextButton" parent="CX.Button">
+        <item name="android:background">@drawable/cx_btn_text</item>
+        <item name="android:textColor">@color/cx_text_btn_text</item>
         <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
     </style>
 
-    <!-- Dialogs: rounded, surface-coloured, purple actions. -->
-    <style name="ThemeOverlay.CraftXR.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/cx_surface_hi</item>
-        <item name="colorPrimary">@color/cx_purple_light</item>
-        <item name="shapeAppearanceOverlay">@style/CX.DialogShape</item>
+    <!-- A choice inside a CxSegmented (applied by the group). -->
+    <style name="CX.Segment" parent="CX.Button">
+        <item name="android:background">@drawable/cx_seg_item</item>
+        <item name="android:textColor">@color/cx_seg_text</item>
+        <item name="android:minHeight">38dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
     </style>
 
-    <style name="CX.DialogShape">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/cx_radius</item>
+    <style name="CX.Chip" parent="CX.Button">
+        <item name="android:background">@drawable/cx_chip</item>
+        <item name="android:textColor">@color/cx_seg_text</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <!-- Text fields (any EditText through the theme; CxTextField adds the error line and counter). -->
+    <style name="CX.Field">
+        <item name="android:background">@drawable/cx_field</item>
+        <item name="android:textColor">@color/cx_text</item>
+        <item name="android:textColorHint">@color/cx_text_faint</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textCursorDrawable">@drawable/cx_cursor</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:longClickable">true</item>
+        <item name="android:gravity">center_vertical|start</item>
     </style>
 </resources>

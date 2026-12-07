@@ -8,16 +8,14 @@
     android:paddingTop="8dp"
     android:paddingEnd="24dp">
 
-    <com.google.android.material.textfield.TextInputLayout
+    <dev.craftxr.launcher.ui.CxTextField
         android:id="@+id/nameLayout"
-        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/instance_name"
-        app:counterEnabled="true"
-        app:counterMaxLength="32">
+        app:cxCounter="32">
 
-        <com.google.android.material.textfield.TextInputEditText
+        <EditText
             android:id="@+id/nameInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -25,7 +23,7 @@
             android:inputType="textCapWords"
             android:maxLength="40"
             android:singleLine="true" />
-    </com.google.android.material.textfield.TextInputLayout>
+    </dev.craftxr.launcher.ui.CxTextField>
 
     <LinearLayout
         android:id="@+id/versionSection"
@@ -40,13 +38,11 @@
             android:layout_marginTop="16dp"
             android:text="@string/versions" />
 
-        <com.google.android.material.chip.ChipGroup
+        <dev.craftxr.launcher.ui.CxChips
             android:id="@+id/versionChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            app:selectionRequired="true"
-            app:singleSelection="true" />
+            android:layout_marginTop="8dp" />
     </LinearLayout>
 
     <LinearLayout
@@ -55,7 +51,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <dev.craftxr.launcher.ui.CxSwitch
             android:id="@+id/customMemorySwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -69,7 +65,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
 
-        <com.google.android.material.slider.Slider
+        <dev.craftxr.launcher.ui.CxSlider
             android:id="@+id/memorySlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -93,20 +89,18 @@
             android:text="@string/instance_profile"
             android:textSize="15sp" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
+        <dev.craftxr.launcher.ui.CxSegmented
             android:id="@+id/instProfileGroup"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:selectionRequired="true"
-            app:singleSelection="true">
-            <com.google.android.material.button.MaterialButton android:id="@+id/instProfileDefault" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/use_launcher_default" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/instProfileBattery" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_battery" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/instProfileBalanced" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_balanced" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/instProfileQuality" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_quality" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+            android:layout_marginTop="6dp">
+            <dev.craftxr.launcher.ui.CxButton android:id="@+id/instProfileDefault" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/use_launcher_default" />
+            <dev.craftxr.launcher.ui.CxButton android:id="@+id/instProfileBattery" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_battery" />
+            <dev.craftxr.launcher.ui.CxButton android:id="@+id/instProfileBalanced" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_balanced" />
+            <dev.craftxr.launcher.ui.CxButton android:id="@+id/instProfileQuality" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/profile_quality" />
+        </dev.craftxr.launcher.ui.CxSegmented>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <dev.craftxr.launcher.ui.CxSwitch
             android:id="@+id/customRenderSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -120,7 +114,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
 
-        <com.google.android.material.slider.Slider
+        <dev.craftxr.launcher.ui.CxSlider
             android:id="@+id/instRenderSlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

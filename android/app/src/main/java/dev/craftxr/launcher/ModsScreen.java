@@ -16,10 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.IOException;
@@ -48,6 +44,10 @@ import dev.craftxr.minecraft.content.InstalledContent;
 import dev.craftxr.minecraft.content.ModrinthContent;
 import dev.craftxr.minecraft.content.Modpacks;
 import dev.craftxr.minecraft.install.InstallPlanner;
+import dev.craftxr.launcher.ui.CxDialog;
+import dev.craftxr.launcher.ui.CxToast;
+import dev.craftxr.launcher.ui.CxSegmented;
+import dev.craftxr.launcher.ui.CxButton;
 
 /**
  * Content browser: finds Fabric mods, modpacks and resource packs on Modrinth and CurseForge for the selected
@@ -111,13 +111,13 @@ final class ModsScreen {
             return false;
         });
 
-        MaterialButtonToggleGroup sources = findViewById(R.id.sourceGroup);
+        CxSegmented sources = findViewById(R.id.sourceGroup);
         if (!curseForge.available()) findViewById(R.id.sourceCurseForge).setAlpha(0.5f);
         sources.addOnButtonCheckedListener((g, id, checked) -> {
             if (!checked) return;
             if (id == R.id.sourceCurseForge && !curseForge.available()) {
                 g.check(R.id.sourceModrinth);
-                new MaterialAlertDialogBuilder(a)
+                new CxDialog.Builder(a)
                         .setTitle(R.string.cf_key_title)
                         .setMessage(R.string.cf_key_body)
                         .setPositiveButton(android.R.string.ok, null)
@@ -127,7 +127,7 @@ final class ModsScreen {
             source = id == R.id.sourceCurseForge ? curseForge : modrinth;
             search(true);
         });
-        ((MaterialButtonToggleGroup) findViewById(R.id.typeGroup)).addOnButtonCheckedListener((g, id, checked) -> {
+        ((CxSegmented) findViewById(R.id.typeGroup)).addOnButtonCheckedListener((g, id, checked) -> {
             if (!checked) return;
             showInstalled = id == R.id.typeInstalled;
             type = id == R.id.typeModpacks ? ContentType.MODPACK
@@ -146,7 +146,7 @@ final class ModsScreen {
 
     /** Mods tab of the browser, searching for {@code query} (e.g. a missing dependency). */
     void searchFor(String query) {
-        ((MaterialButtonToggleGroup) findViewById(R.id.typeGroup)).check(R.id.typeMods);
+        ((CxSegmented) findViewById(R.id.typeGroup)).check(R.id.typeMods);
         searchField.setText(query);
         search(true);
     }
@@ -331,7 +331,7 @@ final class ModsScreen {
                 }
                 StringBuilder names = new StringBuilder();
                 for (InstalledContent.Entry e : plan.entries) names.append("• ").append(e.title).append('\n');
-                new MaterialAlertDialogBuilder(a)
+                new CxDialog.Builder(a)
                         .setTitle(a.getResources().getQuantityString(R.plurals.mods_updates_available, plan.entries.size(), plan.entries.size()))
                         .setMessage(names + (plan.knownBytes > 0 ? "\n" + Format.bytes(plan.knownBytes) : "")
                                 + (plan.unavailable.isEmpty() ? "" : "\n" + a.getString(R.string.mods_not_updatable, String.join(", ", plan.unavailable))))
@@ -365,7 +365,7 @@ final class ModsScreen {
     }
 
     private void websiteOnly(ContentProject p, List<String> what) {
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.mods_website_only_title, p.title))
                 .setMessage(a.getString(R.string.mods_website_only_body, p.pageUrl != null ? p.pageUrl : "-")
                         + (what.isEmpty() ? "" : "\n\n" + a.getString(R.string.mods_affected, String.join(", ", what))))
@@ -374,9 +374,10 @@ final class ModsScreen {
     }
 
     private void remove(InstalledContent.Entry e) {
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.mods_remove_title, e.title))
                 .setMessage(a.getString(R.string.mods_remove_body, instance.name))
+                .setDestructive(true)
                 .setPositiveButton(R.string.remove, (d, w) -> io.execute(() -> {
                     try {
                         InstalledContent c = InstalledContent.read(instanceDir());
@@ -415,7 +416,7 @@ final class ModsScreen {
                     }
                     String mc = null;
                     for (String v : f.gameVersions) if (SupportedVersions.find(v) != null) mc = v;
-                    new MaterialAlertDialogBuilder(a)
+                    new CxDialog.Builder(a)
                             .setTitle(a.getString(R.string.modpack_install_title, p.title))
                             .setMessage(a.getString(R.string.modpack_install_body, instanceName(p.title), mc != null ? mc : "?", nz(f.versionName)))
                             .setPositiveButton(R.string.install, (d, w) -> downloadModpack(p, f))
@@ -511,7 +512,7 @@ final class ModsScreen {
                 app.downloads().dismiss();
                 String missing = plan.unavailable.isEmpty() ? "" : "\n\n" + a.getString(R.string.modpack_missing_files,
                         plan.unavailable.size(), String.join(", ", plan.unavailable.subList(0, Math.min(5, plan.unavailable.size()))));
-                new MaterialAlertDialogBuilder(a)
+                new CxDialog.Builder(a)
                         .setTitle(a.getString(R.string.modpack_ready_title, p.title))
                         .setMessage(a.getString(R.string.modpack_ready_body, inst.name, inst.minecraftVersion) + missing)
                         .setPositiveButton(android.R.string.ok, (d, w) -> onModpackReady.run())
@@ -523,7 +524,7 @@ final class ModsScreen {
     }
 
     private void snack(String text) {
-        Snackbar.make(root, text, Snackbar.LENGTH_LONG).show();
+        CxToast.make(root, text, CxToast.LONG).show();
     }
 
     // ---- List -----------------------------------------------------------------------------------
@@ -606,7 +607,7 @@ final class ModsScreen {
         final class H extends RecyclerView.ViewHolder {
             final ImageView icon;
             final TextView title, meta, description;
-            final MaterialButton action;
+            final CxButton action;
 
             H(View v) {
                 super(v);

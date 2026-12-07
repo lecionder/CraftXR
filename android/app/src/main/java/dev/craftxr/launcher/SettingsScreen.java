@@ -5,9 +5,6 @@ import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
 
-import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.slider.Slider;
 
 import java.io.File;
 import java.util.Locale;
@@ -15,6 +12,11 @@ import java.util.Locale;
 import dev.craftxr.core.LauncherConfig;
 import dev.craftxr.core.PerfProfile;
 import dev.craftxr.vr.XrDevice;
+import dev.craftxr.launcher.ui.CxDialog;
+import dev.craftxr.launcher.ui.CxToast;
+import dev.craftxr.launcher.ui.CxSwitch;
+import dev.craftxr.launcher.ui.CxSlider;
+import dev.craftxr.launcher.ui.CxSegmented;
 
 /** Settings pane of the launcher (layout/screen_settings.xml). Every change is persisted immediately. */
 final class SettingsScreen {
@@ -35,7 +37,7 @@ final class SettingsScreen {
                 a.startActivity(new Intent(a, DiagnosticsActivity.class)));
 
         TextView memLabel = findViewById(R.id.memoryLabel);
-        Slider mem = findViewById(R.id.memorySlider);
+        CxSlider mem = findViewById(R.id.memorySlider);
         mem.setValue(Math.round(c.memoryMb / 256f) * 256f);
         memLabel.setText(getString(R.string.memory) + ": " + c.memoryMb + " MB");
         mem.addOnChangeListener((s, value, fromUser) -> {
@@ -50,6 +52,7 @@ final class SettingsScreen {
         bindComfort(app, c);
 
         bindSwitch(R.id.perfModsSwitch, c.performanceMods, v -> c.performanceMods = v, app);
+        bindSwitch(R.id.craftxrModsSwitch, c.craftxrMods, v -> c.craftxrMods = v, app);
         bindSwitch(R.id.devImmersiveSwitch, c.devImmersiveTest, v -> c.devImmersiveTest = v, app);
         bindSwitch(R.id.verboseSwitch, c.verboseLogging, v -> c.verboseLogging = v, app);
 
@@ -76,7 +79,7 @@ final class SettingsScreen {
 
     /** Launcher language (per-app locale; the activity is recreated) and Minecraft's language at the next start. */
     private void bindLanguage(CraftXRApp app, LauncherConfig c) {
-        MaterialButtonToggleGroup group = findViewById(R.id.languageGroup);
+        CxSegmented group = findViewById(R.id.languageGroup);
         syncLanguage(app);
         group.check("tr".equals(c.language) ? R.id.langTurkish : "en".equals(c.language) ? R.id.langEnglish : R.id.langSystem);
         group.addOnButtonCheckedListener((g, id, checked) -> {
@@ -151,19 +154,20 @@ final class SettingsScreen {
 
     private void confirmClearCache(CraftXRApp app) {
         if (app.downloads().isBusy()) {
-            com.google.android.material.snackbar.Snackbar.make(root, R.string.busy_downloading,
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            CxToast.make(root, R.string.busy_downloading,
+                    CxToast.LONG).show();
             return;
         }
         Object size = findViewById(R.id.clearCacheButton).getTag();
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(R.string.clear_cache_title)
                 .setMessage(getString(R.string.clear_cache_body, Format.bytes(size instanceof Long ? (Long) size : 0)))
+                .setDestructive(true)
                 .setPositiveButton(R.string.clear_cache, (d, w) -> disk.execute(() -> {
                     dev.craftxr.core.StorageUsage.clearDir(cacheDir(app));
                     main.post(() -> {
-                        com.google.android.material.snackbar.Snackbar.make(root, R.string.cache_cleared,
-                                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
+                        CxToast.make(root, R.string.cache_cleared,
+                                CxToast.SHORT).show();
                         onShow();
                     });
                 }))
@@ -183,13 +187,13 @@ final class SettingsScreen {
     private boolean syncing;
 
     private void bindPerformance(CraftXRApp app, LauncherConfig c) {
-        MaterialButtonToggleGroup profiles = findViewById(R.id.profileGroup);
-        Slider rs = findViewById(R.id.renderScaleSlider);
-        Slider rd = findViewById(R.id.renderDistanceSlider);
-        Slider sd = findViewById(R.id.simDistanceSlider);
-        MaterialButtonToggleGroup hz = findViewById(R.id.refreshGroup);
-        MaterialSwitch cpu = findViewById(R.id.highCpuSwitch);
-        MaterialSwitch particles = findViewById(R.id.particlesSwitch);
+        CxSegmented profiles = findViewById(R.id.profileGroup);
+        CxSlider rs = findViewById(R.id.renderScaleSlider);
+        CxSlider rd = findViewById(R.id.renderDistanceSlider);
+        CxSlider sd = findViewById(R.id.simDistanceSlider);
+        CxSegmented hz = findViewById(R.id.refreshGroup);
+        CxSwitch cpu = findViewById(R.id.highCpuSwitch);
+        CxSwitch particles = findViewById(R.id.particlesSwitch);
 
         Runnable show = () -> {
             syncing = true;
@@ -257,7 +261,7 @@ final class SettingsScreen {
     }
 
     private void showProfile(LauncherConfig c) {
-        MaterialButtonToggleGroup profiles = findViewById(R.id.profileGroup);
+        CxSegmented profiles = findViewById(R.id.profileGroup);
         TextView desc = findViewById(R.id.profileDesc);
         switch (c.perfProfile) {
             case PerfProfile.BATTERY: profiles.check(R.id.profileBattery); desc.setText(R.string.profile_battery_desc); break;
@@ -268,7 +272,7 @@ final class SettingsScreen {
     }
 
     private void bindComfort(CraftXRApp app, LauncherConfig c) {
-        MaterialButtonToggleGroup turn = findViewById(R.id.turnGroup);
+        CxSegmented turn = findViewById(R.id.turnGroup);
         turn.check(c.turnDegrees == 0 ? R.id.turnSmooth : c.turnDegrees == 36 ? R.id.turn36
                 : c.turnDegrees == 90 ? R.id.turn90 : R.id.turn45);
         turn.addOnButtonCheckedListener((g, id, checked) -> {
@@ -286,7 +290,7 @@ final class SettingsScreen {
     private interface BoolSetter { void set(boolean v); }
 
     private void bindSwitch(int id, boolean initial, BoolSetter setter, CraftXRApp app) {
-        MaterialSwitch sw = findViewById(id);
+        CxSwitch sw = findViewById(id);
         sw.setChecked(initial);
         sw.setOnCheckedChangeListener((b, checked) -> {
             setter.set(checked);

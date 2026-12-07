@@ -11,13 +11,10 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,6 +28,10 @@ import dev.craftxr.core.Log;
 import dev.craftxr.minecraft.Instance;
 import dev.craftxr.minecraft.servers.ServerList;
 import dev.craftxr.minecraft.servers.ServerPing;
+import dev.craftxr.launcher.ui.CxDialog;
+import dev.craftxr.launcher.ui.CxToast;
+import dev.craftxr.launcher.ui.CxMenu;
+import dev.craftxr.launcher.ui.CxTextField;
 
 /**
  * My Worlds → Servers: the instance's multiplayer list (Minecraft's servers.dat) with live status from a Server List
@@ -184,7 +185,7 @@ final class ServersPane {
         }
         String body = a.getString(R.string.server_join_body, s.address)
                 + (CraftXRApp.get().accounts().current() == null ? "\n\n" + a.getString(R.string.server_join_signed_out) : "");
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.server_join_title, s.name))
                 .setMessage(body)
                 .setPositiveButton(R.string.server_join, (d, w) -> host.join(s.address))
@@ -193,13 +194,12 @@ final class ServersPane {
     }
 
     private void menu(ServerList.Server s, View anchor) {
-        PopupMenu m = new PopupMenu(a, anchor);
-        m.getMenu().add(0, 1, 0, R.string.server_edit);
-        m.getMenu().add(0, 2, 1, R.string.remove);
-        m.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 1) edit(s);
+        CxMenu m = new CxMenu(a, anchor)
+                .add(1, R.string.server_edit)
+                .add(2, a.getText(R.string.remove), true);
+        m.setOnItemClickListener(id -> {
+            if (id == 1) edit(s);
             else confirmRemove(s);
-            return true;
         });
         m.show();
     }
@@ -215,32 +215,34 @@ final class ServersPane {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 3, pad, 0);
-        EditText name = new EditText(a);
+        CxTextField nameField = CxTextField.create(a, a.getText(R.string.server_name));
+        CxTextField addressField = CxTextField.create(a, a.getText(R.string.server_address));
+        EditText name = nameField.getEditText();
         name.setSingleLine(true);
-        name.setHint(R.string.server_name);
-        EditText address = new EditText(a);
+        EditText address = addressField.getEditText();
         address.setSingleLine(true);
-        address.setHint(R.string.server_address);
         address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         if (s != null) {
             name.setText(s.name);
             address.setText(s.address);
         }
-        box.addView(name);
-        box.addView(address);
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(a)
+        box.addView(nameField);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        gap.topMargin = pad / 2;
+        box.addView(addressField, gap);
+        CxDialog dialog = new CxDialog.Builder(a)
                 .setTitle(s == null ? R.string.server_add_title : R.string.server_edit_title)
                 .setView(box)
                 .setPositiveButton(R.string.save, null)
                 .setNegativeButton(R.string.cancel, null)
                 .show();
         // Validate before closing: a bad address keeps the dialog open.
-        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        dialog.getButton(CxDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String addr = address.getText().toString().trim();
             try {
                 ServerList.parse(addr);
             } catch (IllegalArgumentException e) {
-                address.setError(a.getString(R.string.server_bad_address));
+                addressField.setError(a.getString(R.string.server_bad_address));
                 return;
             }
             String n = name.getText().toString().trim();
@@ -269,8 +271,9 @@ final class ServersPane {
             snack(a.getString(R.string.server_game_running));
             return;
         }
-        new MaterialAlertDialogBuilder(a)
+        new CxDialog.Builder(a)
                 .setTitle(a.getString(R.string.server_delete_title, s.name))
+                .setDestructive(true)
                 .setPositiveButton(R.string.remove, (d, w) -> change(list -> {
                     for (int k = 0; k < list.size(); k++) {
                         ServerList.Server x = list.get(k);
@@ -305,7 +308,7 @@ final class ServersPane {
     }
 
     private void snack(String text) {
-        Snackbar.make(pane, text, Snackbar.LENGTH_LONG).show();
+        CxToast.make(pane, text, CxToast.LONG).show();
     }
 
     int count() {

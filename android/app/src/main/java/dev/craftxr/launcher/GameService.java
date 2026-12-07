@@ -196,8 +196,10 @@ public final class GameService extends Service {
             String libPath = home + "/lib:" + home + "/lib/server:" + nativeDir;
             if (VivecraftDefaults.ensure(env.gameDir)) Log.i(TAG, "Vivecraft: new instance starts in VR");
             try {
-                boolean tools = ToolsMod.sync(env.gameDir, marker.minecraftVersion, () -> getAssets().open(ToolsMod.FILE));
-                Log.i(TAG, "CraftXR Tools (F3 menu): " + (tools ? "installed" : "not used for " + marker.minecraftVersion));
+                boolean tools = ToolsMod.sync(env.gameDir, marker.minecraftVersion, req.craftxrMods,
+                        () -> getAssets().open(ToolsMod.FILE));
+                Log.i(TAG, "CraftXR Tools (CraftXR Menu): " + (tools ? "installed"
+                        : !req.craftxrMods ? "turned off in settings" : "not used for " + marker.minecraftVersion));
             } catch (IOException e) {
                 Log.w(TAG, "Could not update CraftXR Tools", e); // play without the F3 menu
             }
