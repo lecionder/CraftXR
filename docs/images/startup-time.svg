@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title>CraftXR start time by phase, before and after the Dec 2026 changes</title>
+<rect width="800" height="300" rx="16" fill="#14141F"/>
+<text x="24" y="36" fill="#F2F2FA" font-size="17" font-weight="600">Game start on Meta Quest 3S: from launch to a usable VR menu</text>
+<text x="24" y="58" fill="#9A9AB5" font-size="12">Minecraft 1.21.1 + Fabric + Vivecraft, seconds, measured from the game logs (one run each)</text>
+<line x1="150.0" y1="82" x2="150.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="150.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">0 s</text>
+<line x1="268.0" y1="82" x2="268.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="268.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">10 s</text>
+<line x1="386.0" y1="82" x2="386.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="386.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">20 s</text>
+<line x1="504.0" y1="82" x2="504.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="504.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">30 s</text>
+<line x1="622.0" y1="82" x2="622.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="622.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">40 s</text>
+<line x1="740.0" y1="82" x2="740.0" y2="190" stroke="#2A2A3D" stroke-width="1"/>
+<text x="740.0" y="206" fill="#9A9AB5" font-size="11" text-anchor="middle">50 s</text>
+<text x="136" y="114" fill="#F2F2FA" font-size="13" text-anchor="end">Before</text>
+<g><title>Before: Prepare + world backup 5.6 s</title><path d="M154.00,96 H214.43 Q214.43,96 214.43,96 V124 Q214.43,124 214.43,124 H154.00 Q150.00,124 150.00,120 V100 Q150.00,96 154.00,96 Z" fill="#338ced"/></g>
+<g><title>Before: Java + Fabric start 2.3 s</title><path d="M216.43,96 H241.34 Q241.34,96 241.34,96 V124 Q241.34,124 241.34,124 H216.43 Q216.43,124 216.43,124 V96 Q216.43,96 216.43,96 Z" fill="#e76624"/></g>
+<g><title>Before: Mods + Minecraft bootstrap 13.8 s</title><path d="M243.34,96 H403.71 Q403.71,96 403.71,96 V124 Q403.71,124 403.71,124 H243.34 Q243.34,124 243.34,124 V96 Q243.34,96 243.34,96 Z" fill="#00a888"/></g>
+<g><title>Before: Window, textures, sounds 11.2 s</title><path d="M405.71,96 H535.98 Q535.98,96 535.98,96 V124 Q535.98,124 535.98,124 H405.71 Q405.71,124 405.71,124 V96 Q405.71,96 405.71,96 Z" fill="#d28e05"/></g>
+<g><title>Before: VR start + menu ready 14.1 s</title><path d="M537.98,96 H700.01 Q704.01,96 704.01,100 V120 Q704.01,124 700.01,124 H537.98 Q537.98,124 537.98,124 V96 Q537.98,96 537.98,96 Z" fill="#e24d8b"/></g>
+<text x="712.0" y="114" fill="#F2F2FA" font-size="13" font-weight="600">47.0 s</text>
+<text x="136" y="164" fill="#F2F2FA" font-size="13" text-anchor="end">After</text>
+<g><title>After: Prepare + world backup 0.2 s</title><path d="M150.30,146 H150.60 Q150.60,146 150.60,146 V174 Q150.60,174 150.60,174 H150.30 Q150.00,174 150.00,173.7 V146.3 Q150.00,146 150.30,146 Z" fill="#338ced"/></g>
+<g><title>After: Java + Fabric start 2.0 s</title><path d="M152.12,146 H174.31 Q174.31,146 174.31,146 V174 Q174.31,174 174.31,174 H152.12 Q152.12,174 152.12,174 V146 Q152.12,146 152.12,146 Z" fill="#e76624"/></g>
+<g><title>After: Mods + Minecraft bootstrap 13.3 s</title><path d="M176.31,146 H331.84 Q331.84,146 331.84,146 V174 Q331.84,174 331.84,174 H176.31 Q176.31,174 176.31,174 V146 Q176.31,146 176.31,146 Z" fill="#00a888"/></g>
+<g><title>After: Window, textures, sounds 11.4 s</title><path d="M333.84,146 H466.72 Q466.72,146 466.72,146 V174 Q466.72,174 466.72,174 H333.84 Q333.84,174 333.84,174 V146 Q333.84,146 333.84,146 Z" fill="#d28e05"/></g>
+<g><title>After: VR start + menu ready 1.0 s</title><path d="M468.72,146 H476.28 Q480.28,146 480.28,150 V170 Q480.28,174 476.28,174 H468.72 Q468.72,174 468.72,174 V146 Q468.72,146 468.72,146 Z" fill="#e24d8b"/></g>
+<text x="488.3" y="164" fill="#F2F2FA" font-size="13" font-weight="600">28.0 s</text>
+<rect x="24" y="236" width="12" height="12" rx="3" fill="#338ced"/><text x="42" y="246" fill="#9A9AB5" font-size="12">Prepare + world backup</text>
+<rect x="279" y="236" width="12" height="12" rx="3" fill="#e76624"/><text x="297" y="246" fill="#9A9AB5" font-size="12">Java + Fabric start</text>
+<rect x="534" y="236" width="12" height="12" rx="3" fill="#00a888"/><text x="552" y="246" fill="#9A9AB5" font-size="12">Mods + Minecraft bootstrap</text>
+<rect x="24" y="260" width="12" height="12" rx="3" fill="#d28e05"/><text x="42" y="270" fill="#9A9AB5" font-size="12">Window, textures, sounds</text>
+<rect x="279" y="260" width="12" height="12" rx="3" fill="#e24d8b"/><text x="297" y="270" fill="#9A9AB5" font-size="12">VR start + menu ready</text>
+</svg>
