@@ -215,6 +215,16 @@
                 <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/perf_mods_desc" android:textSize="12sp" />
 
                 <dev.craftxr.launcher.ui.CxSwitch
+                    android:id="@+id/menuWorldSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/menu_world"
+                    android:textColor="@color/cx_text"
+                    android:textSize="15sp" />
+                <TextView style="@style/CX.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/menu_world_desc" android:textSize="12sp" />
+
+                <dev.craftxr.launcher.ui.CxSwitch
                     android:id="@+id/craftxrModsSwitch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

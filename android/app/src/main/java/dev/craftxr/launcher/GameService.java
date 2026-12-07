@@ -211,12 +211,22 @@ public final class GameService extends Service {
                 Log.w(TAG, "Could not apply launcher settings to the game configs", e); // play anyway
             }
             if (req.autoBackup) {
-                try {
-                    List<String> saved = dev.craftxr.minecraft.WorldBackups.autoBackup(env.gameDir, AUTO_BACKUPS_KEPT, System.currentTimeMillis());
-                    if (!saved.isEmpty()) Log.i(TAG, "Automatic world backups: " + saved);
-                } catch (IOException e) {
-                    Log.w(TAG, "Automatic world backup failed (playing anyway)", e);
-                }
+                // Alongside the game's boot (it opens no world for the first ~25 s) instead of before it. A backup
+                // the game wrote into while it was being copied is dropped by autoBackup.
+                File backupDir = env.gameDir;
+                Thread backup = new Thread(() -> {
+                    long b0 = System.currentTimeMillis();
+                    try {
+                        List<String> saved = dev.craftxr.minecraft.WorldBackups.autoBackup(backupDir, AUTO_BACKUPS_KEPT, b0);
+                        if (!saved.isEmpty()) Log.i(TAG, "Automatic world backups: " + saved + " in "
+                                + (System.currentTimeMillis() - b0) + " ms");
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "Automatic world backup failed (playing anyway)", e);
+                    }
+                }, "craftxr-backup");
+                backup.setDaemon(true);
+                backup.setPriority(Thread.MIN_PRIORITY);
+                backup.start();
             }
             refreshHz = req.refreshRateHz;
             startPlayClock(env.gameDir, t0);

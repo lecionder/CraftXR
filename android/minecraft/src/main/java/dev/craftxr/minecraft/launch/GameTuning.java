@@ -44,6 +44,7 @@ public final class GameTuning {
         m.put("vrFreeMoveMode", c.moveWithHead ? "HMD" : "CONTROLLER");
         m.put("fovReduction", String.valueOf(c.comfortVignette));
         m.put("reverseHands", String.valueOf(c.leftHanded));
+        m.put("menuWorldSelection", c.menuWorld ? "BOTH" : "NONE");
         return m;
     }
 

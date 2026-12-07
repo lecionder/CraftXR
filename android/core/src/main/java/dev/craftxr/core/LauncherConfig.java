@@ -71,6 +71,12 @@ public final class LauncherConfig {
 
     public static final int[] TURN_STEPS = {0, 36, 45, 90};
 
+    /**
+     * Vivecraft's 3D menu world behind the main menu. Building it takes ~11 s of every CPU core and ~150 MB right
+     * after VR starts, so it is off by default (the menu shows the panorama instead).
+     */
+    public boolean menuWorld = false;
+
     /** Install Sodium & friends alongside Fabric + Vivecraft. */
     public boolean performanceMods = true;
 

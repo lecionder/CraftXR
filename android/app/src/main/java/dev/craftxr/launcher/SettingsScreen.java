@@ -52,6 +52,7 @@ final class SettingsScreen {
         bindComfort(app, c);
 
         bindSwitch(R.id.perfModsSwitch, c.performanceMods, v -> c.performanceMods = v, app);
+        bindSwitch(R.id.menuWorldSwitch, c.menuWorld, v -> c.menuWorld = v, app);
         bindSwitch(R.id.craftxrModsSwitch, c.craftxrMods, v -> c.craftxrMods = v, app);
         bindSwitch(R.id.autoBackupSwitch, c.autoBackup, v -> c.autoBackup = v, app);
         findViewById(R.id.showGuideButton).setOnClickListener(v -> {

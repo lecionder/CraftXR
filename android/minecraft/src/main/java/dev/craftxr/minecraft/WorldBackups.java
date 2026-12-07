@@ -67,6 +67,7 @@ public final class WorldBackups {
         }
         File tmp = new File(out, target.getName() + ".part");
         try (ZipOutputStream z = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
+            z.setLevel(java.util.zip.Deflater.BEST_SPEED); // region files are compressed already; speed matters more
             add(z, src, world + "/");
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
@@ -144,7 +145,8 @@ public final class WorldBackups {
 
     /**
      * Before a session: one automatic backup of every world changed since its newest backup (so the backup holds
-     * how the player left it), keeping {@code keep} automatic backups per world.
+     * how the player left it), keeping {@code keep} automatic backups per world. Runs while the game boots: a copy
+     * of a world that changed while it was being written is deleted again (it may mix two states).
      * @return the worlds backed up
      */
     public static List<String> autoBackup(File instanceDir, int keep, long now) throws IOException {
@@ -157,7 +159,13 @@ public final class WorldBackups {
             List<Backup> have = list(instanceDir, w.getName());
             long changed = newest(w);
             if (!have.isEmpty() && have.get(0).time >= changed - 1000) continue;
-            create(instanceDir, w.getName(), true, now);
+            Backup b = create(instanceDir, w.getName(), true, now);
+            if (newest(w) != changed) {
+                // The game wrote to the world while it was being copied: the copy may mix two states, drop it.
+                //noinspection ResultOfMethodCallIgnored
+                b.file.delete();
+                continue;
+            }
             prune(instanceDir, w.getName(), keep);
             done.add(w.getName());
         }
