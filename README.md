@@ -82,9 +82,31 @@ What else is tuned for the Quest:
   suggests lighter or heavier settings.
 
 ### Compared with QuestCraft
-A side-by-side comparison with QuestCraft (start time and in-game frame rate on the same headset) is planned.
-No numbers are published until both launchers are measured the same way: same headset, comparable versions and
-mods, same render distance, several runs each.
+These numbers come from the logs of real sessions on one Meta Quest 3S (Horizon OS build of 30 November 2026,
+December 2026), not from a controlled benchmark.
+- The setups differ: QuestCraft ran with its own mod sets, and each row is a single run.
+- Treat the table as a first impression; a controlled test (same version, same mods, several runs) is still to do.
+- No public measurements of QuestCraft start times were found to compare with.
+
+**Opening the launcher** (tap the app → menu visible)
+
+| | Time |
+|---|---:|
+| QuestCraft 6.0.0 (Unity VR menu) | ~6 s (from the system log, approximate) |
+| CraftXR (2D panel) | 0.8 s |
+
+**Starting the game** (from Fabric starting to load; "game window" is when Minecraft's render thread starts)
+
+| Session | Setup | Game window | VR ready | Outcome |
+|---|---|---:|---:|---|
+| QuestCraft, Dec 4 #1 | 1.21.5, Quasar pack (190 mods) | 39 s | – | Did not reach VR |
+| QuestCraft, Dec 4 #2 | 1.21.5, Quasar pack (190 mods) | 25 s | 64 s | Played ~10 min |
+| QuestCraft, Dec 6 | 1.21.5, Quasar pack (190 mods) | – | – | Closed during startup |
+| QuestCraft, Dec 8 | 1.21.1, default mods (84 incl. Fabric API modules), 2 GB | 23 s | – | Closed 2 s after the window opened (GPU page fault) |
+| CraftXR, Dec 7 | 1.21.1, Vivecraft + Sodium, Lithium, FerriteCore (26), 4 GB | 13 s | 26 s | Played; every session that evening reached VR |
+
+The only like-for-like figure is the same Minecraft version, 1.21.1, up to the game window: 23 s for QuestCraft against
+13 s for CraftXR, with QuestCraft loading more mods.
 
 ---
 
