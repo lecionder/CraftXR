@@ -189,6 +189,7 @@ final class ModsScreen {
             return;
         }
         findViewById(R.id.updatesButton).setVisibility(View.GONE);
+        findViewById(R.id.checkModsButton).setVisibility(View.GONE);
         int gen = generation;
         loading = true;
         status.setText(fresh ? a.getString(R.string.mods_searching, source.displayName()) : a.getString(R.string.mods_loading_more));
@@ -243,6 +244,10 @@ final class ModsScreen {
         View updates = findViewById(R.id.updatesButton);
         updates.setVisibility(c.entries.isEmpty() ? View.GONE : View.VISIBLE);
         updates.setOnClickListener(v -> checkUpdates());
+        View checkMods = findViewById(R.id.checkModsButton);
+        checkMods.setVisibility(View.VISIBLE);
+        checkMods.setOnClickListener(v -> ModCheckDialog.run(a, app, instance, instanceDir(), io, false,
+                this::showInstalledList, null));
         adapter.setInstalled(c.entries);
         if (lookUpIcons) results.scheduleLayoutAnimation();
         String pack = c.modpack != null ? a.getString(R.string.mods_from_modpack, (c.modpack.title + " " + nz(c.modpack.versionName)).trim()) + " · " : "";
@@ -290,6 +295,22 @@ final class ModsScreen {
     }
 
     private void startAdd(ContentProject p, ContentInstaller.Plan plan) {
+        if (!plan.conflicts.isEmpty()) {
+            status.setText("");
+            StringBuilder list = new StringBuilder();
+            for (String c : plan.conflicts) list.append("• ").append(c).append('\n');
+            new CxDialog.Builder(a)
+                    .setTitle(a.getString(R.string.mods_conflict_title, p.title))
+                    .setMessage(a.getString(R.string.mods_conflict_body, list.toString().trim()))
+                    .setDestructive(true)
+                    .setPositiveButton(R.string.mods_install_anyway, (d, w) -> {
+                        plan.conflicts.clear();
+                        startAdd(p, plan);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
         if (plan.tasks.isEmpty()) {
             websiteOnly(p, plan.unavailable);
             status.setText("");
@@ -306,6 +327,7 @@ final class ModsScreen {
                         snack(p.title + " installed" + extra);
                         status.setText("");
                         adapter.refreshInstalledState();
+                        ModCheckDialog.run(a, app, instance, instanceDir(), io, true, false, null, null);
                     });
                 } catch (IOException e) {
                     main.post(() -> ErrorDialogs.show(a, e, null));
@@ -437,18 +459,7 @@ final class ModsScreen {
     }
 
     private String instanceName(String title) {
-        String base = title.trim();
-        if (base.length() > 28) base = base.substring(0, 28).trim();
-        String name = base;
-        for (int i = 2; i < 100; i++) {
-            try {
-                app.instances().validateName(name, null);
-                return name;
-            } catch (IllegalArgumentException e) {
-                name = base + " " + i;
-            }
-        }
-        return base + " " + System.currentTimeMillis() % 1000;
+        return ModpackImport.uniqueName(app, title);
     }
 
     private void downloadModpack(ContentProject p, ContentFile f) {
@@ -469,65 +480,7 @@ final class ModsScreen {
 
     /** IO thread: read the pack, create the instance, then download its files. */
     private void createFromModpack(ContentProject p, ContentFile f, File archive) {
-        try {
-            Modpacks.Pack pack = Modpacks.read(archive);
-            if (!"fabric".equals(pack.loader)) {
-                throw new IOException(p.title + " uses " + (pack.loader == null ? "no mod loader" : pack.loader)
-                        + "; CraftXR runs Fabric packs only (Vivecraft for VR is a Fabric mod here)");
-            }
-            if (SupportedVersions.find(pack.minecraftVersion) == null) {
-                throw new IOException(p.title + " is for Minecraft " + pack.minecraftVersion + ", which CraftXR does not support yet");
-            }
-            Instance inst = app.instances().create(instanceName(p.title), pack.minecraftVersion, null);
-            File dir = app.instances().dirOf(inst);
-            InstalledContent c = InstalledContent.read(dir);
-            c.modpack = new InstalledContent.Modpack();
-            c.modpack.source = p.source;
-            c.modpack.projectId = p.id;
-            c.modpack.versionId = f.versionId;
-            c.modpack.title = p.title;
-            c.modpack.versionName = f.versionName;
-            c.modpack.modrinthProjects = ContentInstaller.modrinthProjectsOf(pack);
-            c.write(dir);
-            ContentInstaller.Plan plan = ContentInstaller.planModpackFiles(pack, dir, curseForge);
-            Log.i(TAG, "Modpack " + p.title + " -> instance " + inst.id + ": " + plan.tasks.size() + " files, "
-                    + plan.unavailable.size() + " unavailable");
-            main.post(() -> {
-                app.downloads().dismiss();
-                try {
-                    app.downloads().start("Modpack " + p.title + " files", plan.tasks, () -> io.execute(() -> finishModpack(p, pack, archive, inst, plan)));
-                    status.setText("Downloading " + plan.tasks.size() + " files of " + p.title + "…");
-                } catch (DownloadException | IllegalStateException e) {
-                    ErrorDialogs.show(a, e, null);
-                }
-            });
-        } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Modpack install failed", e);
-            main.post(() -> ErrorDialogs.show(a, e, null));
-        }
-    }
-
-    private void finishModpack(ContentProject p, Modpacks.Pack pack, File archive, Instance inst, ContentInstaller.Plan plan) {
-        try {
-            int n = Modpacks.extractOverrides(archive, pack, app.instances().dirOf(inst));
-            //noinspection ResultOfMethodCallIgnored
-            archive.delete();
-            Log.i(TAG, "Modpack " + p.title + ": " + n + " override files");
-            app.config().selectedInstanceId = inst.id;
-            app.saveConfig();
-            main.post(() -> {
-                app.downloads().dismiss();
-                String missing = plan.unavailable.isEmpty() ? "" : "\n\n" + a.getString(R.string.modpack_missing_files,
-                        plan.unavailable.size(), String.join(", ", plan.unavailable.subList(0, Math.min(5, plan.unavailable.size()))));
-                new CxDialog.Builder(a)
-                        .setTitle(a.getString(R.string.modpack_ready_title, p.title))
-                        .setMessage(a.getString(R.string.modpack_ready_body, inst.name, inst.minecraftVersion) + missing)
-                        .setPositiveButton(android.R.string.ok, (d, w) -> onModpackReady.run())
-                        .show();
-            });
-        } catch (IOException | RuntimeException e) {
-            main.post(() -> ErrorDialogs.show(a, e, null));
-        }
+        ModpackImport.create(a, app, io, curseForge, p, f, archive, onModpackReady);
     }
 
     private void snack(String text) {

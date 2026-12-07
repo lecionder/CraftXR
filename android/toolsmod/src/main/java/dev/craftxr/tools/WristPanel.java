@@ -19,7 +19,8 @@ import java.time.LocalTime;
 
 /**
  * VR only: turn the off hand's back towards your face (like checking a watch) and a small panel appears above the
- * wrist: real time, the world's day and time, position and facing. It fades in with the angle, faces the eye, and
+ * wrist: real time, frame rate (green / amber / red against the headset's refresh rate) and battery, the world's
+ * day and time, position and facing. It fades in with the angle, faces the eye, and
  * is drawn in the world after it (so blocks in front still hide it). Off with CraftXR Menu → "Wrist panel".
  * Uses Vivecraft's public API (org.vivecraft.api); without Vivecraft it does nothing.
  */
@@ -77,8 +78,13 @@ public final class WristPanel {
         int hour = (int) ((ticks / 1000 + 6) % 24);
         int minute = (int) (ticks % 1000 * 60 / 1000);
         LocalTime now = LocalTime.now();
+        int fps = mc.method_47599();
+        readDevice();
+        String status = fps + " FPS" + (battery >= 0 ? "  ·  " + (tr ? "Pil %" + battery : battery + "%")
+                + (charging ? (tr ? " şarjda" : " charging") : "") : "");
         String[] lines = {
                 String.format("%02d:%02d", now.getHour(), now.getMinute()),
+                status,
                 (tr ? "Gün " : "Day ") + (t / 24000L) + "  ·  " + String.format("%02d:%02d", hour, minute),
                 player.method_31477() + ", " + player.method_31478() + ", " + player.method_31479(),
                 Hud.facing(tr, player.method_36454())};
@@ -98,7 +104,8 @@ public final class WristPanel {
         float y = -lines.length * 10 / 2f;
         for (int i = 0; i < lines.length; i++) {
             String l = lines[i];
-            int color = (alpha << 24) | (i == 0 ? 0xFFFFFF : i == 1 ? 0xC4B5FD : 0xD0D0E0);
+            int rgb = i == 0 ? 0xFFFFFF : i == 1 ? statusColor(fps) : i == 2 ? 0xC4B5FD : 0xD0D0E0;
+            int color = (alpha << 24) | rgb;
             // pad every line to the same width so the backgrounds form one card
             float x = -width / 2f;
             Matrix4f mat = m.method_23760().method_23761();
@@ -106,6 +113,38 @@ public final class WristPanel {
             y += 10;
         }
         buffers.method_22993();
+    }
+
+    private static int battery = -1;
+    private static boolean charging;
+    private static int refreshHz;
+    private static long deviceReadAt;
+
+    /** Battery from {@code config/craftxr-device.txt} (written by the launcher's game service), every 10 s. */
+    private static void readDevice() {
+        long now = System.currentTimeMillis();
+        if (now - deviceReadAt < 10_000) return;
+        deviceReadAt = now;
+        try {
+            java.nio.file.Path p = java.nio.file.Paths.get("config", "craftxr-device.txt");
+            if (!java.nio.file.Files.isRegularFile(p)) return;
+            for (String l : java.nio.file.Files.readAllLines(p, java.nio.charset.StandardCharsets.UTF_8)) {
+                if (l.startsWith("battery=")) battery = Integer.parseInt(l.substring(8).trim());
+                else if (l.startsWith("charging=")) charging = l.endsWith("1");
+                else if (l.startsWith("refresh=")) refreshHz = Integer.parseInt(l.substring(8).trim());
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            battery = -1;
+        }
+    }
+
+    /** Green when the frame rate keeps up with the display, amber when it lags, red when it is far below; red too on low battery. */
+    private static int statusColor(int fps) {
+        if (battery >= 0 && battery <= 15 && !charging) return 0xF87171;
+        int target = refreshHz > 0 ? refreshHz : 72;
+        if (fps >= target * 0.9) return 0x34D399;
+        if (fps >= target * 0.7) return 0xFBBF24;
+        return 0xF87171;
     }
 
     /** The line centred in {@code width} pixels with spaces (backgrounds of all lines then line up). */

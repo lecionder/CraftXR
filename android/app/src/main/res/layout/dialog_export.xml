@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Export an instance: as a Modrinth modpack or as a full CraftXR backup. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <dev.craftxr.launcher.ui.CxSegmented
+        android:id="@+id/exportFormat"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:cxChecked="@id/formatMrpack">
+        <dev.craftxr.launcher.ui.CxButton android:id="@+id/formatMrpack" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_mrpack" />
+        <dev.craftxr.launcher.ui.CxButton android:id="@+id/formatZip" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_zip" />
+    </dev.craftxr.launcher.ui.CxSegmented>
+
+    <TextView
+        android:id="@+id/exportExplain"
+        style="@style/CX.Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/export_mrpack_explain"
+        android:textSize="13sp" />
+
+    <dev.craftxr.launcher.ui.CxSwitch
+        android:id="@+id/exportWorlds"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/export_include_worlds"
+        android:textColor="@color/cx_text"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</LinearLayout>

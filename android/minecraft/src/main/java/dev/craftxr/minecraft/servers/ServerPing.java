@@ -33,6 +33,8 @@ public final class ServerPing {
         public String motd = "";
         public String faviconBase64; // PNG without the "data:" prefix; null if none
         public long pingMs = -1;
+        /** Names the server chose to show (players.sample); often empty or hidden. */
+        public final java.util.List<String> sample = new java.util.ArrayList<>();
     }
 
     public static Status ping(ServerList.HostPort hp, int timeoutMs) throws IOException {
@@ -89,6 +91,13 @@ public final class ServerPing {
             JsonObject p = o.getAsJsonObject("players");
             st.online = p.has("online") ? p.get("online").getAsInt() : 0;
             st.max = p.has("max") ? p.get("max").getAsInt() : 0;
+            if (p.has("sample") && p.get("sample").isJsonArray()) {
+                for (JsonElement e : p.getAsJsonArray("sample")) {
+                    if (!e.isJsonObject() || !e.getAsJsonObject().has("name")) continue;
+                    String n = stripFormatting(e.getAsJsonObject().get("name").getAsString()).trim();
+                    if (!n.isEmpty() && st.sample.size() < 12) st.sample.add(n);
+                }
+            }
         }
         if (o.has("description")) st.motd = stripFormatting(flatten(o.get("description"))).trim();
         if (o.has("favicon") && o.get("favicon").isJsonPrimitive()) {

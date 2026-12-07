@@ -358,4 +358,66 @@
         <item quantity="one">%d session</item>
         <item quantity="other">%d sessions</item>
     </plurals>
+    <!-- Mod check -->
+    <string name="modcheck_button">Check mods</string>
+    <string name="modcheck_ok">No problems: Fabric will load every mod.</string>
+    <plurals name="modcheck_title">
+        <item quantity="one">1 mod problem</item>
+        <item quantity="other">%d mod problems</item>
+    </plurals>
+    <string name="modcheck_duplicate">%1$s is installed twice (%2$s, %3$s)</string>
+    <string name="modcheck_breaks">%1$s does not work together with %2$s</string>
+    <string name="modcheck_wrong_minecraft">%1$s is made for Minecraft %2$s</string>
+    <string name="modcheck_missing">%1$s needs %2$s, which is not installed</string>
+    <string name="modcheck_fix_explain">Fix: older copies and conflicting mods are disabled (renamed to .disabled, you can undo it), missing mods are downloaded from Modrinth.</string>
+    <string name="modcheck_fix">Fix</string>
+    <string name="modcheck_fix_and_play">Fix and play</string>
+    <string name="modcheck_play_anyway">Play anyway</string>
+    <string name="modcheck_disabled">Disabled: %1$s</string>
+    <string name="modcheck_downloading">Missing mods (%1$d)</string>
+    <string name="modcheck_not_found_title">Not found on Modrinth</string>
+    <string name="modcheck_not_found_body">These required mods could not be found automatically: %1$s. Search for them in the Mods tab.</string>
+    <string name="mods_conflict_title">%1$s may not work here</string>
+    <string name="mods_conflict_body">Its author says it does not work together with:\n%1$s</string>
+    <string name="mods_install_anyway">Install anyway</string>
+    <!-- Screenshots -->
+    <string name="tab_screenshots">Screenshots</string>
+    <string name="shots_empty">No screenshots yet. In the game, use Vivecraft’s screenshot action (or F2 on a keyboard); they appear here.</string>
+    <string name="shot_save">Save to Pictures</string>
+    <string name="shot_saved">Saved to Pictures/%1$s</string>
+    <string name="shot_delete_title">Delete screenshot?</string>
+    <string name="shot_delete_body">%1$s will be deleted permanently.</string>
+    <string name="shot_delete_failed">Could not delete the screenshot</string>
+    <string name="share_unavailable">No app on the headset can receive it</string>
+    <!-- Export / import -->
+    <string name="export_menu">Export…</string>
+    <string name="export">Export</string>
+    <string name="export_title">Export %1$s</string>
+    <string name="export_mrpack">Modpack (.mrpack)</string>
+    <string name="export_zip">Backup (.zip)</string>
+    <string name="export_mrpack_explain">Mods, resource packs, configs and options. Files Modrinth hosts are linked instead of copied, so the pack stays small. Opens in CraftXR and in PC launchers (Prism, Modrinth App…). Worlds are not included.</string>
+    <string name="export_zip_explain">Everything in this instance as it is, to restore it later or move it to another headset. Opens in CraftXR (Import).</string>
+    <string name="export_include_worlds">Include worlds</string>
+    <string name="export_working">Exporting…</string>
+    <string name="export_working_body">Packing %1$s. Large worlds can take a minute.</string>
+    <string name="export_done_title">Exported</string>
+    <string name="export_done_body">Saved to Download/%1$s/%2$s (%3$s).</string>
+    <string name="export_mrpack_done">%1$d files linked to Modrinth, %2$d files copied into the pack.</string>
+    <string name="export_zip_done">%1$d files.</string>
+    <string name="import_button">Import</string>
+    <string name="import_no_picker">No file picker is available on this headset</string>
+    <string name="import_working">Importing…</string>
+    <string name="import_done_title">Imported</string>
+    <string name="import_done_body">%1$s (Minecraft %2$s) is ready and selected.</string>
+    <string name="import_unsupported_version">This backup is for Minecraft %1$s, which CraftXR does not support yet</string>
+    <string name="import_unknown_file">%1$s is not a modpack (.mrpack, CurseForge zip) or a CraftXR backup</string>
+    <!-- Server card -->
+    <string name="server_refresh">Refresh</string>
+    <string name="card_ping">Ping\n%1$s</string>
+    <string name="card_players">Players\n%1$s</string>
+    <string name="card_uptime">Reachable\n%1$s</string>
+    <string name="card_version">Version\n%1$s</string>
+    <string name="card_who">Online now: %1$s</string>
+    <string name="card_history_new">History builds up as you open this list (one point a minute at most). Line: ping · dotted: players · red: no answer.</string>
+    <string name="card_history">%1$d checks since %2$s · median %3$s · up to %4$d players. Line: ping · dotted: players · red: no answer.</string>
 </resources>

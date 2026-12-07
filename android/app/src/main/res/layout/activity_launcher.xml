@@ -510,6 +510,17 @@
                     android:text="@string/instances" />
 
                 <dev.craftxr.launcher.ui.CxButton
+                    android:id="@+id/importButton"
+                    style="@style/CX.GhostButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/import_button" />
+
+                <dev.craftxr.launcher.ui.CxButton
                     android:id="@+id/newInstanceButton"
                     style="@style/CX.GhostButton"
                     android:layout_width="wrap_content"
@@ -570,6 +581,7 @@
                     app:cxChecked="@id/tabWorlds">
                     <dev.craftxr.launcher.ui.CxButton android:id="@+id/tabWorlds" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_worlds" />
                     <dev.craftxr.launcher.ui.CxButton android:id="@+id/tabServers" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_servers" />
+                    <dev.craftxr.launcher.ui.CxButton android:id="@+id/tabShots" style="@style/CX.GhostButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/tab_screenshots" />
                 </dev.craftxr.launcher.ui.CxSegmented>
 
                 <TextView
@@ -633,6 +645,32 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
             </ScrollView>
+
+            <ScrollView
+                android:id="@+id/shotsScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="6dp"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/shotsList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <TextView
+                android:id="@+id/shotsEmpty"
+                style="@style/CX.Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/shots_empty"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/serversEmpty"

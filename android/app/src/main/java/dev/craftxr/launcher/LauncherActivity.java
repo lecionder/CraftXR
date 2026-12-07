@@ -154,6 +154,17 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                     app.saveConfig();
                     refreshInstances();
                 }));
+        findViewById(R.id.importButton).setOnClickListener(v -> {
+            if (app.downloads().isBusy()) {
+                snack(R.string.busy_downloading);
+                return;
+            }
+            try {
+                pickImport.launch(new String[]{"*/*"});
+            } catch (android.content.ActivityNotFoundException e) {
+                snack(getString(R.string.import_no_picker));
+            }
+        });
         findViewById(R.id.signInButton).setOnClickListener(v -> onAccountButton());
         View.OnClickListener skin = v -> SkinDialog.show(this, app.accounts().current(), app.http(),
                 app.paths().cacheFile("skins"), io);
@@ -339,12 +350,14 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         CxMenu m = new CxMenu(this, anchor)
                 .add(1, R.string.rename)
                 .add(2, R.string.instance_settings)
+                .add(4, R.string.export_menu)
                 .addDivider()
                 .add(3, getText(R.string.delete), true);
         m.setOnItemClickListener(itemId -> {
             switch (itemId) {
                 case 1: InstanceDialogs.rename(this, store, i, x -> refreshInstances()); break;
                 case 2: InstanceDialogs.settings(this, store, i, app.config(), x -> refreshInstances()); break;
+                case 4: InstanceTransfer.export(this, app, i, io); break;
                 case 3: InstanceDialogs.delete(this, store, i, x -> {
                     if (store.list().isEmpty()) {
                         try {
@@ -791,12 +804,16 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
         if (s != null && s.sessions > 0) {
             stats.setText(getString(R.string.stats_line, playTime(s.totalMs), playTime(s.lastWeekMs),
                     getResources().getQuantityString(R.plurals.stats_sessions, s.sessions, s.sessions), playTime(s.longestMs)));
-            stats.setVisibility(serversTab ? View.GONE : View.VISIBLE);
+            stats.setVisibility(serversTab || shotsTab ? View.GONE : View.VISIBLE);
         } else {
             stats.setVisibility(View.GONE);
         }
         if (serversTab) {
             serversPane.showIfChanged(i); // a status refresh must not ping every server again
+            return;
+        }
+        if (shotsTab) {
+            shotsPane.showIfChanged(i, i == null ? null : store.dirOf(i));
             return;
         }
         ((TextView) findViewById(R.id.worldsLabel)).setText(worlds.isEmpty() ? "" : String.valueOf(worlds.size()));
@@ -832,10 +849,18 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     /** Server to join on the next launch (set by tapping a server). */
     private String pendingQuickPlayServer;
     /** My Worlds → Servers (multiplayer list of the selected instance). */
+    /** Instance list → Import: the system file picker (mrpack / CurseForge zip / CraftXR backup). */
+    private final androidx.activity.result.ActivityResultLauncher<String[]> pickImport = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri != null) InstanceTransfer.importUri(this, app, uri, io, this::refreshInstances);
+            });
     private ServersPane serversPane;
+    private ScreenshotsPane shotsPane;
+    private boolean shotsTab;
     private boolean serversTab;
 
     private void bindWorldsTabs() {
+        shotsPane = new ScreenshotsPane(this, findViewById(R.id.paneWorlds), disk);
         serversPane = new ServersPane(this, findViewById(R.id.paneWorlds), disk, new ServersPane.Host() {
             @Override
             public boolean gameRunning() {
@@ -853,24 +878,30 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
                 .addOnButtonCheckedListener((g, id, checked) -> {
                     if (!checked) return;
                     serversTab = id == R.id.tabServers;
+                    shotsTab = id == R.id.tabShots;
                     updateWorldsTab();
                     if (serversTab) serversPane.show(selectedInstance());
+                    Instance si = selectedInstance();
+                    if (shotsTab) shotsPane.showIfChanged(si, si == null ? null : store.dirOf(si));
                 });
     }
 
     private void updateWorldsTab() {
+        boolean worldsTab = !serversTab && !shotsTab;
         View stats = findViewById(R.id.worldsStats);
-        if (serversTab) stats.setVisibility(View.GONE);
+        if (!worldsTab) stats.setVisibility(View.GONE);
         else if (((TextView) stats).length() > 0) stats.setVisibility(View.VISIBLE);
-        findViewById(R.id.worldsScroll).setVisibility(serversTab ? View.GONE : View.VISIBLE);
+        findViewById(R.id.worldsScroll).setVisibility(worldsTab ? View.VISIBLE : View.GONE);
         findViewById(R.id.serversScroll).setVisibility(serversTab ? View.VISIBLE : View.GONE);
+        findViewById(R.id.shotsScroll).setVisibility(shotsTab ? View.VISIBLE : View.GONE);
         findViewById(R.id.addServerButton).setVisibility(serversTab ? View.VISIBLE : View.GONE);
-        Motion.swap(findViewById(serversTab ? R.id.serversScroll : R.id.worldsScroll));
-        if (serversTab) {
+        Motion.swap(findViewById(serversTab ? R.id.serversScroll : shotsTab ? R.id.shotsScroll : R.id.worldsScroll));
+        if (!serversTab) findViewById(R.id.serversEmpty).setVisibility(View.GONE);
+        if (!shotsTab) findViewById(R.id.shotsEmpty).setVisibility(View.GONE);
+        if (!worldsTab) {
             findViewById(R.id.worldsEmpty).setVisibility(View.GONE);
             ((TextView) findViewById(R.id.worldsLabel)).setText("");
         } else {
-            findViewById(R.id.serversEmpty).setVisibility(View.GONE);
             updateSelection();
         }
     }
@@ -1438,6 +1469,22 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     private void launchGameProcess(Instance inst, String mode, String devOfflineName) {
+        if (!LaunchContract.MODE_GAME.equals(mode)) {
+            startGameProcess(inst, mode, devOfflineName);
+            return;
+        }
+        // Fabric refuses to start with a missing/duplicate/conflicting mod: explain and fix it here instead.
+        ModCheckDialog.run(this, app, inst, store.dirOf(inst), disk, true,
+                () -> startGameProcess(inst, mode, devOfflineName),
+                () -> {
+                    pendingQuickPlay = null;
+                    pendingQuickPlayServer = null;
+                    hideIdleProgress();
+                    updateSelection();
+                });
+    }
+
+    private void startGameProcess(Instance inst, String mode, String devOfflineName) {
         LauncherConfig c = effectiveConfig(inst);
         LaunchContract.Request req = new LaunchContract.Request();
         req.mode = mode;
@@ -1597,7 +1644,7 @@ public final class LauncherActivity extends AppCompatActivity implements Downloa
     }
 
     /** Mod files CraftXR installs itself (never "the mod you added last"). */
-    private static java.util.Set<String> managedModFiles(File instanceDir) {
+    static java.util.Set<String> managedModFiles(File instanceDir) {
         java.util.Set<String> out = new java.util.HashSet<>();
         out.add(dev.craftxr.minecraft.launch.ToolsMod.FILE);
         File marker = new File(instanceDir, InstallPlanner.INSTANCE_MARKER_NAME);

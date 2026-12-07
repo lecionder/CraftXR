@@ -28,6 +28,8 @@ public final class ContentInstaller {
         /** Titles/ids whose author does not allow third-party downloads, or with no compatible file. */
         public final List<String> unavailable = new ArrayList<>();
         public long knownBytes;
+        /** "A ↔ B" for every file whose author says it does not work with something already in the instance. */
+        public final List<String> conflicts = new ArrayList<>();
     }
 
     private ContentInstaller() {}
@@ -83,6 +85,12 @@ public final class ContentInstaller {
         e.files.add(type.folder + "/" + f.fileName);
         e.installedAt = System.currentTimeMillis();
         plan.entries.add(e);
+        String name = title != null ? title : f.fileName;
+        for (String bad : f.incompatibleProjects) {
+            InstalledContent.Entry other = installed.find(src.id(), bad);
+            if (other != null) plan.conflicts.add(name + " ↔ " + other.title);
+            else if (managed.contains(bad)) plan.conflicts.add(name + " ↔ CraftXR VR (" + bad + ")");
+        }
         for (String dep : f.requiredProjects) {
             add(src, dep, null, ContentType.MOD, true, instanceDir, mc, managed, installed, plan, seen, depth + 1);
         }

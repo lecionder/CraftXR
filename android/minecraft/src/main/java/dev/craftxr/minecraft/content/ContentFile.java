@@ -18,4 +18,6 @@ public final class ContentFile {
     /** Minecraft versions this file is for (modpacks: pick a supported one). */
     public final List<String> gameVersions = new ArrayList<>();
     public final List<String> requiredProjects = new ArrayList<>();
+    /** Projects the author marked as not working together with this file. */
+    public final List<String> incompatibleProjects = new ArrayList<>();
 }

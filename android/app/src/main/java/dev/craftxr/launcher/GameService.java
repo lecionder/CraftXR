@@ -217,6 +217,7 @@ public final class GameService extends Service {
                     Log.w(TAG, "Automatic world backup failed (playing anyway)", e);
                 }
             }
+            refreshHz = req.refreshRateHz;
             startPlayClock(env.gameDir, t0);
             int cd = JvmBridge.nativeChdir(env.gameDir.getPath()); // Minecraft uses paths relative to the game dir
             if (cd != 0) throw new IOException("Cannot enter " + env.gameDir + " (errno " + cd + ")");
@@ -256,6 +257,7 @@ public final class GameService extends Service {
     /** Automatic backups kept per world (manual backups are never removed). */
     static final int AUTO_BACKUPS_KEPT = 3;
     private java.util.Timer playClock;
+    private volatile int refreshHz;
 
     /** Play time: the session's end is written every 30 s, so quitting from the Quest menu (a kill) loses little. */
     private void startPlayClock(File gameDir, long start) {
@@ -268,8 +270,31 @@ public final class GameService extends Service {
                 } catch (IOException e) {
                     Log.w(TAG, "Cannot record play time", e);
                 }
+                writeDeviceStatus(gameDir);
             }
         }, 0, 30_000);
+    }
+
+    /**
+     * Battery level for CraftXR Tools' wrist panel ({@code config/craftxr-device.txt}): the JVM cannot ask Android
+     * itself. Two numbers, nothing else.
+     */
+    private void writeDeviceStatus(File gameDir) {
+        try {
+            android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+            if (bm == null) return;
+            int pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            boolean charging = bm.isCharging();
+            File dir = new File(gameDir, "config");
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            File tmp = new File(dir, "craftxr-device.txt.tmp");
+            Files.write(tmp.toPath(), ("battery=" + pct + "\ncharging=" + (charging ? 1 : 0) + "\nrefresh=" + refreshHz + "\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            if (!tmp.renameTo(new File(dir, "craftxr-device.txt"))) //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Cannot write device status", e);
+        }
     }
 
     private void stopPlayClock() {

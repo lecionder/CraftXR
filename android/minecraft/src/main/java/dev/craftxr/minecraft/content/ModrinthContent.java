@@ -81,6 +81,46 @@ public final class ModrinthContent implements ContentSource {
         return out;
     }
 
+    /** A file Modrinth hosts, found by its SHA-1 (for exporting a pack that downloads instead of copying). */
+    public static final class HostedFile {
+        public String url;
+        public String sha1;
+        public String sha512;
+        public long size;
+        public String projectId;
+    }
+
+    /** Looks up local files by SHA-1 ({@code POST /version_files}); files Modrinth does not host are absent. */
+    public java.util.Map<String, HostedFile> hostedFiles(List<String> sha1s) throws IOException {
+        java.util.Map<String, HostedFile> out = new java.util.HashMap<>();
+        if (sha1s.isEmpty()) return out;
+        JsonObject body = new JsonObject();
+        JsonArray hashes = new JsonArray();
+        for (String h : sha1s) hashes.add(h);
+        body.add("hashes", hashes);
+        body.addProperty("algorithm", "sha1");
+        Transport.Response r = http.postJson(base + "/version_files", body.toString(), null);
+        if (!r.ok()) throw new IOException("Modrinth version_files: HTTP " + r.code);
+        JsonObject all = JsonParser.parseString(r.body).getAsJsonObject();
+        for (java.util.Map.Entry<String, JsonElement> e : all.entrySet()) {
+            JsonObject v = e.getValue().getAsJsonObject();
+            if (!v.has("files")) continue;
+            for (JsonElement fe : v.getAsJsonArray("files")) {
+                JsonObject f = fe.getAsJsonObject();
+                JsonObject h = f.has("hashes") ? f.getAsJsonObject("hashes") : null;
+                if (h == null || !h.has("sha1") || !e.getKey().equalsIgnoreCase(h.get("sha1").getAsString())) continue;
+                HostedFile hf = new HostedFile();
+                hf.url = str(f, "url");
+                hf.sha1 = h.get("sha1").getAsString();
+                hf.sha512 = h.has("sha512") ? h.get("sha512").getAsString() : null;
+                hf.size = f.has("size") ? f.get("size").getAsLong() : -1;
+                hf.projectId = str(v, "project_id");
+                if (hf.url != null && hf.sha512 != null) out.put(e.getKey().toLowerCase(java.util.Locale.ROOT), hf);
+            }
+        }
+        return out;
+    }
+
     @Override
     public java.util.Map<String, String> iconUrls(List<String> projectIds) throws IOException {
         java.util.Map<String, String> out = new java.util.HashMap<>();
@@ -150,9 +190,11 @@ public final class ModrinthContent implements ContentSource {
         if (v.has("dependencies")) {
             for (JsonElement d : v.getAsJsonArray("dependencies")) {
                 JsonObject dep = d.getAsJsonObject();
-                if (!"required".equals(str(dep, "dependency_type"))) continue;
+                String kind = str(dep, "dependency_type");
                 String pid = str(dep, "project_id");
-                if (pid != null) out.requiredProjects.add(pid);
+                if (pid == null) continue;
+                if ("required".equals(kind)) out.requiredProjects.add(pid);
+                else if ("incompatible".equals(kind)) out.incompatibleProjects.add(pid);
             }
         }
         return out;

@@ -148,6 +148,15 @@
                 android:textSize="12sp" />
 
             <dev.craftxr.launcher.ui.CxButton
+                android:id="@+id/checkModsButton"
+                style="@style/CX.GhostButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/modcheck_button"
+                android:visibility="gone" />
+
+            <dev.craftxr.launcher.ui.CxButton
                 android:id="@+id/updatesButton"
                 style="@style/CX.GhostButton"
                 android:layout_width="wrap_content"

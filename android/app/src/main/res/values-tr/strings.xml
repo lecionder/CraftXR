@@ -352,4 +352,66 @@
         <item quantity="one">%d oturum</item>
         <item quantity="other">%d oturum</item>
     </plurals>
+    <!-- Mod check -->
+    <string name="modcheck_button">Modları denetle</string>
+    <string name="modcheck_ok">Sorun yok: Fabric tüm modları yükleyecek.</string>
+    <plurals name="modcheck_title">
+        <item quantity="one">1 mod sorunu</item>
+        <item quantity="other">%d mod sorunu</item>
+    </plurals>
+    <string name="modcheck_duplicate">%1$s iki kez yüklü (%2$s, %3$s)</string>
+    <string name="modcheck_breaks">%1$s, %2$s ile birlikte çalışmıyor</string>
+    <string name="modcheck_wrong_minecraft">%1$s, Minecraft %2$s için yapılmış</string>
+    <string name="modcheck_missing">%1$s için %2$s gerekiyor ama yüklü değil</string>
+    <string name="modcheck_fix_explain">Düzelt: eski kopyalar ve çakışan modlar devre dışı bırakılır (.disabled olarak adlandırılır, geri alınabilir), eksik modlar Modrinth’ten indirilir.</string>
+    <string name="modcheck_fix">Düzelt</string>
+    <string name="modcheck_fix_and_play">Düzelt ve oyna</string>
+    <string name="modcheck_play_anyway">Yine de oyna</string>
+    <string name="modcheck_disabled">Devre dışı: %1$s</string>
+    <string name="modcheck_downloading">Eksik modlar (%1$d)</string>
+    <string name="modcheck_not_found_title">Modrinth’te bulunamadı</string>
+    <string name="modcheck_not_found_body">Şu gerekli modlar otomatik bulunamadı: %1$s. Modlar sekmesinden arayabilirsin.</string>
+    <string name="mods_conflict_title">%1$s burada çalışmayabilir</string>
+    <string name="mods_conflict_body">Yapımcısına göre şunlarla birlikte çalışmıyor:\n%1$s</string>
+    <string name="mods_install_anyway">Yine de kur</string>
+    <!-- Screenshots -->
+    <string name="tab_screenshots">Ekran görüntüleri</string>
+    <string name="shots_empty">Henüz ekran görüntüsü yok. Oyunda Vivecraft’ın ekran görüntüsü eylemini (ya da klavyede F2) kullan; burada görünürler.</string>
+    <string name="shot_save">Resimlere kaydet</string>
+    <string name="shot_saved">Resimler/%1$s klasörüne kaydedildi</string>
+    <string name="shot_delete_title">Ekran görüntüsü silinsin mi?</string>
+    <string name="shot_delete_body">%1$s kalıcı olarak silinecek.</string>
+    <string name="shot_delete_failed">Ekran görüntüsü silinemedi</string>
+    <string name="share_unavailable">Gözlükte bunu alabilecek bir uygulama yok</string>
+    <!-- Export / import -->
+    <string name="export_menu">Dışa aktar…</string>
+    <string name="export">Dışa aktar</string>
+    <string name="export_title">%1$s dışa aktar</string>
+    <string name="export_mrpack">Modpack (.mrpack)</string>
+    <string name="export_zip">Yedek (.zip)</string>
+    <string name="export_mrpack_explain">Modlar, kaynak paketleri, ayar dosyaları ve seçenekler. Modrinth’te bulunan dosyalar kopyalanmaz, bağlantı olarak eklenir; paket küçük kalır. CraftXR’da ve PC başlatıcılarında (Prism, Modrinth App…) açılır. Dünyalar dahil değildir.</string>
+    <string name="export_zip_explain">Bu instance’ın her şeyi olduğu gibi; sonra geri yüklemek ya da başka bir gözlüğe taşımak için. CraftXR’da (İçe aktar) açılır.</string>
+    <string name="export_include_worlds">Dünyaları dahil et</string>
+    <string name="export_working">Dışa aktarılıyor…</string>
+    <string name="export_working_body">%1$s paketleniyor. Büyük dünyalar bir dakika sürebilir.</string>
+    <string name="export_done_title">Dışa aktarıldı</string>
+    <string name="export_done_body">İndirilenler/%1$s/%2$s konumuna kaydedildi (%3$s).</string>
+    <string name="export_mrpack_done">%1$d dosya Modrinth bağlantısı olarak, %2$d dosya paketin içine eklendi.</string>
+    <string name="export_zip_done">%1$d dosya.</string>
+    <string name="import_button">İçe aktar</string>
+    <string name="import_no_picker">Bu gözlükte dosya seçici yok</string>
+    <string name="import_working">İçe aktarılıyor…</string>
+    <string name="import_done_title">İçe aktarıldı</string>
+    <string name="import_done_body">%1$s (Minecraft %2$s) hazır ve seçildi.</string>
+    <string name="import_unsupported_version">Bu yedek Minecraft %1$s için; CraftXR bu sürümü henüz desteklemiyor</string>
+    <string name="import_unknown_file">%1$s bir modpack (.mrpack, CurseForge zip) ya da CraftXR yedeği değil</string>
+    <!-- Server card -->
+    <string name="server_refresh">Yenile</string>
+    <string name="card_ping">Ping\n%1$s</string>
+    <string name="card_players">Oyuncular\n%1$s</string>
+    <string name="card_uptime">Erişilebilir\n%1$s</string>
+    <string name="card_version">Sürüm\n%1$s</string>
+    <string name="card_who">Şu an çevrimiçi: %1$s</string>
+    <string name="card_history_new">Geçmiş, bu listeyi açtıkça oluşur (en fazla dakikada bir nokta). Çizgi: ping · kesikli: oyuncular · kırmızı: yanıt yok.</string>
+    <string name="card_history">%2$s itibarıyla %1$d ölçüm · ortanca %3$s · en fazla %4$d oyuncu. Çizgi: ping · kesikli: oyuncular · kırmızı: yanıt yok.</string>
 </resources>

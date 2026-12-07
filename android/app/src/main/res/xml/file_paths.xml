@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only logs and crash reports are shareable; game data never leaves the app via FileProvider. -->
+<!-- Only logs, crash reports and explicit copies in cache/share (a screenshot, an exported instance the player
+     chose to share) are shareable; instance folders are never exposed. -->
 <paths>
     <external-files-path name="logs" path="logs/" />
     <external-files-path name="crashes" path="crashes/" />
+    <cache-path name="share" path="share/" />
 </paths>

@@ -26,7 +26,8 @@ public final class CurseForgeContent implements ContentSource {
     static final int CLASS_MODPACKS = 4471;
     static final int CLASS_RESOURCE_PACKS = 12;
     static final int LOADER_FABRIC = 4;
-    static final int RELATION_REQUIRED = 3;
+    static final int RELATION_INCOMPATIBLE = 5;
+    private static final int RELATION_REQUIRED = 3;
     static final int HASH_SHA1 = 1;
 
     private final Transport http;
@@ -179,9 +180,9 @@ public final class CurseForgeContent implements ContentSource {
         if (o.has("dependencies")) {
             for (JsonElement d : o.getAsJsonArray("dependencies")) {
                 JsonObject dep = d.getAsJsonObject();
-                if (dep.get("relationType").getAsInt() == RELATION_REQUIRED) {
-                    f.requiredProjects.add(String.valueOf(dep.get("modId").getAsLong()));
-                }
+                int rel = dep.get("relationType").getAsInt();
+                if (rel == RELATION_REQUIRED) f.requiredProjects.add(String.valueOf(dep.get("modId").getAsLong()));
+                else if (rel == RELATION_INCOMPATIBLE) f.incompatibleProjects.add(String.valueOf(dep.get("modId").getAsLong()));
             }
         }
         return f;
