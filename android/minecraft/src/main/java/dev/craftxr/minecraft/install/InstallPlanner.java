@@ -45,7 +45,11 @@ import dev.craftxr.minecraft.auth.Account;
 public final class InstallPlanner {
     private static final String TAG = "InstallPlanner";
     public static final List<String> VR_MODS = Collections.singletonList("vivecraft");
-    public static final List<String> PERFORMANCE_MODS = Collections.singletonList("sodium");
+    /**
+     * Sodium (rendering), Lithium (game logic, the integrated server's ticks) and FerriteCore (memory: smaller block
+     * states/models, so fewer GC pauses). All three are client-safe and work with Vivecraft.
+     */
+    public static final List<String> PERFORMANCE_MODS = java.util.Arrays.asList("sodium", "lithium", "ferrite-core");
     static final String COMPLETE_MARKER = ".craftxr-complete";
     static final String INSTANCE_MARKER = ".craftxr-install.json";
     public static final String INSTANCE_MARKER_NAME = INSTANCE_MARKER;

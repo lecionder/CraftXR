@@ -199,6 +199,9 @@ public final class LaunchPlanner {
         setProperty(jvm, "org.lwjgl.system.allocator", "system");
         if (env.userHome != null) setProperty(jvm, "user.home", env.userHome.getPath());
         setProperty(jvm, "file.encoding", "UTF-8");
+        // JNA ships glibc builds only; unpacking one at every start just to fail on Android (OSHI's system info)
+        // is wasted work. Without unpacking it fails at once, and Minecraft carries on the same way.
+        setProperty(jvm, "jna.nounpack", "true");
         if (env.errorFile != null) jvm.add("-XX:ErrorFile=" + env.errorFile.getPath());
 
         // ---- game arguments
