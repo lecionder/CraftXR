@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 
@@ -41,7 +40,7 @@ final class SignInDialog {
         TextView code = v.findViewById(R.id.code);
         TextView url = v.findViewById(R.id.url);
         TextView status = v.findViewById(R.id.status);
-        ProgressBar spin = v.findViewById(R.id.spinner);
+        View spin = v.findViewById(R.id.spinner);
         View openBrowser = v.findViewById(R.id.openBrowser);
         View copyCode = v.findViewById(R.id.copyCode);
         openBrowser.setEnabled(false);
